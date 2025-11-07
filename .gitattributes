@@ -1,0 +1,5 @@
+# Set default behavior, in case people don't have core.autocrlf set.
+* text=auto
+
+# Force files that require LF to always be LF
+*.sh text eol=lf
