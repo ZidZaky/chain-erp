@@ -2,10 +2,8 @@
 # Dokumen berisi rancangan struktur database untuk aplikasi Chain-ERP:
 # Authentication, Produksi, Inventory, Purchasing, dan Logistik.
 
-==============================================================
 1. MODULE: AUTHENTICATION & RBAC (Manajemen User)
 Penanggung Jawab: Zidan
-==============================================================
 
 TABLE: users
 - id (BIGINT, PK)
@@ -29,12 +27,10 @@ TABLE: permissions
 TABLE: model_has_roles  (Pivot User -> Role)
 TABLE: role_has_permissions (Pivot Role -> Permission)
 
-==============================================================
-2. MODULE: MASTER DATA PRODUCT & BOM
+1. MODULE: MASTER DATA PRODUCT & BOM
 Penanggung Jawab:
 - Product: Dika
 - BOM: Zidan
-==============================================================
 
 TABLE: products
 - id (BIGINT, PK)
@@ -59,10 +55,8 @@ TABLE: bom_materials
 - quantity (DECIMAL)
 - unit (VARCHAR)
 
-==============================================================
 3. MODULE: WAREHOUSE, LOCATION (QR), & INVENTORY
 Penanggung Jawab: Dika
-==============================================================
 
 TABLE: warehouses
 - id (INT, PK)
@@ -85,10 +79,8 @@ TABLE: inventory_stocks
 - quantity (DECIMAL)
 - batch_number (VARCHAR, NULLABLE)
 
-==============================================================
 4. MODULE: SUPPLIER & PURCHASING
 Penanggung Jawab: Zidan
-==============================================================
 
 TABLE: suppliers
 - id (BIGINT, PK)
@@ -115,10 +107,8 @@ TABLE: purchase_order_items
 - quantity_received (DECIMAL)
 - price_per_unit (DECIMAL)
 
-==============================================================
 5. MODULE: QUALITY CHECKING (QC)
 Penanggung Jawab: Dika
-==============================================================
 
 TABLE: inbound_deliveries
 - id (BIGINT, PK)
@@ -137,10 +127,8 @@ TABLE: qc_inspections
 - notes (TEXT)
 - status (ENUM: pending, completed)
 
-==============================================================
 6. MODULE: PRODUCTION & GIS (Core Logic)
 Penanggung Jawab: Zidan
-==============================================================
 
 TABLE: production_orders
 - id (BIGINT, PK)
@@ -168,9 +156,7 @@ TABLE: warehouse_routes (GIS Routing / Sweep Algorithm)
 - route_geometry (TEXT/JSON)
 - is_optimized (BOOLEAN)
 
-==============================================================
 7. ALUR IMPLEMENTASI DATABASE (FLOW)
-==============================================================
 
 1. PRODUCTION ORDER CREATED
    - User membuat row baru di production_orders (status: draft).
