@@ -10,6 +10,7 @@
 
 ### `users`
 - **id** (`BIGINT`, PK): ID unik user.
+- **role_id** (`FK` -> `roles`): Role yang dimiliki user.
 - **username** (`VARCHAR`): Username login.
 - **email** (`VARCHAR`): Email user.
 - **password** (`VARCHAR`): Hash password.
@@ -22,13 +23,6 @@
 - **id** (`INT`, PK).
 - **name** (`VARCHAR`): Nama role (e.g., Admin, Staff Gudang).
 - **guard_name** (`VARCHAR`): Default 'web'.
-
-### `permissions`
-- **id** (`INT`, PK).
-- **name** (`VARCHAR`): Nama permission (e.g., create_po).
-
-### `model_has_roles`
-- Pivot table (User -> Role).
 
 ### `role_has_permissions`
 - Pivot table (Role -> Permission).
