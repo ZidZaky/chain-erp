@@ -40,4 +40,16 @@ Route::middleware(['auth'])->group(function () {
         Route::resource('units', UnitController::class);
         Route::resource('products', ProductController::class);
     });
+
+    // Akses Manager & Staff Gudang (Termasuk Admin)
+    Route::middleware(['role:Admin,Manager,Staff Gudang'])->group(function () {
+        // Route untuk staff gudang
+        Route::resource('rak', App\Http\Controllers\RakController::class);
+    });
+
+    // Akses Manager & Staff QC (Termasuk Admin)
+    Route::middleware(['role:Admin,Manager,Staff QC'])->group(function () {
+        // Route untuk staff qc
+    });
+
 });

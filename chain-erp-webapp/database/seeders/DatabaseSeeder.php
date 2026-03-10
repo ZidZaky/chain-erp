@@ -22,6 +22,13 @@ class DatabaseSeeder extends Seeder
             'role' => 'Admin',
         ]);
 
+        User::create([
+            'name' => 'dk',
+            'email' => 'dkadmin@gmail.com',
+            'password' => Hash::make('password123'),
+            'role' => 'Admin',
+        ]);
+
         // Buat Akun Manager
         User::create([
             'name' => 'Budi Manager',
@@ -36,6 +43,18 @@ class DatabaseSeeder extends Seeder
             'email' => 'staff@gmail.com',
             'password' => Hash::make('password123'),
             'role' => 'Staff',
+        ]);
+        User::create([
+            'name' => 'Udin Gudang',
+            'email' => 'Udin@gmail.com',
+            'password' => Hash::make('password123'),
+            'role' => 'Staff Gudang',
+        ]);
+        User::create([
+            'name' => 'Asep QC',
+            'email' => 'asep@gmail.com',
+            'password' => Hash::make('password123'),
+            'role' => 'Staff QC',
         ]);
     }
 }

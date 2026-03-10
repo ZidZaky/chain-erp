@@ -55,7 +55,11 @@
                     <a href="{{ route('users.index') }}"
                         class="nav-link {{ Request::is('users*') ? 'active' : '' }}">Manajemen User</a>
                 @endif
-
+                @if(in_array(auth()->user()->role, ['Admin', 'Manager', 'Staff Gudang']))
+                    <a href="{{ route('rak.index') }}" class="nav-link {{ Request::is('rak*') ? 'active' : '' }}">
+                        Master Lokasi Rak
+                    </a>
+                @endif
                 <a href="{{ route('products.index') }}"
                     class="nav-link {{ Request::is('products*') ? 'active' : '' }}">Master Material/Produk</a>
                 <a href="{{ route('units.index') }}" class="nav-link {{ Request::is('units*') ? 'active' : '' }}">Master
