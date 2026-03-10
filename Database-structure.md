@@ -1,6 +1,6 @@
 # Chain-ERP Database Structure
 
-**Deskripsi:** Dokumen ini berisi rancangan lengkap struktur database untuk aplikasi Chain-ERP, mencakup modul Authentication, Produksi, Inventory, Purchasing, Quality Control, dan Logistik.
+**Deskripsi:** Dokumen ini berisi rancangan lengkap struktur database untuk aplikasi Chain-ERP, mencakup modul Authentication, Produksi, Inventory, Purchasing, Quality Control, Logistik Internal, dan Penjualan (Outbound).
 
 ---
 
@@ -174,32 +174,53 @@
 
 ---
 
-## 7. ALUR IMPLEMENTASI DATABASE (FLOW)
+## 7. MODULE: OUTBOUND TRANSACTIONS (SIMPLIFIED)
+**Fungsi:** Mencatat barang keluar (Penjualan/Pemakaian) dan langsung mengurangi stok.
+**Penanggung Jawab:** Zidan
 
-1. **PRODUCTION ORDER CREATED**
-   - User membuat row baru di `production_orders` (status: `draft`).
-   - Input: `product_id`, `qty_planned`.
+### `outbound_transactions`
+- **id** (`BIGINT`, PK).
+- **trx_number** (`VARCHAR`, UNIQUE): Kode Transaksi (e.g., OUT-001).
+- **customer_name** (`VARCHAR`): Nama pembeli (Free text, karena sekali beli).
+- **warehouse_id** (`FK` -> `warehouses`): Stok dikurangi dari gudang mana.
+- **user_id** (`FK` -> `users`): Siapa yang mengeluarkan barang.
+- **transaction_date** (`DATETIME`): Waktu barang keluar.
+- **notes** (`TEXT`).
 
-2. **CEK BOM & KEBUTUHAN MATERIAL**
-   - Sistem query ke `bom_materials` berdasarkan `product_id`.
-   - Hitung kebutuhan = `(qty_planned / qty_output) * material_qty`.
-   - Sistem cek `inventory_stocks` untuk ketersediaan.
+### `outbound_items`
+- **id** (`BIGINT`, PK).
+- **outbound_transaction_id** (`FK` -> `outbound_transactions`).
+- **product_id** (`FK` -> `products`).
+- **quantity** (`INT`): Jumlah barang keluar.
 
-3. **APPROVAL MANAGEMENT**
-   - Jika stok cukup → Manager approve → status: `approved`.
-   - Jika stok kurang → Sistem meminta pembuatan PO → status pending/draft.
+---
 
-4. **PURCHASING (Jika stok kurang)**
-   - User membuat `purchase_orders`.
-   - Barang tiba → `inbound_deliveries` → **QC Incoming** (`qc_inspections` type: `incoming_material`).
-   - Jika lolos QC → stok material bertambah → produksi bisa dilanjutkan.
+## 8. ALUR IMPLEMENTASI DATABASE (REVISED FLOW)
+
+1. **SALES ORDER (TRIGGER BARANG KELUAR)**
+   - Customer memesan barang -> Input `sales_orders`.
+   - Sistem cek ketersediaan stok di `inventory_stocks`.
+   - **Jika stok ada:** Langsung ke langkah 7 (Outbound).
+   - **Jika stok kurang:** Trigger ke langkah 2 (Produksi).
+
+2. **PRODUCTION ORDER CREATED**
+   - User/Sistem membuat row di `production_orders`.
+
+3. **CEK BOM & KEBUTUHAN MATERIAL**
+   - Sistem hitung kebutuhan via `bom_materials`.
+   - Cek stok material.
+
+4. **PURCHASING (Jika material kurang)**
+   - Buat `purchase_orders` -> Barang datang -> `inbound_deliveries` -> **QC Incoming**.
 
 5. **PRODUKSI & QC FINISHED GOODS**
-   - Produksi berjalan (`in_progress`).
-   - Produksi selesai → **QC Production** (`qc_inspections` type: `production_result`).
-   - User input hasil bagus vs rusak.
+   - Produksi berjalan -> Selesai -> **QC Production**.
+   - Stok Finished Goods bertambah.
 
-6. **PENYELESAIAN (COMPLETION)**
-   - Saat status `completed`:
-     - Sistem **mengurangi** stok material (`inventory_stocks`) sesuai `qty_used`.
-     - Sistem **menambah** stok barang jadi (`inventory_stocks`) sesuai hasil QC `qty_passed`.
+6. **PENYELESAIAN PRODUKSI**
+   - Stok material berkurang, stok produk jadi bertambah.
+
+7. **OUTBOUND (Barang Keluar)**
+   - Membuat `outbound_deliveries` berdasarkan Sales Order.
+   - **Stok Finished Goods dikurangi** dari `inventory_stocks`.
+   - (Menjawab pertanyaan: Produk keluar saat fase ini).

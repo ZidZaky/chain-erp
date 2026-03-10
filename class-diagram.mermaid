@@ -1,0 +1,144 @@
+classDiagram
+    %% --- MODULE: AUTH ---
+    class User {
+        +id
+        +username
+        +role_id
+    }
+    class Role {
+        +id
+        +name
+    }
+    User --> Role : has
+
+    %% --- MODULE: MASTER DATA ---
+    class Product {
+        +id
+        +sku
+        +name
+        +type
+        +min_stock
+        +lead_time
+    }
+    class BomHeader {
+        +id
+        +product_id
+        +qty_output
+    }
+    class BomDetail {
+        +id
+        +material_id
+        +quantity
+    }
+    Product "1" --o "0..*" BomHeader : finished_good
+    BomHeader "1" *-- "1..*" BomDetail : composition
+    BomDetail "0..*" --> "1" Product : raw_material
+
+    %% --- MODULE: PLANNING & MRP (ZIDAN CORE) ---
+    class MPS {
+        +id
+        +product_id
+        +qty_plan
+        +due_date
+        +status
+        +generateMRP()
+    }
+    class MrpCalculation {
+        +id
+        +mps_id
+        +material_id
+        +gross_req
+        +net_req
+        +recommendation
+    }
+    
+    Product "1" --o "0..*" MPS : planned_for
+    MPS "1" --> "1..*" MrpCalculation : results_in
+    MrpCalculation "0..*" --> "1" Product : calculates_needs
+
+    %% --- MODULE: PROCUREMENT (ZIDAN CORE) ---
+    class Supplier {
+        +id
+        +name
+        +contact
+    }
+    class PurchaseOrder {
+        +id
+        +po_number
+        +supplier_id
+        +mps_id
+        +status
+    }
+    class POItem {
+        +id
+        +product_id
+        +qty
+        +price
+    }
+    
+    Supplier "1" -- "0..*" PurchaseOrder : supplies
+    PurchaseOrder "1" *-- "1..*" POItem : contains
+    MrpCalculation ..> PurchaseOrder : triggers_if_shortage
+
+    %% --- MODULE: PRODUCTION EXECUTION (ZIDAN CORE) ---
+    class ProductionOrder {
+        +id
+        +spk_number
+        +mps_id
+        +qty_actual
+        +status
+    }
+    class MaterialUsage {
+        +id
+        +production_order_id
+        +material_id
+        +qty_used
+    }
+
+    MPS "1" --> "0..*" ProductionOrder : executes
+    ProductionOrder "1" *-- "0..*" MaterialUsage : consumes_stock
+
+    %% --- MODULE: WAREHOUSE (PARTNER) ---
+    class Warehouse {
+        +id
+        +name
+    }
+    class StorageLocation {
+        +id
+        +rack_code
+        +qr_code
+    }
+    class InventoryStock {
+        +id
+        +product_id
+        +qty_on_hand
+    }
+
+    Warehouse "1" *-- "1..*" StorageLocation : contains
+    StorageLocation "1" *-- "0..*" InventoryStock : stores
+    InventoryStock "0..*" --> "1" Product : tracks
+
+    %% --- MODULE: QC (PARTNER) ---
+    class QCInspection {
+        +id
+        +type
+        +reference_id
+        +qty_passed
+        +qty_rejected
+    }
+    
+    PurchaseOrder ..> QCInspection : incoming_check
+    ProductionOrder ..> QCInspection : finished_check
+
+    %% --- MODULE: SALES (TRIGGER) ---
+    class SalesOrder {
+        +id
+        +customer
+    }
+    class SalesOrderItem {
+        +id
+        +qty
+    }
+
+    SalesOrder *-- SalesOrderItem
+    SalesOrder ..> MPS : source_of_demand
