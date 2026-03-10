@@ -1,0 +1,33 @@
+version: '3.8'
+
+services:
+  # Database MySQL
+  db_fuboru:
+    image: mysql:8.0
+    container_name: mysql_erp
+    restart: always
+    environment:
+      MYSQL_DATABASE: erp_fuboru
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_PASSWORD: userpassword
+      MYSQL_USER: zidan_user
+    ports:
+      - "3306:3306"
+    volumes:
+      - db_data:/var/lib/mysql
+
+  # phpMyAdmin untuk kelola database lewat browser
+  phpmyadmin:
+    image: phpmyadmin:latest
+    container_name: phpmyadmin_erp
+    restart: always
+    ports:
+      - "8080:80"
+    environment:
+      - PMA_ARBITRARY=1
+      - PMA_HOST=db_fuboru
+    depends_on:
+      - db_fuboru
+
+volumes:
+  db_data:
