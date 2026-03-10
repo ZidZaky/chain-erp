@@ -3,6 +3,8 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\UnitController;
+use App\Http\Controllers\ProductController;
 use App\Http\Controllers\Admin\UserController;
 
 /*
@@ -26,14 +28,16 @@ Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
 // Halaman yang bisa diakses semua yang sudah login
 Route::middleware(['auth'])->group(function () {
-
-    // Dashboard (Sekarang di folder dashboard)
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
-    // Route lain (users, materials, units) kita matikan dulu
-    // atau beri komentar sampai kita buat Controller-nya nanti.
-});
+    // Khusus Admin
+    Route::middleware(['role:Admin'])->group(function () {
+        Route::resource('users', UserController::class);
+    });
 
-Route::middleware(['role:Admin'])->group(function () {
-    Route::resource('users', UserController::class);
+    // Akses Manager & Staff (Termasuk Admin)
+    Route::middleware(['role:Admin,Manager,Staff'])->group(function () {
+        Route::resource('units', UnitController::class);
+        Route::resource('products', ProductController::class);
+    });
 });

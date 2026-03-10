@@ -1,0 +1,16 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+
+class Product extends Model
+{
+    protected $fillable = ['sku', 'name', 'type', 'unit_id', 'description', 'stock_quantity', 'min_stock'];
+
+    public function unit()
+    {
+        return $this->belongsTo(Unit::class);
+    }
+}
