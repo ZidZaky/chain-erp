@@ -1,6 +1,8 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\DashboardController;
 
 /*
 |--------------------------------------------------------------------------
@@ -13,6 +15,20 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
+// Halaman Login (Sekarang di folder auth)
 Route::get('/', function () {
-    return view('welcome');
+    return view('auth.login');
+})->name('login');
+
+Route::post('/login', [AuthController::class, 'login']);
+Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+
+// Halaman yang bisa diakses semua yang sudah login
+Route::middleware(['auth'])->group(function () {
+
+    // Dashboard (Sekarang di folder dashboard)
+    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+
+    // Route lain (users, materials, units) kita matikan dulu
+    // atau beri komentar sampai kita buat Controller-nya nanti.
 });
