@@ -56,8 +56,10 @@
                         class="nav-link {{ Request::is('users*') ? 'active' : '' }}">Manajemen User</a>
                 @endif
 
-                <a href="#" class="nav-link">Master Material</a>
-                <a href="#" class="nav-link">Master Satuan</a>
+                <a href="{{ route('products.index') }}"
+                    class="nav-link {{ Request::is('products*') ? 'active' : '' }}">Master Material/Produk</a>
+                <a href="{{ route('units.index') }}" class="nav-link {{ Request::is('units*') ? 'active' : '' }}">Master
+                    Satuan (UoM)</a>
 
                 <form action="{{ route('logout') }}" method="POST" class="mt-4">
                     @csrf
