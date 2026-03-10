@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\Admin\UserController;
 
 /*
 |--------------------------------------------------------------------------
@@ -31,4 +32,8 @@ Route::middleware(['auth'])->group(function () {
 
     // Route lain (users, materials, units) kita matikan dulu
     // atau beri komentar sampai kita buat Controller-nya nanti.
+});
+
+Route::middleware(['role:Admin'])->group(function () {
+    Route::resource('users', UserController::class);
 });
