@@ -47,7 +47,9 @@ class RakController extends Controller
      */
     public function show(string $id)
     {
-        //
+        $rak = Rak::with(['stok_rak.product.unit'])->findOrFail($id);
+
+        return view('rak.view', compact('rak'));
     }
 
     /**

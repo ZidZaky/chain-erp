@@ -2,13 +2,14 @@
 @section('title', 'Edit Lokasi Rak')
 
 @section('content')
-    <div class="mb-4">
+    <div class="mb-4 d-flex justify-content-between align-items-center">
         <h3>Edit Data Rak: {{ $rak->kode_rak }}</h3>
+        <a href="{{ route('rak.index') }}" class="btn btn-secondary">
+            < Kembali</a>
     </div>
 
-    <div class="card shadow-sm border-0 col-md-8">
+    <div class="card shadow-sm border-0 w-100">
         <div class="card-body p-4">
-            {{-- Menampilkan error validasi --}}
             @if ($errors->any())
                 <div class="alert alert-danger">
                     <ul class="mb-0">
@@ -63,10 +64,23 @@
                     </select>
                 </div>
 
-                <hr>
-                <div class="d-flex justify-content-end">
-                    <a href="{{ route('rak.index') }}" class="btn btn-secondary me-2">Batal</a>
-                    <button type="submit" class="btn btn-warning px-4">Update Data</button>
+                <div class="d-flex justify-content-end mt-4">
+                    <button type="submit" class="btn btn-warning px-4">Update Data Rak</button>
+                </div>
+            </form>
+            <form action="{{ route('rak.destroy', $rak->id) }}" method="POST" class="mt-5 pt-3 border-top border-danger">
+                @csrf
+                @method('DELETE')
+                <div class="d-flex justify-content-between align-items-center bg-light p-3 rounded">
+                    <div>
+                        <strong class="text-danger d-block">Danger Zone</strong>
+                        <small class="text-muted">Menghapus rak ini akan menghilangkan datanya secara permanen dari
+                            sistem.</small>
+                    </div>
+                    <button type="submit" class="btn btn-outline-danger"
+                        onclick="return confirm('Yakin ingin menghapus rak {{ $rak->kode_rak }} secara permanen?')">
+                        Hapus Rak
+                    </button>
                 </div>
             </form>
         </div>

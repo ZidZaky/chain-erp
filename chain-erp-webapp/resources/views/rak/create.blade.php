@@ -6,7 +6,7 @@
         <h3>Tambah Lokasi Rak Baru</h3>
     </div>
 
-    <div class="card shadow-sm border-0 col-md-8">
+    <div class="card shadow-sm border-0 w-100">
         <div class="card-body p-4">
             {{-- Menampilkan error validasi --}}
             @if ($errors->any())

@@ -13,4 +13,9 @@ class Product extends Model
     {
         return $this->belongsTo(Unit::class);
     }
+
+    public function stok_rak()
+    {
+        return $this->hasMany(StokRak::class);
+    }
 }

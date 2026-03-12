@@ -46,13 +46,10 @@
                                 @endif
                             </td>
                             <td>
-                                <a href="{{ route('rak.edit', $item->id) }}" class="btn btn-sm btn-warning">Edit</a>
-                                <form action="{{ route('rak.destroy', $item->id) }}" method="POST" class="d-inline">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit" class="btn btn-sm btn-danger"
-                                        onclick="return confirm('Yakin ingin menghapus rak {{ $item->kode_rak }}?')">Hapus</button>
-                                </form>
+                                <div class="d-flex gap-2">
+                                    <a href="{{ route('rak.show', $item->id) }}" class="btn btn-sm btn-outline-info">Detail</a>
+                                    <a href="{{ route('rak.edit', $item->id) }}" class="btn btn-sm btn-outline-warning">Edit</a>
+                                </div>
                             </td>
                         </tr>
                     @endforeach

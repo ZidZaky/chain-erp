@@ -17,4 +17,9 @@ class Rak extends Model
         'kapasitas',
         'status',
     ];
+
+    public function stok_rak()
+    {
+        return $this->hasMany(StokRak::class);
+    }
 }
