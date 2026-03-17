@@ -1,0 +1,10 @@
+#sidebar-wrapper {
+            height: 100vh; /* Kunci tinggi sidebar sejajar dengan layar */
+            width: 250px;
+            position: fixed;
+            background-color: #212529;
+            color: white;
+            transition: all 0.3s;
+            display: flex;
+            flex-direction: column; /* Menyusun isi sidebar secara vertikal menurun */
+        }

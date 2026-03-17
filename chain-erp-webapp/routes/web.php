@@ -6,6 +6,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\UnitController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\InboundController;
 
 /*
 |--------------------------------------------------------------------------
@@ -26,6 +27,7 @@ Route::get('/', function () {
 Route::post('/login', [AuthController::class, 'login']);
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
+
 // Halaman yang bisa diakses semua yang sudah login
 Route::middleware(['auth'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
@@ -45,6 +47,8 @@ Route::middleware(['auth'])->group(function () {
     Route::middleware(['role:Admin,Manager,Staff Gudang'])->group(function () {
         // Route untuk staff gudang
         Route::resource('rak', App\Http\Controllers\RakController::class);
+        Route::resource('inbound', InboundController::class);
+        Route::post('inbound/{id}/qc', [InboundController::class, 'processQc'])->name('inbound.qc.store');
     });
 
     // Akses Manager & Staff QC (Termasuk Admin)

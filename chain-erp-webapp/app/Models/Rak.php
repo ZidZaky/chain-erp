@@ -22,4 +22,10 @@ class Rak extends Model
     {
         return $this->hasMany(StokRak::class);
     }
+    public function products()
+    {
+        return $this->belongsToMany(Product::class, 'stok_rak', 'rak_id', 'product_id')
+            ->withPivot('qty')
+            ->withTimestamps();
+    }
 }

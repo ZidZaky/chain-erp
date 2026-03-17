@@ -48,26 +48,38 @@
     <div class="d-flex">
         <div id="sidebar-wrapper">
             <div class="p-4 fs-4 fw-bold text-center border-bottom border-secondary">ERP FUBORU</div>
-            <div class="nav flex-column mt-2">
+
+            <div class="nav flex-column mt-2 mb-auto overflow-y-auto" style="max-height: calc(100vh - 160px);">
                 <a href="/dashboard" class="nav-link {{ Request::is('dashboard') ? 'active' : '' }}">Dashboard</a>
 
                 @if (auth()->user()->role == 'Admin')
                     <a href="{{ route('users.index') }}"
                         class="nav-link {{ Request::is('users*') ? 'active' : '' }}">Manajemen User</a>
                 @endif
+
                 @if(in_array(auth()->user()->role, ['Admin', 'Manager', 'Staff Gudang']))
                     <a href="{{ route('rak.index') }}" class="nav-link {{ Request::is('rak*') ? 'active' : '' }}">
                         Master Lokasi Rak
                     </a>
+                    <a href="{{ route('inbound.index') }}" class="nav-link {{ Request::is('inbound*') ? 'active' : '' }}">
+                        Penerimaan (Inbound)
+                    </a>
                 @endif
-                <a href="{{ route('products.index') }}"
-                    class="nav-link {{ Request::is('products*') ? 'active' : '' }}">Master Material/Produk</a>
-                <a href="{{ route('units.index') }}" class="nav-link {{ Request::is('units*') ? 'active' : '' }}">Master
-                    Satuan (UoM)</a>
 
-                <form action="{{ route('logout') }}" method="POST" class="mt-4">
+                @if(in_array(auth()->user()->role, ['Admin', 'Manager', 'Staff']))
+                    <a href="{{ route('products.index') }}"
+                        class="nav-link {{ Request::is('products*') ? 'active' : '' }}">Master Material/Produk</a>
+                    <a href="{{ route('units.index') }}" class="nav-link {{ Request::is('units*') ? 'active' : '' }}">Master
+                        Satuan (UoM)</a>
+                @endif
+            </div>
+
+            <div class="p-3 border-top border-secondary mt-auto ">
+                <form action="{{ route('logout') }}" method="POST">
                     @csrf
-                    <button class="nav-link text-danger border-0 bg-transparent w-100 text-start">Logout</button>
+                    <button type="submit" class="nav-link text-danger border-0 bg-transparent w-100 text-start fw-bold">
+                        Logout
+                    </button>
                 </form>
             </div>
         </div>
