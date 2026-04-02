@@ -19,8 +19,17 @@ use App\Http\Controllers\InboundController;
 |
 */
 
-// Halaman Login (Sekarang di folder auth)
+// Halaman Utama (Landing Page)
 Route::get('/', function () {
+    return view('landing');
+})->name('landing');
+
+// Halaman Form Login (Dipindah ke /login)
+Route::get('/login', function () {
+    // Jika user sudah login, arahkan langsung ke dashboard supaya tidak bisa buka form login lagi
+    if (auth()->check()) {
+        return redirect()->route('dashboard');
+    }
     return view('auth.login');
 })->name('login');
 
