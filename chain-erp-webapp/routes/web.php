@@ -61,4 +61,13 @@ Route::middleware(['auth'])->group(function () {
 
     Route::get('mps/mrp-calculation', [App\Http\Controllers\MpsController::class, 'calculateMrp'])->name('mps.calculate');
     Route::resource('mps', App\Http\Controllers\MpsController::class);
+
+    // Rute untuk Supplier (FR22)
+    Route::resource('suppliers', App\Http\Controllers\SupplierController::class);
+
+    // Rute untuk Purchase Order (FR23 - FR27)
+    Route::resource('po', App\Http\Controllers\PurchaseOrderController::class);
+    Route::post('po/{id}/approve', [App\Http\Controllers\PurchaseOrderController::class, 'approve'])->name('po.approve'); // FR25
+    Route::post('po/{id}/completed', [App\Http\Controllers\PurchaseOrderController::class, 'markCompleted'])->name('po.completed'); // FR27
+    Route::get('po/{id}/print', [App\Http\Controllers\PurchaseOrderController::class, 'print'])->name('po.print'); // FR26
 });

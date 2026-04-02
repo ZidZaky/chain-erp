@@ -69,6 +69,10 @@
                         BOM (Resep)</a>
                     <a href="{{ route('mps.index') }}"
                         class="nav-link {{ Request::is('mps*') ? 'active' : '' }}">Rencana Produksi (MPS)</a>
+                    <a href="{{ route('po.index') }}"
+                        class="nav-link {{ Request::is('po*') ? 'active' : '' }}">Purchase Order (PO)</a>
+                    <a href="{{ route('suppliers.index') }}"
+                        class="nav-link {{ Request::is('suppliers*') ? 'active' : '' }}">Manajemen Supplier</a>
                 @endif
 
                 @if (in_array(auth()->user()->role, ['Admin', 'Manager', 'Staff']))
