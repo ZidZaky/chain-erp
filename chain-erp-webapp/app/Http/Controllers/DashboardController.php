@@ -2,32 +2,50 @@
 
 namespace App\Http\Controllers;
 
-
 use Illuminate\Http\Request;
-use App\Models\Rak;
+use App\Models\Product;
+use App\Models\PurchaseOrder;
+use App\Models\MasterProductionSchedule;
 
 class DashboardController extends Controller
 {
-    //
     public function index()
     {
-        $user = auth()->user();
+        // 1. Summary Angka Cepat (Top Cards)
+        $totalMaterials = Product::where('type', 'Raw Material')->count();
+        $totalFG = Product::where('type', 'Finished Good')->count();
 
-        // Jika user adalah Staff Gudang, hitung statistik dari database
-        if ($user->role == 'Staff Gudang') {
-            $totalRak = Rak::count();
-            $rakTersedia = Rak::where('status', 'Tersedia')->count();
-            $rakPenuh = Rak::where('status', 'Penuh')->count();
-            $rakMaintenance = Rak::where('status', 'Maintenance')->count();
+        // Menghitung PO yang sedang berjalan (Belum Selesai/Rejected)
+        $activePOs = PurchaseOrder::whereIn('status', ['Draft', 'Submitted', 'Approved'])->count();
 
-            return view('dashboard.gudang', compact(
-                'totalRak',
-                'rakTersedia',
-                'rakPenuh',
-                'rakMaintenance'
-            ));
-        }
-        // Mengarah ke folder dashboard, file index.blade.php
-        return view('dashboard.index');
+        // 2. Alert Stok Kritis (Bahan Baku yang stoknya <= min_stock)
+        $lowStockItems = Product::where('type', 'Raw Material')
+            ->whereColumn('stock_quantity', '<=', 'min_stock')
+            ->take(10) // Ambil 10 teratas
+            ->get();
+        $lowStockCount = Product::where('type', 'Raw Material')
+            ->whereColumn('stock_quantity', '<=', 'min_stock')
+            ->count();
+
+        // 3. Jadwal Produksi Terdekat (MPS)
+        $upcomingMPS = MasterProductionSchedule::with('product')
+            ->where('target_date', '>=', date('Y-m-d'))
+            ->whereNotIn('status', ['Completed']) // Tampilkan yang belum selesai
+            ->orderBy('target_date', 'asc')
+            ->take(5)
+            ->get();
+
+        // 4. Pembelian Terakhir (PO Terakhir)
+        $recentPOs = PurchaseOrder::with('supplier')->latest()->take(5)->get();
+
+        return view('dashboard.index', compact(
+            'totalMaterials',
+            'totalFG',
+            'activePOs',
+            'lowStockCount',
+            'lowStockItems',
+            'upcomingMPS',
+            'recentPOs'
+        ));
     }
 }
