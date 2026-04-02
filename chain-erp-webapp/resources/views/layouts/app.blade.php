@@ -67,6 +67,8 @@
                     </a>
                     <a href="{{ route('bom.index') }}" class="nav-link {{ Request::is('bom*') ? 'active' : '' }}">Master
                         BOM (Resep)</a>
+                    <a href="{{ route('mps.index') }}"
+                        class="nav-link {{ Request::is('mps*') ? 'active' : '' }}">Rencana Produksi (MPS)</a>
                 @endif
 
                 @if (in_array(auth()->user()->role, ['Admin', 'Manager', 'Staff']))

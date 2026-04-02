@@ -59,4 +59,6 @@ Route::middleware(['auth'])->group(function () {
     Route::post('bom/{id}/duplicate', [App\Http\Controllers\BomController::class, 'duplicate'])->name('bom.duplicate'); // FR13
     Route::resource('bom', App\Http\Controllers\BomController::class); // Meliputi FR10, FR11, FR12
 
+    Route::get('mps/mrp-calculation', [App\Http\Controllers\MpsController::class, 'calculateMrp'])->name('mps.calculate');
+    Route::resource('mps', App\Http\Controllers\MpsController::class);
 });
