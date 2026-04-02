@@ -57,19 +57,23 @@
                         class="nav-link {{ Request::is('users*') ? 'active' : '' }}">Manajemen User</a>
                 @endif
 
-                @if(in_array(auth()->user()->role, ['Admin', 'Manager', 'Staff Gudang']))
+                @if (in_array(auth()->user()->role, ['Admin', 'Manager', 'Staff Gudang']))
                     <a href="{{ route('rak.index') }}" class="nav-link {{ Request::is('rak*') ? 'active' : '' }}">
                         Master Lokasi Rak
                     </a>
-                    <a href="{{ route('inbound.index') }}" class="nav-link {{ Request::is('inbound*') ? 'active' : '' }}">
+                    <a href="{{ route('inbound.index') }}"
+                        class="nav-link {{ Request::is('inbound*') ? 'active' : '' }}">
                         Penerimaan (Inbound)
                     </a>
+                    <a href="{{ route('bom.index') }}" class="nav-link {{ Request::is('bom*') ? 'active' : '' }}">Master
+                        BOM (Resep)</a>
                 @endif
 
-                @if(in_array(auth()->user()->role, ['Admin', 'Manager', 'Staff']))
+                @if (in_array(auth()->user()->role, ['Admin', 'Manager', 'Staff']))
                     <a href="{{ route('products.index') }}"
                         class="nav-link {{ Request::is('products*') ? 'active' : '' }}">Master Material/Produk</a>
-                    <a href="{{ route('units.index') }}" class="nav-link {{ Request::is('units*') ? 'active' : '' }}">Master
+                    <a href="{{ route('units.index') }}"
+                        class="nav-link {{ Request::is('units*') ? 'active' : '' }}">Master
                         Satuan (UoM)</a>
                 @endif
             </div>
@@ -77,7 +81,8 @@
             <div class="p-3 border-top border-secondary mt-auto ">
                 <form action="{{ route('logout') }}" method="POST">
                     @csrf
-                    <button type="submit" class="nav-link text-danger border-0 bg-transparent w-100 text-start fw-bold">
+                    <button type="submit"
+                        class="nav-link text-danger border-0 bg-transparent w-100 text-start fw-bold">
                         Logout
                     </button>
                 </form>

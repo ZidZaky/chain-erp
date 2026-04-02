@@ -56,4 +56,7 @@ Route::middleware(['auth'])->group(function () {
         // Route untuk staff qc
     });
 
+    Route::post('bom/{id}/duplicate', [App\Http\Controllers\BomController::class, 'duplicate'])->name('bom.duplicate'); // FR13
+    Route::resource('bom', App\Http\Controllers\BomController::class); // Meliputi FR10, FR11, FR12
+
 });

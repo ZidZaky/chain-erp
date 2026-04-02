@@ -18,4 +18,9 @@ class Product extends Model
     {
         return $this->hasMany(StokRak::class);
     }
+
+    public function boms()
+    {
+        return $this->hasMany(BomHeader::class, 'product_id');
+    }
 }
