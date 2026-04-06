@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ERP Fuboru - @yield('title')</title>
+    <title>ERP CHAIN - @yield('title')</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.datatables.net/1.13.4/css/dataTables.bootstrap5.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
@@ -88,7 +88,7 @@
 <body>
     <div class="d-flex">
         <div id="sidebar-wrapper" class="d-flex flex-column">
-            <div class="p-4 fs-4 fw-bold text-center brand-logo">ERP FUBORU</div>
+            <div class="p-4 fs-4 fw-bold text-center brand-logo">ERP CHAIN</div>
 
             <div class="nav flex-column mt-3 mb-auto overflow-y-auto" style="max-height: calc(100vh - 160px);">
 
