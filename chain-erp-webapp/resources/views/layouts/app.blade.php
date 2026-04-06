@@ -101,6 +101,10 @@
                     <a href="{{ route('users.index') }}" class="nav-link {{ Request::is('users*') ? 'active' : '' }}">
                         <i class="bi bi-people"></i> Manajemen User
                     </a>
+                    <a href="{{ route('templates.index') }}"
+                        class="nav-link {{ Request::is('templates*') ? 'active' : '' }}">
+                        <i class="bi bi-file-earmark-text"></i> Template Dokumen
+                    </a>
                 @endif
 
                 @if (in_array(auth()->user()->role, ['Admin', 'Manager', 'Staff']))

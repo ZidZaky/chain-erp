@@ -127,8 +127,10 @@ class PurchaseOrderController extends Controller
     // ==========================================
     public function print($id)
     {
-        $po = PurchaseOrder::with(['supplier', 'details.material.unit'])->findOrFail($id);
-        // Nanti kita buat view 'po.print' yang tampilannya khusus untuk diprint kertas
-        return view('po.print', compact('po'));
+        $po = PurchaseOrder::with(['supplier', 'details.material.unit', 'userApproved'])->findOrFail($id);
+
+        $template = \App\Models\DocumentTemplate::where('document_code', 'PO')->first();
+
+        return view('po.print', compact('po', 'template'));
     }
 }

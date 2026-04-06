@@ -52,7 +52,8 @@
                                 <select name="material_id[]" class="form-select select-material" required>
                                     <option value="">-- Pilih Material --</option>
                                     @foreach ($materials as $mat)
-                                        <option value="{{ $mat->id }}" data-unit="{{ $mat->unit->symbol ?? '' }}">
+                                        <option value="{{ $mat->id }}" data-unit="{{ $mat->unit->symbol ?? '' }}"
+                                            data-price="{{ $mat->purchase_price }}">
                                             {{ $mat->sku }} - {{ $mat->name }}
                                         </option>
                                     @endforeach
@@ -124,8 +125,9 @@
                 let options = '<option value="">-- Pilih Material --</option>';
                 materials.forEach(function(mat) {
                     let unitSymbol = mat.unit ? mat.unit.symbol : '-';
+                    // Disini Javascript akan memanggil purchase_price dari database
                     options +=
-                        `<option value="${mat.id}" data-unit="${unitSymbol}">${mat.sku} - ${mat.name}</option>`;
+                        `<option value="${mat.id}" data-unit="${unitSymbol}" data-price="${mat.purchase_price}">${mat.sku} - ${mat.name}</option>`;
                 });
 
                 let newRow = `
@@ -152,9 +154,15 @@
                 updateRemoveButtons();
             });
 
+            // TRIGGER KETIKA MEMILIH MATERIAL DARI DROPDOWN
             $(document).on('change', '.select-material', function() {
                 let unit = $(this).find(':selected').data('unit');
+                let price = $(this).find(':selected').data('price'); // Ambil harga
+
                 $(this).closest('tr').find('.unit-label').text(unit || 'UoM');
+                $(this).closest('tr').find('.price-input').val(price || 0); // Setel otomatis input harga
+
+                calculateTotal(); // Langsung hitung ulang totalnya
             });
 
             function updateRemoveButtons() {

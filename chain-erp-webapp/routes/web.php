@@ -48,6 +48,7 @@ Route::middleware(['auth'])->group(function () {
 
     // Akses Manager & Staff (Termasuk Admin)
     Route::middleware(['role:Admin,Manager,Staff'])->group(function () {
+        Route::resource('templates', App\Http\Controllers\DocumentTemplateController::class);
         Route::resource('units', UnitController::class);
         Route::resource('products', ProductController::class);
     });

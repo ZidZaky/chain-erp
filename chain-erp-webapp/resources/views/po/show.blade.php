@@ -6,7 +6,10 @@
         <h3>Detail PO: <span class="text-primary">{{ $po->po_number }}</span></h3>
         <div>
             <a href="{{ route('po.index') }}" class="btn btn-secondary me-2">Kembali</a>
-            <button class="btn btn-outline-dark"><i class="bi bi-printer"></i> Cetak Dokumen</button>
+
+            <a href="{{ route('po.print', $po->id) }}" target="_blank" class="btn btn-outline-dark">
+                <i class="bi bi-printer"></i> Cetak Dokumen
+            </a>
         </div>
     </div>
 
