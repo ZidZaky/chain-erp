@@ -1,0 +1,70 @@
+<div id="sidebar-wrapper" class="d-flex flex-column">
+    <div class="p-4 fs-4 fw-bold text-center brand-logo flex-shrink-0">ERP CHAIN</div>
+
+    <div class="sidebar-menu mt-3 mb-2 overflow-y-auto overflow-x-hidden w-100 flex-grow-1">
+
+        <a href="/dashboard" class="nav-link {{ Request::is('dashboard') ? 'active' : '' }}">
+            <i class="bi bi-speedometer2"></i> <span>Dashboard</span>
+        </a>
+
+        @if (auth()->user()->role == 'Admin')
+            <div class="sidebar-heading">Administrator</div>
+            <a href="{{ route('users.index') }}" class="nav-link {{ Request::is('users*') ? 'active' : '' }}">
+                <i class="bi bi-people"></i> <span>Manajemen User</span>
+            </a>
+            <a href="{{ route('templates.index') }}" class="nav-link {{ Request::is('templates*') ? 'active' : '' }}">
+                <i class="bi bi-file-earmark-text"></i> <span>Template Dokumen</span>
+            </a>
+        @endif
+
+        @if (in_array(auth()->user()->role, ['Admin', 'Manager', 'Staff']))
+            <div class="sidebar-heading">Master Data</div>
+            <a href="{{ route('products.index') }}" class="nav-link {{ Request::is('products*') ? 'active' : '' }}">
+                <i class="bi bi-box-seam"></i> <span>Material & Produk</span>
+            </a>
+            <a href="{{ route('units.index') }}" class="nav-link {{ Request::is('units*') ? 'active' : '' }}">
+                <i class="bi bi-rulers"></i> <span>Satuan (UoM)</span>
+            </a>
+            <a href="{{ route('rak.index') }}" class="nav-link {{ Request::is('rak*') ? 'active' : '' }}">
+                <i class="bi bi-grid-3x3"></i> <span>Lokasi Rak</span>
+            </a>
+            <a href="{{ route('suppliers.index') }}" class="nav-link {{ Request::is('suppliers*') ? 'active' : '' }}">
+                <i class="bi bi-truck"></i> <span>Data Supplier</span>
+            </a>
+        @endif
+
+        @if (in_array(auth()->user()->role, ['Admin', 'Manager', 'Staff Gudang']))
+            <div class="sidebar-heading">Engineering & Plan</div>
+            <a href="{{ route('bom.index') }}" class="nav-link {{ Request::is('bom*') ? 'active' : '' }}">
+                <i class="bi bi-diagram-3"></i> <span>Master BOM (Resep)</span>
+            </a>
+            <a href="{{ route('mps.index') }}" class="nav-link {{ Request::is('mps*') ? 'active' : '' }}">
+                <i class="bi bi-calendar-check"></i> <span>Jadwal Produksi (MPS)</span>
+            </a>
+            <a href="{{ route('work-orders.index') }}"
+                class="nav-link {{ Request::is('work-orders*') ? 'active' : '' }}">
+                <i class="bi bi-card-checklist"></i> <span>Work Order (SPK)</span>
+            </a>
+
+            <div class="sidebar-heading">Procurement</div>
+            <a href="{{ route('po.index') }}" class="nav-link {{ Request::is('po*') ? 'active' : '' }}">
+                <i class="bi bi-cart3"></i> <span>Purchase Order (PO)</span>
+            </a>
+
+            <div class="sidebar-heading">Warehouse</div>
+            <a href="{{ route('inbound.index') }}" class="nav-link {{ Request::is('inbound*') ? 'active' : '' }}">
+                <i class="bi bi-box-arrow-in-down"></i> <span>Inbound (Penerimaan)</span>
+            </a>
+        @endif
+    </div>
+
+    <div class="p-3 mt-auto w-100 flex-shrink-0" style="background-color: #1a252f;">
+        <form action="{{ route('logout') }}" method="POST">
+            @csrf
+            <button type="submit"
+                class="nav-link text-danger border-0 bg-transparent w-100 text-start fw-bold p-0 ps-2">
+                <i class="bi bi-box-arrow-left"></i> Logout
+            </button>
+        </form>
+    </div>
+</div>
