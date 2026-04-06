@@ -12,10 +12,10 @@ return new class extends Migration
             $table->id();
             // Relasi ke tabel rak
             $table->foreignId('rak_id')->constrained('rak')->onDelete('cascade');
-            // Relasi ke tabel products zidan
+            // Relasi ke tabel products
             $table->foreignId('product_id')->constrained('products')->onDelete('cascade');
 
-            $table->integer('qty')->default(0); 
+            $table->integer('qty')->default(0);
             $table->timestamps();
         });
     }
