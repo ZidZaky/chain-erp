@@ -20,11 +20,34 @@ class PurchaseOrderController extends Controller
     }
 
     // FR23: Menampilkan Form Buat Draft PO
-    public function create()
+    public function create(Request $request)
     {
         $suppliers = Supplier::all();
         $materials = Product::where('type', 'Raw Material')->with('unit')->get();
-        return view('po.create', compact('suppliers', 'materials'));
+
+        // LOGIKA BARU: Tangkap data otomatis dari hasil kalkulasi MRP
+        $autoMaterials = [];
+        if ($request->has('mrp_mats') && $request->has('mrp_qtys')) {
+            $matIds = explode(',', $request->mrp_mats);
+            $qtys = explode(',', $request->mrp_qtys);
+
+            foreach ($matIds as $index => $id) {
+                // Cari detail materialnya
+                $mat = Product::with('unit')->find($id);
+                if ($mat) {
+                    $autoMaterials[] = [
+                        'id' => $mat->id,
+                        'sku' => $mat->sku,
+                        'name' => $mat->name,
+                        'unit_symbol' => $mat->unit->symbol ?? '-',
+                        'purchase_price' => $mat->purchase_price,
+                        'qty_needed' => $qtys[$index] // Kuantitas yang kurang (Shortage)
+                    ];
+                }
+            }
+        }
+
+        return view('po.create', compact('suppliers', 'materials', 'autoMaterials'));
     }
 
     // FR23: Simpan Draft PO

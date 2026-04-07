@@ -22,4 +22,9 @@ class MasterProductionSchedule extends Model
     {
         return $this->belongsTo(BomHeader::class, 'bom_header_id');
     }
+
+    public function workOrder()
+    {
+        return $this->hasOne(WorkOrder::class, 'mps_id');
+    }
 }

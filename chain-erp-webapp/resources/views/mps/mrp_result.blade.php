@@ -96,9 +96,34 @@
 
     <div class="d-flex justify-content-end mt-4">
         @if (count($shortageList) > 0)
-            <button class="btn btn-danger btn-lg shadow">🛒 Generate Draft PO (Purchase Order)</button>
+            @php
+                $shortageMaterialIds = [];
+                $shortageQuantities = [];
+                foreach ($materialRequirements as $matId => $data) {
+                    $shortage = $data['total_gross_req'] - $data['current_stock'];
+                    if ($shortage > 0) {
+                        $shortageMaterialIds[] = $matId;
+                        $shortageQuantities[] = $shortage;
+                    }
+                }
+
+                // Jadikan string agar bisa dikirim lewat URL
+                $matQuery = implode(',', $shortageMaterialIds);
+                $qtyQuery = implode(',', $shortageQuantities);
+            @endphp
+
+            <a href="{{ route('po.create', ['mrp_mats' => $matQuery, 'mrp_qtys' => $qtyQuery]) }}"
+                class="btn btn-danger btn-lg shadow">
+                🛒 Generate Draft PO (Purchase Order)
+            </a>
         @else
-            <button class="btn btn-success btn-lg shadow">🏭 Generate Surat Perintah Kerja (SPK)</button>
+            @php
+                $firstMpsId = $plans->first()->id ?? '';
+            @endphp
+
+            <a href="{{ route('work-orders.create', ['mps_id' => $firstMpsId]) }}" class="btn btn-success btn-lg shadow">
+                🏭 Generate Surat Perintah Kerja (SPK)
+            </a>
         @endif
     </div>
 @endsection

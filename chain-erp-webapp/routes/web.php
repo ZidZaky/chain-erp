@@ -59,6 +59,11 @@ Route::middleware(['auth'])->group(function () {
         Route::resource('rak', App\Http\Controllers\RakController::class);
         Route::resource('inbound', InboundController::class);
         Route::post('inbound/{id}/qc', [InboundController::class, 'processQc'])->name('inbound.qc.store');
+        // Rute untuk SPK / Work Order (FR17 - FR21)
+        Route::resource('work-orders', App\Http\Controllers\WorkOrderController::class);
+        Route::post('work-orders/{id}/start', [App\Http\Controllers\WorkOrderController::class, 'startProduction'])->name('work-orders.start'); // FR19 Backflush
+        Route::post('work-orders/{id}/finish', [App\Http\Controllers\WorkOrderController::class, 'finishProduction'])->name('work-orders.finish'); // FR19 Finish
+        Route::post('work-orders/{id}/cancel', [App\Http\Controllers\WorkOrderController::class, 'cancelProduction'])->name('work-orders.cancel');
     });
 
     // Akses Manager & Staff QC (Termasuk Admin)
