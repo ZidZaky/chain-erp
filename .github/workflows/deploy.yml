@@ -1,0 +1,36 @@
+name: Deploy ERP to cPanel
+
+on:
+  push:
+    branches:
+      - main # Akan berjalan otomatis saat ada push ke branch main
+
+jobs:
+  deploy:
+    name: Deploy & Update Server
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Executing SSH Commands
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.HOST }}
+          username: ${{ secrets.USERNAME }}
+          password: ${{ secrets.PASSWORD }}
+          port: ${{ secrets.PORT }}
+          script: |
+            # 1. Masuk ke folder repo di cPanel
+            cd ~/chain-erp
+
+            # 2. Tarik kode terbaru dari GitHub
+            git pull origin main
+
+            # 3. Masuk ke folder aplikasi Laravel
+            cd chain-erp-webapp
+
+            # 4. Update package & database dengan PHP 8.2 Asli
+            /opt/alt/php82/usr/bin/php composer.phar install --ignore-platform-reqs --optimize-autoloader --no-dev
+            /opt/alt/php82/usr/bin/php artisan migrate --force
+            /opt/alt/php82/usr/bin/php artisan config:cache
+            /opt/alt/php82/usr/bin/php artisan route:cache
+            /opt/alt/php82/usr/bin/php artisan view:cache
