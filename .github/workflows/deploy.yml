@@ -1,4 +1,4 @@
-name: Deploy ERP via SSH
+name: Deploy ERP via Webhook HTTP
 
 on:
   push:
@@ -10,23 +10,6 @@ jobs:
     name: Trigger Deployment
     runs-on: ubuntu-latest
     steps:
-      - name: Executing Remote SSH Commands
-        uses: appleboy/ssh-action@v1.0.3
-        with:
-          host: ${{ secrets.HOST }}
-          username: ${{ secrets.USERNAME }}
-          password: ${{ secrets.PASSWORD }}
-          port: ${{ secrets.PORT }}
-          script: |
-            echo "1. Pindah ke folder repo dan lakukan git pull..."
-            cd /home/chainerp/chain-erp
-            git pull origin main
-
-            echo "2. Masuk ke folder webapp..."
-            cd chain-erp-webapp
-
-            echo "3. Eksekusi Artisan Migrate & Cache..."
-            /opt/alt/php82/usr/bin/php artisan migrate --force
-            /opt/alt/php82/usr/bin/php artisan config:cache
-            
-            echo "Deployment Berhasil! 🎉"
+      - name: Hit Magic URL
+        run: |
+          curl -k -X GET "https://chain-erp.com/deploy-magic.php?token=SuperRahasiaERP2026"
