@@ -7,7 +7,7 @@ on:
 
 jobs:
   deploy:
-    name: Trigger Deployment
+    name: Trigger Deployment Via Magic Webhook
     runs-on: ubuntu-latest
     steps:
       - name: Hit Magic URL
