@@ -17,7 +17,7 @@
             </a>
         @endif
 
-        @if (in_array(auth()->user()->role, ['Admin', 'Manager', 'Staff']))
+        @if (in_array(auth()->user()->role, ['Admin', 'Manager', 'Staff Gudang', 'Staff QC']))
             <div class="sidebar-heading">Master Data</div>
             <a href="{{ route('products.index') }}" class="nav-link {{ Request::is('products*') ? 'active' : '' }}">
                 <i class="bi bi-box-seam"></i> <span>Material & Produk</span>
@@ -25,15 +25,21 @@
             <a href="{{ route('units.index') }}" class="nav-link {{ Request::is('units*') ? 'active' : '' }}">
                 <i class="bi bi-rulers"></i> <span>Satuan (UoM)</span>
             </a>
-            <a href="{{ route('rak.index') }}" class="nav-link {{ Request::is('rak*') ? 'active' : '' }}">
-                <i class="bi bi-grid-3x3"></i> <span>Lokasi Rak</span>
-            </a>
             <a href="{{ route('suppliers.index') }}" class="nav-link {{ Request::is('suppliers*') ? 'active' : '' }}">
                 <i class="bi bi-truck"></i> <span>Data Supplier</span>
+            </a>
+
+            <div class="sidebar-heading">Warehouse & QC</div>
+            <a href="{{ route('inbound.index') }}" class="nav-link {{ Request::is('inbound*') ? 'active' : '' }}">
+                <i class="bi bi-box-arrow-in-down"></i> <span>Inbound (Penerimaan)</span>
             </a>
         @endif
 
         @if (in_array(auth()->user()->role, ['Admin', 'Manager', 'Staff Gudang']))
+            <a href="{{ route('rak.index') }}" class="nav-link {{ Request::is('rak*') ? 'active' : '' }}">
+                <i class="bi bi-grid-3x3"></i> <span>Lokasi Rak</span>
+            </a>
+
             <div class="sidebar-heading">Engineering & Plan</div>
             <a href="{{ route('bom.index') }}" class="nav-link {{ Request::is('bom*') ? 'active' : '' }}">
                 <i class="bi bi-diagram-3"></i> <span>Master BOM (Resep)</span>
@@ -49,11 +55,6 @@
             <div class="sidebar-heading">Procurement</div>
             <a href="{{ route('po.index') }}" class="nav-link {{ Request::is('po*') ? 'active' : '' }}">
                 <i class="bi bi-cart3"></i> <span>Purchase Order (PO)</span>
-            </a>
-
-            <div class="sidebar-heading">Warehouse</div>
-            <a href="{{ route('inbound.index') }}" class="nav-link {{ Request::is('inbound*') ? 'active' : '' }}">
-                <i class="bi bi-box-arrow-in-down"></i> <span>Inbound (Penerimaan)</span>
             </a>
         @endif
     </div>
