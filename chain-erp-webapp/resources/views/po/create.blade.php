@@ -47,35 +47,78 @@
                         </tr>
                     </thead>
                     <tbody>
-                        <tr>
-                            <td>
-                                <select name="material_id[]" class="form-select select-material" required>
-                                    <option value="">-- Pilih Material --</option>
-                                    @foreach ($materials as $mat)
-                                        <option value="{{ $mat->id }}" data-unit="{{ $mat->unit->symbol ?? '' }}">
-                                            {{ $mat->sku }} - {{ $mat->name }}
-                                        </option>
-                                    @endforeach
-                                </select>
-                            </td>
-                            <td>
-                                <div class="input-group">
-                                    <input type="number" step="0.01" name="qty_ordered[]" class="form-control qty-input"
-                                        required>
-                                    <span class="input-group-text unit-label">UoM</span>
-                                </div>
-                            </td>
-                            <td>
-                                <input type="number" name="price_per_unit[]" class="form-control price-input" required>
-                            </td>
-                            <td>
-                                <input type="text" class="form-control subtotal-display bg-light" readonly
-                                    value="0">
-                            </td>
-                            <td class="text-center">
-                                <button type="button" class="btn btn-sm btn-danger remove-row" disabled>Hapus</button>
-                            </td>
-                        </tr>
+                        @if (isset($autoMaterials) && count($autoMaterials) > 0)
+                            @foreach ($autoMaterials as $autoMat)
+                                <tr>
+                                    <td>
+                                        <select name="material_id[]" class="form-select select-material" required>
+                                            <option value="{{ $autoMat['id'] }}" data-unit="{{ $autoMat['unit_symbol'] }}"
+                                                data-price="{{ $autoMat['purchase_price'] }}" selected>
+                                                {{ $autoMat['sku'] }} - {{ $autoMat['name'] }}
+                                            </option>
+                                        </select>
+                                    </td>
+                                    <td>
+                                        <div class="input-group">
+                                            <input type="number" step="0.01" name="qty_ordered[]"
+                                                class="form-control qty-input" value="{{ $autoMat['qty_needed'] }}"
+                                                required>
+                                            <span class="input-group-text unit-label">{{ $autoMat['unit_symbol'] }}</span>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <input type="number" name="price_per_unit[]" class="form-control price-input"
+                                            value="{{ $autoMat['purchase_price'] }}" required>
+                                    </td>
+                                    <td>
+                                        @php $sub = $autoMat['qty_needed'] * $autoMat['purchase_price']; @endphp
+                                        <input type="text" class="form-control subtotal-display bg-light" readonly
+                                            value="{{ number_format($sub, 0, ',', '.') }}">
+                                    </td>
+                                    <td class="text-center">
+                                        <button type="button" class="btn btn-sm btn-danger remove-row">Hapus</button>
+                                    </td>
+                                </tr>
+                            @endforeach
+                            <script>
+                                window.onload = function() {
+                                    setTimeout(function() {
+                                        $('.qty-input').first().trigger('input');
+                                    }, 500);
+                                };
+                            </script>
+                        @else
+                            <tr>
+                                <td>
+                                    <select name="material_id[]" class="form-select select-material" required>
+                                        <option value="">-- Pilih Material --</option>
+                                        @foreach ($materials as $mat)
+                                            <option value="{{ $mat->id }}" data-unit="{{ $mat->unit->symbol ?? '' }}"
+                                                data-price="{{ $mat->purchase_price }}">
+                                                {{ $mat->sku }} - {{ $mat->name }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                </td>
+                                <td>
+                                    <div class="input-group">
+                                        <input type="number" step="0.01" name="qty_ordered[]"
+                                            class="form-control qty-input" required>
+                                        <span class="input-group-text unit-label">UoM</span>
+                                    </div>
+                                </td>
+                                <td>
+                                    <input type="number" name="price_per_unit[]" class="form-control price-input" required>
+                                </td>
+                                <td>
+                                    <input type="text" class="form-control subtotal-display bg-light" readonly
+                                        value="0">
+                                </td>
+                                <td class="text-center">
+                                    <button type="button" class="btn btn-sm btn-danger remove-row" disabled>Hapus</button>
+                                </td>
+                            </tr>
+                        @endif
                     </tbody>
                     <tfoot>
                         <tr>
@@ -124,8 +167,9 @@
                 let options = '<option value="">-- Pilih Material --</option>';
                 materials.forEach(function(mat) {
                     let unitSymbol = mat.unit ? mat.unit.symbol : '-';
+                    // Disini Javascript akan memanggil purchase_price dari database
                     options +=
-                        `<option value="${mat.id}" data-unit="${unitSymbol}">${mat.sku} - ${mat.name}</option>`;
+                        `<option value="${mat.id}" data-unit="${unitSymbol}" data-price="${mat.purchase_price}">${mat.sku} - ${mat.name}</option>`;
                 });
 
                 let newRow = `
@@ -152,9 +196,15 @@
                 updateRemoveButtons();
             });
 
+            // TRIGGER KETIKA MEMILIH MATERIAL DARI DROPDOWN
             $(document).on('change', '.select-material', function() {
                 let unit = $(this).find(':selected').data('unit');
+                let price = $(this).find(':selected').data('price'); // Ambil harga
+
                 $(this).closest('tr').find('.unit-label').text(unit || 'UoM');
+                $(this).closest('tr').find('.price-input').val(price || 0); // Setel otomatis input harga
+
+                calculateTotal(); // Langsung hitung ulang totalnya
             });
 
             function updateRemoveButtons() {

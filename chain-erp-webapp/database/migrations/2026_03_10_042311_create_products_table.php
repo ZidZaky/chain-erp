@@ -20,6 +20,8 @@ return new class extends Migration {
             $table->text('description')->nullable();
             $table->decimal('stock_quantity', 15, 2)->default(0); // Untuk FR09
             $table->decimal('min_stock', 15, 2)->default(0);
+            $table->decimal('purchase_price', 15, 2)->default(0); // Harga Beli (Untuk RM)
+            $table->decimal('selling_price', 15, 2)->default(0); // Harga Jual (Untuk FG)
             $table->timestamps();
         });
     }

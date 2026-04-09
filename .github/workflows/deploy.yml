@@ -1,0 +1,15 @@
+name: Deploy ERP via Webhook HTTP
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  deploy:
+    name: Trigger Deployment Via Magic Webhook
+    runs-on: ubuntu-latest
+    steps:
+      - name: Hit Magic URL
+        run: |
+          curl -k -X GET "https://chain-erp.com/deploy-magic.php?token=SuperRahasiaERP2026"

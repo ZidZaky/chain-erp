@@ -6,6 +6,7 @@ use App\Models\QcInspection;
 use App\Models\InboundDelivery;
 use App\Models\Product;
 use App\Models\Rak;
+use Illuminate\Support\Str;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -73,6 +74,11 @@ class InboundController extends Controller
         ], [
             'rak_id.required_if' => 'Anda wajib memilih Lokasi Rak untuk menyimpan barang yang lolos QC.'
         ]);
+        // $request->validate([
+        //     'qty_pass' => 'nullable',
+        //     'qty_reject' => 'nullable',
+        //     'rak_id' => 'nullable'
+        // ]);
 
         $errorJumlah = $this->cekKesesuaianJumlahQc($request->qty_pass, $request->qty_reject, $inbound->expected_qty);
         if ($errorJumlah) {
@@ -127,7 +133,7 @@ class InboundController extends Controller
     {
         DB::beginTransaction();
         try {
-            // 1. Simpan history QC
+            // Simpan history QC
             QcInspection::create([
                 'inbound_delivery_id' => $inbound->id,
                 'qty_pass' => $request->qty_pass,
@@ -135,11 +141,12 @@ class InboundController extends Controller
                 'notes' => $request->notes,
             ]);
 
-            // 2. Ubah status Inbound
+            // Ubah status Inbound
             $inbound->update(['status' => 'Completed']);
 
-            // 3. Tambahkan stok ke rak jika ada barang lolos
+            // Tambahkan stok ke rak jika ada barang lolos
             if ($request->qty_pass > 0) {
+                app(QrController::class)->ensureProductHasToken($inbound->product_id);
                 $this->updateStokRak($request->rak_id, $inbound->product_id, $request->qty_pass);
             }
 
@@ -149,6 +156,7 @@ class InboundController extends Controller
         } catch (\Exception $e) {
             DB::rollBack();
             return back()->withErrors(['Terjadi kesalahan sistem database: ' . $e->getMessage()]);
+            // dd($e->getMessage(), $e->getTraceAsString());
         }
     }
 
@@ -158,9 +166,10 @@ class InboundController extends Controller
     private function updateStokRak($rakId, $productId, $qtyPass)
     {
         $rak = Rak::findOrFail($rakId);
+
+        // Cari apakah produk sudah ada di rak tersebut
         $stokTersedia = $rak->products()->where('product_id', $productId)->first();
 
-        // Tambah qty jika barang sudah ada di rak tersebut, atau insert baru jika belum ada
         if ($stokTersedia) {
             $stokBaru = $stokTersedia->pivot->qty + $qtyPass;
             $rak->products()->updateExistingPivot($productId, ['qty' => $stokBaru]);
@@ -168,14 +177,13 @@ class InboundController extends Controller
             $rak->products()->attach($productId, ['qty' => $qtyPass]);
         }
 
-        // Hitung ulang total isi rak SETELAH barang baru masuk
+        // cek status penuh rak
         $totalTerbaru = DB::table('stok_rak')->where('rak_id', $rak->id)->sum('qty');
-
-        // Ubah status jika kapasitas sudah menyentuh batas maksimal
         if ($totalTerbaru >= $rak->kapasitas) {
             $rak->update(['status' => 'Penuh']);
         }
     }
+
 
 
     /**

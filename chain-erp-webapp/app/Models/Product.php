@@ -23,4 +23,10 @@ class Product extends Model
     {
         return $this->hasMany(BomHeader::class, 'product_id');
     }
+    public function raks()
+    {
+        return $this->belongsToMany(Rak::class, 'stok_rak', 'product_id', 'rak_id')
+            ->withPivot('qty')
+            ->withTimestamps();
+    }
 }

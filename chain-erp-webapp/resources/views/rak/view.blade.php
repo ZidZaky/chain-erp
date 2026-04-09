@@ -48,15 +48,16 @@
                 </div>
             @else
                 <div class="table-responsive">
-                    <table class="table table-striped table-bordered" id="detailRakTable">
+                    <table id="detailRakTable" class="table table-hover table-bordered">
                         <thead class="table-light">
                             <tr>
                                 <th>No</th>
-                                <th>Kode Barang (SKU)</th>
-                                <th>Nama Barang</th>
+                                <th>SKU</th>
+                                <th>Nama Produk</th>
                                 <th>Tipe</th>
                                 <th>Jumlah (Qty)</th>
                                 <th>Satuan</th>
+                                <th>Aksi QR</th> {{-- Kolom Baru --}}
                             </tr>
                         </thead>
                         <tbody>
@@ -73,6 +74,15 @@
                                     </td>
                                     <td class="fw-bold text-primary">{{ $item->qty }}</td>
                                     <td>{{ $item->product->unit->name ?? '-' }}</td>
+                                    {{-- === TAMBAHAN: Tombol Cetak dari Rak === --}}
+                                    <td>
+                                        @if($item->product->qr_token)
+                                            <a href="{{ route('product.print-qr', $item->product->id) }}" target="_blank"
+                                                class="btn btn-sm btn-outline-dark"> <i class="fas fa-print"></i> Cetak QR </a>
+                                        @else
+                                            <span class="text-muted small">Token Belum Ada</span>
+                                        @endif
+                                    </td>
                                 </tr>
                             @endforeach
                         </tbody>

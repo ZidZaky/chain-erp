@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ERP Fuboru - @yield('title')</title>
+    <title>ERP CHAIN - @yield('title')</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.datatables.net/1.13.4/css/dataTables.bootstrap5.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
@@ -13,36 +13,90 @@
         body {
             overflow-x: hidden;
             background-color: #f4f6f9;
-            /* Warna background sedikit lebih lembut */
         }
 
+        /* --- DESKTOP SIDEBAR STYLING --- */
         #sidebar-wrapper {
-            min-height: 100vh;
+            height: 100vh;
+            /* UBAH: Gunakan height kaku 100vh agar tidak melebihi layar */
             width: 260px;
-            /* Diperlebar sedikit untuk ruang icon */
             position: fixed;
+            top: 0;
+            left: 0;
             background-color: #2c3e50;
-            /* Warna dark blue elegan */
             color: #ecf0f1;
-            transition: all 0.3s;
+            transition: all 0.3s ease-in-out;
             box-shadow: 2px 0 5px rgba(0, 0, 0, 0.1);
+            z-index: 1050;
         }
 
         #page-content-wrapper {
             margin-left: 260px;
             width: calc(100% - 260px);
+            transition: all 0.3s ease-in-out;
+            overflow-x: hidden;
+            /* Mencegah konten utama slide ke samping */
         }
 
-        /* Styling untuk Kategori / Label Menu */
+        /* --- MOBILE RESPONSIVE STYLING --- */
+        .mobile-header {
+            display: none;
+        }
+
+        #sidebar-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1040;
+        }
+
+        @media (max-width: 768px) {
+            #sidebar-wrapper {
+                left: -260px;
+            }
+
+            #sidebar-wrapper.mobile-show {
+                left: 0;
+            }
+
+            #page-content-wrapper {
+                margin-left: 0;
+                width: 100%;
+            }
+
+            .mobile-header {
+                display: flex;
+                height: 60px;
+                background-color: #1a252f;
+                color: white;
+                align-items: center;
+                justify-content: space-between;
+                padding: 0 20px;
+                position: sticky;
+                top: 0;
+                z-index: 1030;
+                box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+            }
+
+            .desktop-topbar {
+                display: none !important;
+            }
+
+            #sidebar-overlay.active {
+                display: block;
+            }
+        }
+
+        /* Styling Kategori Menu */
         .sidebar-heading {
-            font-size: 0.75rem;
+            padding: 15px 20px 5px 20px;
+            font-size: 0.7rem;
+            color: #7f8c8d;
             text-transform: uppercase;
-            letter-spacing: 1px;
-            color: #95a5a6;
-            margin-top: 1rem;
-            margin-bottom: 0.5rem;
-            padding-left: 20px;
-            font-weight: 600;
         }
 
         .nav-link {
@@ -50,8 +104,17 @@
             padding: 12px 20px;
             display: flex;
             align-items: center;
-            font-size: 0.95rem;
-            transition: all 0.2s ease;
+            text-decoration: none;
+            width: 100%;
+            white-space: nowrap;
+            overflow: hidden;
+            /* UBAH: Sembunyikan teks yang luber */
+            text-overflow: ellipsis;
+            /* UBAH: Tambahkan titik-titik jika teks terlalu panjang */
+        }
+
+        .sidebar-menu .nav-link {
+            margin-bottom: 2px;
         }
 
         .nav-link i {
@@ -59,20 +122,20 @@
             font-size: 1.1rem;
             width: 20px;
             text-align: center;
+            flex-shrink: 0;
+            /* Pastikan icon tidak menyusut */
         }
 
         .nav-link:hover {
             color: #ffffff;
             background: rgba(255, 255, 255, 0.05);
             border-left: 4px solid #3498db;
-            /* Garis biru saat hover */
             padding-left: 16px;
         }
 
         .nav-link.active {
             color: #ffffff;
             background: #3498db;
-            /* Warna biru aktif */
             border-left: 4px solid #2980b9;
             padding-left: 16px;
             font-weight: 500;
@@ -82,88 +145,52 @@
             letter-spacing: 2px;
             background-color: #1a252f;
         }
+
+        /* UBAH: Percantik Scrollbar di Sidebar agar terlihat rapi */
+        .sidebar-menu::-webkit-scrollbar {
+            width: 5px;
+        }
+
+        .sidebar-menu::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .sidebar-menu::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+        }
+
+        .sidebar-menu::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.4);
+        }
     </style>
 </head>
 
 <body>
+    <div class="mobile-header">
+        <span class="fs-5 fw-bold tracking-wide">ERP CHAIN</span>
+        <button class="btn btn-outline-light border-0 p-1" id="burgerBtn">
+            <i class="bi bi-list fs-2"></i>
+        </button>
+    </div>
+
+    <div id="sidebar-overlay"></div>
+
     <div class="d-flex">
-        <div id="sidebar-wrapper" class="d-flex flex-column">
-            <div class="p-4 fs-4 fw-bold text-center brand-logo">ERP FUBORU</div>
-
-            <div class="nav flex-column mt-3 mb-auto overflow-y-auto" style="max-height: calc(100vh - 160px);">
-
-                <a href="/dashboard" class="nav-link {{ Request::is('dashboard') ? 'active' : '' }}">
-                    <i class="bi bi-speedometer2"></i> Dashboard
-                </a>
-
-                @if (auth()->user()->role == 'Admin')
-                    <div class="sidebar-heading">Administrator</div>
-                    <a href="{{ route('users.index') }}" class="nav-link {{ Request::is('users*') ? 'active' : '' }}">
-                        <i class="bi bi-people"></i> Manajemen User
-                    </a>
-                @endif
-
-                @if (in_array(auth()->user()->role, ['Admin', 'Manager', 'Staff']))
-                    <div class="sidebar-heading">Master Data</div>
-                    <a href="{{ route('products.index') }}"
-                        class="nav-link {{ Request::is('products*') ? 'active' : '' }}">
-                        <i class="bi bi-box-seam"></i> Material & Produk
-                    </a>
-                    <a href="{{ route('units.index') }}" class="nav-link {{ Request::is('units*') ? 'active' : '' }}">
-                        <i class="bi bi-rulers"></i> Satuan (UoM)
-                    </a>
-                    <a href="{{ route('rak.index') }}" class="nav-link {{ Request::is('rak*') ? 'active' : '' }}">
-                        <i class="bi bi-grid-3x3"></i> Lokasi Rak
-                    </a>
-                    <a href="{{ route('suppliers.index') }}"
-                        class="nav-link {{ Request::is('suppliers*') ? 'active' : '' }}">
-                        <i class="bi bi-truck"></i> Data Supplier
-                    </a>
-                @endif
-
-                @if (in_array(auth()->user()->role, ['Admin', 'Manager', 'Staff Gudang']))
-                    <div class="sidebar-heading">Engineering & Plan</div>
-                    <a href="{{ route('bom.index') }}" class="nav-link {{ Request::is('bom*') ? 'active' : '' }}">
-                        <i class="bi bi-diagram-3"></i> Master BOM (Resep)
-                    </a>
-                    <a href="{{ route('mps.index') }}" class="nav-link {{ Request::is('mps*') ? 'active' : '' }}">
-                        <i class="bi bi-calendar-check"></i> Jadwal Produksi (MPS)
-                    </a>
-
-                    <div class="sidebar-heading">Procurement (Pembelian)</div>
-                    <a href="{{ route('po.index') }}" class="nav-link {{ Request::is('po*') ? 'active' : '' }}">
-                        <i class="bi bi-cart3"></i> Purchase Order (PO)
-                    </a>
-
-                    <div class="sidebar-heading">Warehouse (Gudang)</div>
-                    <a href="{{ route('inbound.index') }}"
-                        class="nav-link {{ Request::is('inbound*') ? 'active' : '' }}">
-                        <i class="bi bi-box-arrow-in-down"></i> Inbound (Penerimaan)
-                    </a>
-                @endif
-            </div>
-
-            <div class="p-3 mt-auto" style="background-color: #1a252f;">
-                <form action="{{ route('logout') }}" method="POST">
-                    @csrf
-                    <button type="submit"
-                        class="nav-link text-danger border-0 bg-transparent w-100 text-start fw-bold p-2">
-                        <i class="bi bi-box-arrow-left"></i> Logout
-                    </button>
-                </form>
-            </div>
-        </div>
+        @include('layouts.sidebar')
 
         <div id="page-content-wrapper">
-            <nav class="navbar navbar-expand-lg navbar-light bg-white border-bottom p-3 shadow-sm sticky-top">
+            <nav
+                class="navbar navbar-expand-lg navbar-light bg-white border-bottom p-3 shadow-sm sticky-top desktop-topbar">
                 <div class="container-fluid d-flex justify-content-end">
                     <div class="d-flex align-items-center">
                         <div class="bg-primary text-white rounded-circle d-flex justify-content-center align-items-center me-2"
                             style="width: 35px; height: 35px;">
-                            {{ substr(auth()->user()->name, 0, 1) }} </div>
+                            {{ substr(auth()->user()->name ?? 'U', 0, 1) }}
+                        </div>
                         <span class="navbar-text me-3">
-                            <strong>{{ auth()->user()->name }}</strong>
-                            <span class="badge bg-secondary ms-1">{{ auth()->user()->role }}</span>
+                            <strong>{{ auth()->user()->name ?? 'User' }}</strong>
+                            <span class="badge bg-secondary ms-1">{{ auth()->user()->role ?? 'Role' }}</span>
                         </span>
                     </div>
                 </div>
@@ -179,6 +206,19 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://cdn.datatables.net/1.13.4/js/jquery.dataTables.min.js"></script>
     <script src="https://cdn.datatables.net/1.13.4/js/dataTables.bootstrap5.min.js"></script>
+
+    <script>
+        document.getElementById('burgerBtn').addEventListener('click', function() {
+            document.getElementById('sidebar-wrapper').classList.add('mobile-show');
+            document.getElementById('sidebar-overlay').classList.add('active');
+        });
+
+        document.getElementById('sidebar-overlay').addEventListener('click', function() {
+            document.getElementById('sidebar-wrapper').classList.remove('mobile-show');
+            this.classList.remove('active');
+        });
+    </script>
+
     @stack('scripts')
 </body>
 

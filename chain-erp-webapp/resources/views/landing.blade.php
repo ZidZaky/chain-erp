@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Fuboru ERP - Smart Manufacturing & Inventory</title>
+    <title>Chain ERP - Smart Manufacturing & Inventory</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
 
@@ -108,7 +108,7 @@
 
     <nav class="navbar navbar-expand-lg fixed-top py-3">
         <div class="container">
-            <a class="navbar-brand" href="#">ERP <span>FUBORU</span></a>
+            <a class="navbar-brand" href="#">ERP <span>CHAIN</span></a>
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
                 <span class="navbar-toggler-icon"></span>
             </button>
@@ -139,7 +139,7 @@
                     <h1 class="hero-title">Digitalisasi <span>Manufaktur</span> & Perencanaan Produksi</h1>
                     <p class="hero-subtitle">Sistem Enterprise Resource Planning (ERP) terintegrasi untuk mengelola Bill
                         of Materials (BOM), kalkulasi MRP, inventory gudang, dan otomatisasi Purchase Order di
-                        lingkungan Toko Peralatan Fuboru.</p>
+                        lingkungan Toko Peralatan Chain.</p>
 
                     <div class="d-flex gap-3">
                         <a href="{{ route('login') }}"
@@ -226,7 +226,7 @@
 
     <footer class="footer">
         <div class="container">
-            <p class="mb-0">&copy; {{ date('Y') }} <strong>ERP Fuboru</strong>. Dikembangkan untuk Tugas Akhir /
+            <p class="mb-0">&copy; {{ date('Y') }} <strong>ERP Chain</strong>. Dikembangkan untuk Tugas Akhir /
                 Skripsi.</p>
             <small class="text-muted">Modul Manufacturing Resource Planning (MRP)</small>
         </div>

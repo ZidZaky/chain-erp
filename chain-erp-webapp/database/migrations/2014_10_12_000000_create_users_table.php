@@ -17,7 +17,7 @@ return new class extends Migration
             $table->string('email')->unique();
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
-            $table->enum('role', ['Admin', 'Manager', 'Staff', 'Staff Gudang', 'Staff QC'])->default('Staff');
+            $table->enum('role', ['Admin', 'Manager', 'Staff Gudang', 'Staff QC'])->default('Staff Gudang');
             $table->rememberToken();
             $table->timestamps();
         });

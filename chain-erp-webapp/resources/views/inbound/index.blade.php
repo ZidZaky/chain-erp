@@ -31,7 +31,8 @@
                                 <td>{{ $index + 1 }}</td>
                                 <td><strong>{{ $item->reference_number }}</strong></td>
                                 <td>{{ $item->reference_type }}</td>
-                                {{-- Mengambil nama produk dari tabel produk zidann, pake '??' jaga-jaga kalau datanya kosong --}}
+                                {{-- Mengambil nama produk dari tabel produk zidann, pake '??' jaga-jaga kalau datanya kosong
+                                --}}
                                 <td>{{ $item->product->name ?? 'Produk Tidak Ditemukan' }}</td>
                                 <td>{{ $item->expected_qty }}</td>
                                 <td>{{ \Carbon\Carbon::parse($item->received_date)->format('d M Y') }}</td>
@@ -45,7 +46,15 @@
                                 <td>
                                     <div class="d-flex gap-2">
                                         {{-- Tombol Detail/QC --}}
-                                        <a href="{{ route('inbound.show', $item->id) }}" class="btn btn-sm btn-outline-info">Detail / QC</a>
+                                        <a href="{{ route('inbound.show', $item->id) }}"
+                                            class="btn btn-sm btn-outline-info">Detail / QC</a>
+
+                                        {{-- cetak qr --}}
+                                        @if($item->status == 'Completed' && $item->product->qr_token)
+                                            <a href="{{ route('product.print-qr', $item->product->id) }}" target="_blank"
+                                                class="btn btn-sm btn-dark"> <i class="fas fa-qrcode"></i> QR </a>
+                                        @endif
+
                                     </div>
                                 </td>
                             </tr>
