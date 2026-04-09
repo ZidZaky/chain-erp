@@ -42,7 +42,7 @@
 
             <div class="sidebar-heading">Engineering & Plan</div>
             <a href="{{ route('bom.index') }}" class="nav-link {{ Request::is('bom*') ? 'active' : '' }}">
-                <i class="bi bi-diagram-3"></i> <span>Master BOM (Resep)</span>
+                <i class="bi bi-diagram-3"></i> <span>Bill Of Materials (Resep)</span>
             </a>
             <a href="{{ route('mps.index') }}" class="nav-link {{ Request::is('mps*') ? 'active' : '' }}">
                 <i class="bi bi-calendar-check"></i> <span>Jadwal Produksi (MPS)</span>
