@@ -91,6 +91,4 @@ Route::middleware(['auth'])->group(function () {
         Route::get('po/{id}/print', [App\Http\Controllers\PurchaseOrderController::class, 'print'])->name('po.print');
     });
 
-    // Route Publik untuk Scan QR Produk
-    Route::get('/scan/produk/{token}', [App\Http\Controllers\PublicScanController::class, 'show'])->name('scan.produk');
 });
