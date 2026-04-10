@@ -111,5 +111,12 @@ class DatabaseSeeder extends Seeder
             'signatory_name' => 'Zidan Admin',
             'signatory_role' => 'Kepala Pabrik (Plant Manager)'
         ]);
+
+        // ==========================================
+        // 7. MEMANGGIL RAK SEEDER
+        // ==========================================
+        $this->call([
+            RakSeeder::class,
+        ]);
     }
 }
