@@ -125,30 +125,43 @@ class InboundController extends Controller
      */
     public function processQc(Request $request, $id)
     {
-        $inbound = InboundDelivery::findOrFail($id);
-
         $request->validate([
             'qty_pass' => 'required|integer|min:0',
             'qty_reject' => 'required|integer|min:0',
-            'notes' => 'nullable|string',
-            'rak_id' => 'required_if:qty_pass,>,0'
-        ], [
-            'rak_id.required_if' => 'Anda wajib memilih Lokasi Rak untuk menyimpan barang yang lolos QC.'
+            'rak_id' => 'required|exists:rak,id', // Rak untuk barang bagus
         ]);
 
-        $errorJumlah = $this->cekKesesuaianJumlahQc($request->qty_pass, $request->qty_reject, $inbound->expected_qty);
-        if ($errorJumlah) {
-            return back()->withErrors([$errorJumlah])->withInput();
-        }
+        DB::beginTransaction();
+        try {
+            $inbound = InboundDelivery::findOrFail($id);
 
-        if ($request->qty_pass > 0) {
-            $errorKapasitas = $this->cekKapasitasRak($request->rak_id, $request->qty_pass);
-            if ($errorKapasitas) {
-                return back()->withErrors([$errorKapasitas])->withInput();
+            // 1. Simpan Data Barang Lulus (Ke Rak yang dipilih)
+            if ($request->qty_pass > 0) {
+                $this->updateStokRak($request->rak_id, $inbound->product_id, $request->qty_pass);
             }
-        }
 
-        return $this->eksekusiTransaksiQc($inbound, $request);
+            // 2. Simpan Data Barang Cacat (Otomatis ke Rak Karantina)
+            if ($request->qty_reject > 0) {
+                $rakKarantina = Rak::where('tipe_rak', 'Karantina')
+                    ->where('status', '!=', 'Penuh')
+                    ->first();
+
+                if (!$rakKarantina) {
+                    throw new \Exception('Tidak ada Rak Karantina yang tersedia/cukup!');
+                }
+
+                $this->updateStokRak($rakKarantina->id, $inbound->product_id, $request->qty_reject);
+            }
+
+            // 3. Update Status Inbound
+            $inbound->update(['status' => 'Completed']);
+
+            DB::commit();
+            return redirect()->route('inbound.index')->with('success', 'QC Selesai. Barang telah dialokasikan.');
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return back()->with('error', $e->getMessage());
+        }
     }
 
     /**
@@ -219,27 +232,33 @@ class InboundController extends Controller
     /**
      * Menambah qty barang ke dalam tabel pivot rak dan mengubah status rak jika penuh
      */
-    private function updateStokRak($rakId, $productId, $qtyPass)
+    private function updateStokRak($rakId, $productId, $qty)
     {
         $rak = Rak::findOrFail($rakId);
 
-        // Cari apakah produk sudah ada di rak tersebut
-        $stokTersedia = $rak->products()->where('product_id', $productId)->first();
-
-        if ($stokTersedia) {
-            $stokBaru = $stokTersedia->pivot->qty + $qtyPass;
-            $rak->products()->updateExistingPivot($productId, ['qty' => $stokBaru]);
+        // Update atau Create stok di pivot table
+        $stok = $rak->stok_rak()->where('product_id', $productId)->first();
+        if ($stok) {
+            $stok->increment('qty', $qty);
         } else {
-            $rak->products()->attach($productId, ['qty' => $qtyPass]);
+            $rak->stok_rak()->create([
+                'product_id' => $productId,
+                'qty' => $qty
+            ]);
         }
 
-        // cek status penuh rak
-        $totalTerbaru = DB::table('stok_rak')->where('rak_id', $rak->id)->sum('qty');
-        if ($totalTerbaru >= $rak->kapasitas) {
+        // UPDATE STATUS RAK & ALERT
+        $totalSkrg = $rak->total_qty;
+        $persentase = ($totalSkrg / $rak->kapasitas) * 100;
+
+        if ($totalSkrg >= $rak->kapasitas) {
             $rak->update(['status' => 'Penuh']);
+        } elseif ($persentase >= 90) {
+            $rak->update(['status' => 'Hampir Penuh']);
+        } else {
+            $rak->update(['status' => 'Tersedia']);
         }
     }
-
 
 
     /**

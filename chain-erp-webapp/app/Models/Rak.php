@@ -15,8 +15,20 @@ class Rak extends Model
         'nama_rak',
         'lokasi',
         'kapasitas',
+        'tipe_rak', // Tambahkan ini
         'status',
     ];
+
+    // Helper untuk cek keterisian rak
+    public function getTotalQtyAttribute()
+    {
+        return $this->stok_rak()->sum('qty');
+    }
+
+    public function getSisaKapasitasAttribute()
+    {
+        return $this->kapasitas - $this->total_qty;
+    }
 
     public function stok_rak()
     {

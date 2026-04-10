@@ -10,11 +10,19 @@ class RakController extends Controller
     /**
      * Display a listing of the resource.
      */
+
     public function index()
     {
-        $raks = Rak::all();
+        $raks = Rak::with('products')->get();
+
+        foreach ($raks as $rak) {
+            $totalTerisi = $rak->products->sum('pivot.qty');
+            $rak->persentase = ($rak->kapasitas > 0) ? ($totalTerisi / $rak->kapasitas) * 100 : 0;
+        }
+
         return view('rak.index', compact('raks'));
     }
+
 
     /**
      * Show the form for creating a new resource.
@@ -30,11 +38,13 @@ class RakController extends Controller
     public function store(Request $request)
     {
         // dd($request->all());
+
         $request->validate([
             'kode_rak' => 'required|string|max:255|unique:rak,kode_rak',
             'nama_rak' => 'required|string|max:255',
             'lokasi' => 'required|string|max:255',
-            'kapasitas' => 'required|integer',
+            'kapasitas' => 'required|integer|min:1',
+            'tipe_rak' => 'required|in:Reguler,Karantina',
             'status' => 'required|string',
         ]);
 
@@ -66,26 +76,37 @@ class RakController extends Controller
      */
     public function update(Request $request, string $id)
     {
+        $rak = Rak::findOrFail($id);
+
         $request->validate([
             'kode_rak' => 'required|string|max:255|unique:rak,kode_rak,' . $id,
             'nama_rak' => 'required|string|max:255',
             'lokasi' => 'required|string|max:255',
-            'kapasitas' => 'required|integer',
-            'status' => 'required|string',
+            'kapasitas' => 'required|integer|min:1',
+            'tipe_rak' => 'required|in:Reguler,Karantina',
+            'status' => 'required|in:Tersedia,Maintenance',
         ]);
 
-        $rak = Rak::findOrFail($id);
-        $rak->update($request->all());
-        return redirect()->route('rak.index')->with('success', 'Rak berhasil diperbarui.');
-    }
+        // PROTEKSI: Cek apakah rak kosong jika ingin mengubah ke status Maintenance
+        if ($request->status === 'Maintenance') {
+            $totalBarang = $rak->products()->sum('stok_rak.qty');
 
+            if ($totalBarang > 0) {
+                return back()->withErrors([
+                    'status' => "Gagal! Rak [{$rak->kode_rak}] tidak bisa diubah ke status Maintenance karena masih berisi {$totalBarang} barang. Kosongkan rak terlebih dahulu!"
+                ])->withInput();
+            }
+        }
+
+        $rak->update($request->all());
+
+        return redirect()->route('rak.index')->with('success', 'Data rak berhasil diperbarui.');
+    }
     /**
      * Remove the specified resource from storage.
      */
     public function destroy(string $id)
     {
-        $rak = Rak::findOrFail($id);
-        $rak->delete();
-        return redirect()->route('rak.index')->with('success', 'Rak berhasil dihapus.');
+
     }
 }

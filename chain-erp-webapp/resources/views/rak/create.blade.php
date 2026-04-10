@@ -45,10 +45,24 @@
                         </select>
                     </div>
                     <div class="col-md-6 mb-3">
-                        <label class="form-label">Kapasitas</label>
+                        <label class="form-label">Kapasitas Maksimal (Unit/Pallet)</label>
                         <input type="number" name="kapasitas" class="form-control" value="{{ old('kapasitas', 0) }}"
                             required>
                     </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Tipe Rak</label>
+                        <select name="tipe_rak" class="form-select" required>
+                            <option value="Reguler" {{ old('tipe_rak') == 'Reguler' ? 'selected' : '' }}>Reguler (Penyimpanan
+                                Umum)</option>
+                            <option value="Karantina" {{ old('tipe_rak') == 'Karantina' ? 'selected' : '' }}>Karantina (Barang
+                                Cacat/Reject)</option>
+                        </select>
+                        <small class="text-muted">Barang reject QC akan otomatis masuk ke rak bertipe Karantina.</small>
+                    </div>
+
                 </div>
 
                 <div class="mb-3">

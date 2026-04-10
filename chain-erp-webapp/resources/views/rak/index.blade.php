@@ -20,10 +20,10 @@
                 <thead>
                     <tr>
                         <th>No</th>
-                        <th>Kode Rak</th>
-                        <th>Nama Rak</th>
+                        <th>Kode & Nama</th>
+                        <th>Tipe</th>
                         <th>Lokasi</th>
-                        <th>Kapasitas</th>
+                        <th>Keterisian</th>
                         <th>Status</th>
                         <th>Aksi</th>
                     </tr>
@@ -32,21 +32,57 @@
                     @foreach ($raks as $index => $item)
                         <tr>
                             <td>{{ $index + 1 }}</td>
-                            <td>{{ $item->kode_rak }}</td>
-                            <td>{{ $item->nama_rak }}</td>
-                            <td>{{ $item->lokasi }}</td>
-                            <td>{{ $item->kapasitas }} Pallet/Unit</td>
                             <td>
-                                @if($item->status == 'Tersedia')
-                                    <span class="badge bg-success">Tersedia</span>
-                                @elseif($item->status == 'Penuh')
-                                    <span class="badge bg-danger">Penuh</span>
+                                <span class="fw-bold">{{ $item->kode_rak }}</span><br>
+                                <small class="text-muted">{{ $item->nama_rak }}</small>
+                            </td>
+                            <td>
+                                @if($item->tipe_rak == 'Karantina')
+                                    <span class="badge bg-danger"><i class="bi bi-exclamation-triangle"></i> Karantina</span>
                                 @else
-                                    <span class="badge bg-warning text-dark">{{ $item->status }}</span>
+                                    <span class="badge bg-primary">Reguler</span>
+                                @endif
+                            </td>
+                            <td>{{ $item->lokasi }}</td>
+                            <td style="width: 200px;">
+                                @php
+                                    $color = 'success';
+                                    if ($item->persentase >= 100)
+                                        $color = 'danger';
+                                    elseif ($item->persentase >= 80)
+                                        $color = 'warning';
+                                @endphp
+                                <div class="d-flex align-items-center">
+                                    <div class="progress w-100 me-2" style="height: 10px;">
+                                        <div class="progress-bar bg-{{ $color }}" role="progressbar"
+                                            style="width: {{ $item->persentase }}%"></div>
+                                    </div>
+                                    <small>{{ number_format($item->persentase, 0) }}%</small>
+                                </div>
+                                <small class="text-muted" style="font-size: 10px;">{{ $item->products->sum('pivot.qty') }} /
+                                    {{ $item->kapasitas }}</small>
+                            </td>
+                            <td>
+                                @if($item->status == 'Maintenance')
+                                    <span class="badge bg-secondary"><i class="bi bi-tools"></i> Maintenance</span>
+
+                                @else
+                                    @php
+                                        $totalIsi = $item->products->sum('pivot.qty');
+                                        $persen = ($item->kapasitas > 0) ? ($totalIsi / $item->kapasitas) * 100 : 0;
+                                    @endphp
+
+                                    @if($persen >= 100)
+                                        <span class="badge bg-danger">Penuh</span>
+                                    @elseif($persen >= 80)
+                                        <span class="badge bg-warning text-dark">Hampir Penuh</span>
+                                    @else
+                                        <span class="badge bg-success">Tersedia</span>
+                                    @endif
                                 @endif
                             </td>
                             <td>
-                                <div class="d-flex gap-2">
+                                <div class="btn-group">
                                     <a href="{{ route('rak.show', $item->id) }}" class="btn btn-sm btn-outline-info">Detail</a>
                                     <a href="{{ route('rak.edit', $item->id) }}" class="btn btn-sm btn-outline-warning">Edit</a>
                                 </div>
