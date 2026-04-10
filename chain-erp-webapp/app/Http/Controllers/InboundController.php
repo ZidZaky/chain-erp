@@ -6,6 +6,8 @@ use App\Models\QcInspection;
 use App\Models\InboundDelivery;
 use App\Models\Product;
 use App\Models\Rak;
+use App\Models\PurchaseOrder;
+use App\Models\WorkOrder;
 use Illuminate\Support\Str;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -22,9 +24,34 @@ class InboundController extends Controller
         }
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
+    public function getReferenceData(Request $request)
+    {
+        $type = $request->type;
+
+        try {
+            // Ambil semua nomor referensi yang sudah ada di tabel inbound agar tidak diduplikasi
+            $existingInbounds = InboundDelivery::pluck('reference_number')->toArray();
+
+            if ($type === 'Purchase Order') {
+                // Ambil PO yang Approved dan BELUM PERNAH di-inbound
+                $data = PurchaseOrder::with('details.material')
+                    ->where('status', 'Approved')
+                    ->whereNotIn('po_number', $existingInbounds)
+                    ->get();
+            } else {
+                // Ambil WO yang Completed dan BELUM PERNAH di-inbound
+                $data = WorkOrder::with('product')
+                    ->where('status', 'Completed')
+                    ->whereNotIn('wo_number', $existingInbounds)
+                    ->get();
+            }
+            return response()->json($data);
+        } catch (\Exception $e) {
+            return response()->json(['error' => $e->getMessage()], 500);
+        }
+    }
+
+    //gak dipake soalnya udah otomatis, kecuali nanti revisi mau ditambah fitur buat manual
     public function create()
     {
         $products = Product::all();
@@ -36,17 +63,50 @@ class InboundController extends Controller
      */
     public function store(Request $request)
     {
-        $validated = $request->validate([
-            'reference_number' => 'required|string|max:255|unique:inbound_deliveries,reference_number',
-            'reference_type' => 'required|in:Purchase Order,Production Order',
-            'product_id' => 'required|exists:products,id',
-            'expected_qty' => 'required|integer|min:1',
-            'received_date' => 'required|date',
-        ], [
-            'reference_number.unique' => 'Nomor Referensi ini sudah pernah diinput sebelumnya.',
-        ]);
-        InboundDelivery::create($validated);
-        return redirect()->route('inbound.index')->with('success', 'Data Inbound berhasil dicatat dan menunggu proses QC.');
+        $type = $request->reference_type;
+        $sourceId = $request->source_id;
+
+        // 1. Ambil data Sumber
+        if ($type === 'Purchase Order') {
+            $source = PurchaseOrder::with('details')->findOrFail($sourceId);
+            $refNumber = $source->po_number;
+        } else {
+            $source = WorkOrder::findOrFail($sourceId);
+            $refNumber = $source->wo_number;
+        }
+
+        // 2. PROTEKSI SISI SERVER: Jika user mencoba bypass dropdown
+        $exists = InboundDelivery::where('reference_number', $refNumber)->exists();
+        if ($exists) {
+            return back()->with('error', 'Nomor dokumen ini sudah pernah dikonfirmasi kedatangannya!');
+        }
+
+        // 3. Siapkan Data
+        if ($type === 'Purchase Order') {
+            $detail = $source->details->first();
+            $data = [
+                'purchase_order_id' => $source->id,
+                'reference_number' => $source->po_number,
+                'product_id' => $detail->material_id,
+                'expected_qty' => $detail->qty_ordered,
+                'reference_type' => 'Purchase Order',
+            ];
+        } else {
+            $data = [
+                'work_order_id' => $source->id,
+                'reference_number' => $source->wo_number,
+                'product_id' => $source->product_id,
+                'expected_qty' => $source->qty_target,
+                'reference_type' => 'Production Order',
+            ];
+        }
+
+        $data['received_date'] = $request->received_date ?? now();
+        $data['status'] = 'Pending QC';
+
+        InboundDelivery::create($data);
+
+        return redirect()->route('inbound.index')->with('success', 'Penerimaan berhasil dicatat.');
     }
 
     /**
@@ -58,6 +118,7 @@ class InboundController extends Controller
         $raks = Rak::where('status', 'Tersedia')->get();
         return view('inbound.show', compact('inbound', 'raks'));
     }
+
     //akeh banget woy cek clean code, validation, error handling, transaksi database dll
     /**
      * FUNGSI UTAMA: Menangani alur request QC
@@ -74,11 +135,6 @@ class InboundController extends Controller
         ], [
             'rak_id.required_if' => 'Anda wajib memilih Lokasi Rak untuk menyimpan barang yang lolos QC.'
         ]);
-        // $request->validate([
-        //     'qty_pass' => 'nullable',
-        //     'qty_reject' => 'nullable',
-        //     'rak_id' => 'nullable'
-        // ]);
 
         $errorJumlah = $this->cekKesesuaianJumlahQc($request->qty_pass, $request->qty_reject, $inbound->expected_qty);
         if ($errorJumlah) {

@@ -3,7 +3,7 @@
 
 @section('content')
     <div class="d-flex justify-content-between align-items-center mb-4">
-        <h3>Master Lokasi Rak</h3>
+        <h3>Manajemen Rak dan Inventaris</h3>
         <a href="{{ route('rak.create') }}" class="btn btn-primary">+ Tambah Rak Baru</a>
     </div>
 

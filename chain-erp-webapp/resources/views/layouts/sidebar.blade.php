@@ -31,13 +31,13 @@
 
             <div class="sidebar-heading">Warehouse & QC</div>
             <a href="{{ route('inbound.index') }}" class="nav-link {{ Request::is('inbound*') ? 'active' : '' }}">
-                <i class="bi bi-box-arrow-in-down"></i> <span>Inbound (Penerimaan)</span>
+                <i class="bi bi-box-arrow-in-down"></i> <span>Inbound & Quality Check</span>
             </a>
         @endif
 
         @if (in_array(auth()->user()->role, ['Admin', 'Manager', 'Staff Gudang']))
             <a href="{{ route('rak.index') }}" class="nav-link {{ Request::is('rak*') ? 'active' : '' }}">
-                <i class="bi bi-grid-3x3"></i> <span>Lokasi Rak</span>
+                <i class="bi bi-grid-3x3"></i> <span>Manajemen Inventaris</span>
             </a>
 
             <div class="sidebar-heading">Engineering & Plan</div>

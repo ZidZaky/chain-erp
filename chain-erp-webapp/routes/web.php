@@ -54,7 +54,9 @@ Route::middleware(['auth'])->group(function () {
         Route::resource('suppliers', App\Http\Controllers\SupplierController::class);
 
         // Inbound bisa dilihat QC dan Gudang
+        Route::get('inbound/get-reference-data', [InboundController::class, 'getReferenceData'])->name('inbound.getReference');
         Route::resource('inbound', InboundController::class);
+        Route::post('inbound/{id}/qc', [InboundController::class, 'processQc'])->name('inbound.qc');
         // qr sama cetak label
         Route::get('print-qr/product/{product_id}', [QrController::class, 'printProductQr'])->name('product.print-qr');
     });
@@ -62,8 +64,9 @@ Route::middleware(['auth'])->group(function () {
     // 3. Akses Khusus QC (Admin, Manager, Staff QC, staff gudang)
     Route::middleware(['role:Admin,Manager,Staff QC,Staff Gudang'])->group(function () {
         Route::post('inbound/{id}/qc', [InboundController::class, 'processQc'])->name('inbound.qc.store');
+        Route::get('product/{id}/print-label', [QrController::class, 'printProductQr'])->name('product.print_label');
     });
-    //nomer 2 ambek 3 gak podo ta wkwkwk
+    //nomer 2 ambek 3 gak podo ta wkwkwk (ojok disentuh, digabung malah error)
 
     // 4. Akses Gudang, Produksi & Procurement (Admin, Manager, Staff Gudang)
     Route::middleware(['role:Admin,Manager,Staff Gudang'])->group(function () {

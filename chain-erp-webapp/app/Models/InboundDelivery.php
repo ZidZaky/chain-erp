@@ -10,6 +10,8 @@ class InboundDelivery extends Model
     use HasFactory;
 
     protected $fillable = [
+        'purchase_order_id', 
+        'work_order_id',
         'reference_number',
         'reference_type',
         'product_id',
