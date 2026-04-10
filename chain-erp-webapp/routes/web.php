@@ -21,6 +21,9 @@ Route::get('/', function () {
     return view('landing');
 })->name('landing');
 
+// Route Publik untuk Scan QR Produk
+Route::get('/scan/produk/{token}', [PublicScanController::class, 'show'])->name('scan.produk');
+
 // Halaman Form Login
 Route::get('/login', function () {
     if (auth()->check()) {
@@ -32,8 +35,6 @@ Route::get('/login', function () {
 Route::post('/login', [AuthController::class, 'login']);
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
-// Route Publik untuk Scan QR Produk
-Route::get('/scan/produk/{token}', [PublicScanController::class, 'show'])->name('scan.produk');
 
 // Halaman yang bisa diakses semua yang sudah login
 Route::middleware(['auth'])->group(function () {
