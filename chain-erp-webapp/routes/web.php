@@ -5,7 +5,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\UnitController;
 use App\Http\Controllers\ProductController;
-use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\UserController;
 use App\Http\Controllers\InboundController;
 use App\Http\Controllers\QrController;
 use App\Http\Controllers\PublicScanController;
@@ -44,6 +44,7 @@ Route::middleware(['auth'])->group(function () {
     Route::middleware(['role:Admin'])->group(function () {
         Route::resource('users', UserController::class);
         Route::resource('templates', App\Http\Controllers\DocumentTemplateController::class);
+        Route::post('users/{id}/restore', [UserController::class, 'restore'])->name('users.restore');
     });
 
     Route::middleware(['role:Admin,Manager'])->group(function () {
@@ -99,5 +100,4 @@ Route::middleware(['auth'])->group(function () {
         Route::post('po/{id}/completed', [App\Http\Controllers\PurchaseOrderController::class, 'markCompleted'])->name('po.completed');
         Route::get('po/{id}/print', [App\Http\Controllers\PurchaseOrderController::class, 'print'])->name('po.print');
     });
-
 });

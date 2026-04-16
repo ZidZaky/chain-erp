@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\Admin;
+namespace App\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
@@ -11,7 +11,8 @@ class UserController extends Controller
 {
     public function index()
     {
-        $users = User::latest()->get();
+        // Mengambil semua user termasuk yang sudah di-nonaktifkan
+        $users = User::withTrashed()->latest()->get();
         return view('admin.users.index', compact('users'));
     }
 
@@ -48,13 +49,13 @@ class UserController extends Controller
     {
         $request->validate([
             'name' => 'required|string|max:255',
-            'email' => 'required|string|email|max:255|unique:users,email,'.$user->id,
+            'email' => 'required|string|email|max:255|unique:users,email,' . $user->id,
             'role' => 'required'
         ]);
 
         $user->name = $request->name;
         $user->email = $request->email;
-        if($request->password) {
+        if ($request->password) {
             $user->password = Hash::make($request->password);
         }
         $user->role = $request->role;
@@ -65,7 +66,20 @@ class UserController extends Controller
 
     public function destroy(User $user)
     {
-        $user->delete();
-        return redirect()->route('users.index')->with('success', 'User berhasil dihapus');
+        // Cek jika user menghapus dirinya sendiri
+        if (auth()->id() == $user->id) {
+            return back()->with('error', 'Tidak bisa menonaktifkan diri sendiri!');
+        }
+
+        $user->delete(); // Ini otomatis jadi Soft Delete karena ada trait di Model
+        return redirect()->route('users.index')->with('success', 'User berhasil dinonaktifkan');
+    }
+
+    // Tambahkan fitur Restore (Aktifkan Kembali) jika dibutuhkan
+    public function restore($id)
+    {
+        $user = User::withTrashed()->findOrFail($id);
+        $user->restore();
+        return redirect()->route('users.index')->with('success', 'User berhasil diaktifkan kembali');
     }
 }

@@ -27,20 +27,36 @@
                 </thead>
                 <tbody>
                     @foreach ($users as $user)
-                        <tr>
+                        <tr class="{{ $user->trashed() ? 'table-light text-muted' : '' }}">
                             <td>{{ $user->name }}</td>
                             <td>{{ $user->email }}</td>
-                            <td><span
-                                    class="badge bg-{{ $user->role == 'Admin' ? 'danger' : ($user->role == 'Manager' ? 'warning' : 'success') }}">{{ $user->role }}</span>
+                            <td>
+                                <span
+                                    class="badge bg-{{ $user->role == 'Admin' ? 'danger' : ($user->role == 'Manager' ? 'warning' : 'success') }}">
+                                    {{ $user->role }}
+                                </span>
+                                @if ($user->trashed())
+                                    <span class="badge bg-secondary">Non-Aktif</span>
+                                @endif
                             </td>
                             <td>
                                 <a href="{{ route('users.edit', $user->id) }}"
                                     class="btn btn-sm btn-outline-warning">Edit</a>
-                                <form action="{{ route('users.destroy', $user->id) }}" method="POST" class="d-inline"
-                                    onsubmit="return confirm('Hapus user ini?')">
-                                    @csrf @method('DELETE')
-                                    <button class="btn btn-sm btn-outline-danger">Hapus</button>
-                                </form>
+
+                                @if ($user->trashed())
+                                    {{-- Tombol untuk mengaktifkan kembali --}}
+                                    <form action="{{ route('users.restore', $user->id) }}" method="POST" class="d-inline">
+                                        @csrf
+                                        <button class="btn btn-sm btn-outline-success">Aktifkan</button>
+                                    </form>
+                                @else
+                                    {{-- Tombol non-aktifkan (Ganti nama dari Hapus) --}}
+                                    <form action="{{ route('users.destroy', $user->id) }}" method="POST" class="d-inline"
+                                        onsubmit="return confirm('Non-aktifkan user ini?')">
+                                        @csrf @method('DELETE')
+                                        <button class="btn btn-sm btn-outline-danger">Non-aktifkan</button>
+                                    </form>
+                                @endif
                             </td>
                         </tr>
                     @endforeach
