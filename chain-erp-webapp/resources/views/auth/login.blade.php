@@ -37,6 +37,7 @@
             <div class="card shadow-sm">
                 <div class="card-body p-4">
                     <h5 class="text-center mb-4">Silakan Login</h5>
+                    @include('components.auth-messages')
 
                     @if($errors->any())
                         <div class="alert alert-danger py-2">
