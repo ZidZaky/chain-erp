@@ -63,6 +63,8 @@ Route::middleware(['auth'])->group(function () {
         Route::get('inbound/get-reference-data', [InboundController::class, 'getReferenceData'])->name('inbound.getReference');
         Route::resource('inbound', InboundController::class);
         Route::post('inbound/{id}/qc', [InboundController::class, 'processQc'])->name('inbound.qc');
+        Route::post('/inbound/{id}/process-qc', [InboundController::class, 'processQc'])->name('inbound.process-qc');
+        Route::resource('inbound', InboundController::class);
         // qr sama cetak label
         Route::get('print-qr/product/{product_id}', [QrController::class, 'printProductQr'])->name('product.print-qr');
     });

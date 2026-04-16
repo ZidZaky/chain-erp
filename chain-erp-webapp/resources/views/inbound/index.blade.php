@@ -19,7 +19,7 @@
             <form action="{{ route('inbound.store') }}" method="POST" class="row g-3 align-items-center">
                 @csrf
                 <div class="col-auto">
-                    <label class="fw-bold">Tarik dari Sumber:</label>
+                    <label class="fw-bold">Sumber:</label>
                 </div>
                 <div class="col-md-2">
                     <select name="reference_type" id="ref_type" class="form-select" required>
@@ -60,8 +60,38 @@
                         <tr>
                             <td><span class="fw-bold">{{ $item->reference_number }}</span></td>
                             <td>{{ $item->reference_type }}</td>
-                            <td>{{ $item->product->name ?? '-' }}</td>
-                            <td>{{ $item->expected_qty }}</td>
+                            <td>
+                                @if($item->reference_type === 'Purchase Order' && $item->purchase_order)
+                                    <ul class="mb-0 ps-3 small">
+                                        @foreach($item->purchase_order->details as $detail)
+                                            <li>
+                                                <strong>{{ $detail->material->name ?? '-' }}</strong>
+                                                ({{ number_format($detail->qty_ordered, 0) }} Unit)
+                                            </li>
+                                        @endforeach
+                                    </ul>
+                                @elseif($item->reference_type === 'Work Order' && $item->work_order)
+                                    <strong>{{ $item->work_order->product->name ?? '-' }}</strong>
+                                    ({{ number_format($item->work_order->qty_target, 0) }} Unit)
+                                @else
+                                    {{ $item->product->name ?? '-' }}
+                                    @if($item->expected_qty)
+                                        ({{ number_format($item->expected_qty, 0) }} Unit)
+                                    @endif
+                                @endif
+                            </td>
+                            <td>
+                                @if($item->reference_type === 'Purchase Order')
+                                    <span class="badge bg-secondary">
+                                        {{ number_format($item->purchase_order->details->sum('qty_ordered'), 0) }} Total
+                                    </span>
+                                @else
+                                    <span class="badge bg-primary">
+                                        {{ number_format($item->expected_qty ?? $item->work_order->qty_target ?? 0, 0) }} Unit
+                                    </span>
+                                @endif
+                            </td>
+
                             <td>
                                 @if($item->status == 'Pending QC')
                                     <span class="badge bg-warning text-dark">Pending QC</span>
@@ -70,20 +100,11 @@
                                 @endif
                             </td>
                             <td>
-                                @if($item->status == 'Pending QC')
-                                    <a href="{{ route('inbound.show', $item->id) }}" class="btn btn-sm btn-info text-white">
-                                        <i class="fas fa-search"></i> QC & Put-away
-                                    </a>
-                                @else
-                                    <a href="{{ route('inbound.show', $item->id) }}" class="btn btn-sm btn-outline-info">
-                                        <i class="fas fa-eye"></i> Cek Detail
-                                    </a>
-
-                                    <a href="{{ route('product.print_label', $item->product_id) }}" class="btn btn-sm btn-secondary"
-                                        target="_blank">
-                                        <i class="fas fa-qrcode"></i> Cetak QR
-                                    </a>
-                                @endif
+                                <a href="{{ route('inbound.show', $item->id) }}"
+                                    class="btn btn-sm {{ $item->status == 'Pending QC' ? 'btn-info text-white' : 'btn-outline-info' }}">
+                                    <i class="fas {{ $item->status == 'Pending QC' ? 'fa-search' : 'fa-eye' }}"></i>
+                                    {{ $item->status == 'Pending QC' ? 'QC & Put-away' : 'Cek Detail' }}
+                                </a>
                             </td>
                         </tr>
                     @endforeach

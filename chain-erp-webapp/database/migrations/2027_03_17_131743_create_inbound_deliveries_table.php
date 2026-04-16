@@ -11,12 +11,15 @@ return new class extends Migration {
             $table->id();
             $table->foreignId('purchase_order_id')->nullable()->constrained('purchase_orders')->onDelete('set null');
             $table->foreignId('work_order_id')->nullable()->constrained('work_orders')->onDelete('set null');
-            $table->string('reference_number'); // Nomor PO atau Production Order
-            $table->enum('reference_type', ['Purchase Order', 'Production Order']); // Asal barang
-            $table->foreignId('product_id')->constrained('products')->onDelete('cascade'); // Relasi ke tabel barang
-            $table->integer('expected_qty'); // Jumlah barang yang seharusnya datang
-            $table->enum('status', ['Pending QC', 'Completed'])->default('Pending QC'); // Status proses
-            $table->date('received_date'); // Tanggal terima barang
+            $table->string('reference_number');
+            // UBAH: Gunakan 'Work Order' agar sinkron dengan istilah di View/Controller Anda
+            $table->enum('reference_type', ['Purchase Order', 'Work Order']);
+
+            $table->foreignId('product_id')->nullable()->constrained('products')->onDelete('cascade');
+            $table->integer('expected_qty')->nullable();
+
+            $table->enum('status', ['Pending QC', 'Completed'])->default('Pending QC');
+            $table->date('received_date');
             $table->timestamps();
         });
     }

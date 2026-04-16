@@ -11,14 +11,20 @@ class QcInspection extends Model
 
     protected $fillable = [
         'inbound_delivery_id',
+        'product_id', 
+        'user_id',    
         'qty_pass',
         'qty_reject',
         'notes',
     ];
 
-    // Relasi balik ke Inbound
-    public function inbound_delivery()
+    public function product()
     {
-        return $this->belongsTo(InboundDelivery::class);
+        return $this->belongsTo(Product::class);
+    }
+
+    public function user()
+    {
+        return $this->belongsTo(User::class);
     }
 }

@@ -18,10 +18,14 @@ class InboundController extends Controller
      * Display a listing of the resource.
      */
     public function index()
-    { {
-            $inbounds = InboundDelivery::with('product')->orderBy('created_at', 'desc')->get();
-            return view('inbound.index', compact('inbounds'));
-        }
+    {
+        $inbounds = InboundDelivery::with([
+            'product',
+            'purchase_order.details.material', // Load item-item di dalam PO
+            'work_order.product'               // Load produk di dalam WO
+        ])->orderBy('created_at', 'desc')->get();
+
+        return view('inbound.index', compact('inbounds'));
     }
 
     public function getReferenceData(Request $request)
@@ -66,47 +70,41 @@ class InboundController extends Controller
         $type = $request->reference_type;
         $sourceId = $request->source_id;
 
-        // 1. Ambil data Sumber
         if ($type === 'Purchase Order') {
-            $source = PurchaseOrder::with('details')->findOrFail($sourceId);
+            $source = PurchaseOrder::findOrFail($sourceId);
             $refNumber = $source->po_number;
+            $poId = $source->id;
+            $woId = null;
+            $productId = null; // PO memiliki banyak produk di tabel detail
+            $expectedQty = null;
         } else {
+            // PERBAIKAN UNTUK WORK ORDER
             $source = WorkOrder::findOrFail($sourceId);
             $refNumber = $source->wo_number;
+            $woId = $source->id;
+            $poId = null;
+
+            // Ambil Qty Target dan Product ID langsung dari SPK/Work Order
+            $productId = $source->product_id;
+            $expectedQty = $source->qty_target;
         }
 
-        // 2. PROTEKSI SISI SERVER: Jika user mencoba bypass dropdown
-        $exists = InboundDelivery::where('reference_number', $refNumber)->exists();
-        if ($exists) {
-            return back()->with('error', 'Nomor dokumen ini sudah pernah dikonfirmasi kedatangannya!');
+        if (InboundDelivery::where('reference_number', $refNumber)->exists()) {
+            return back()->with('error', 'Nomor dokumen ini sudah pernah dikonfirmasi!');
         }
 
-        // 3. Siapkan Data
-        if ($type === 'Purchase Order') {
-            $detail = $source->details->first();
-            $data = [
-                'purchase_order_id' => $source->id,
-                'reference_number' => $source->po_number,
-                'product_id' => $detail->material_id,
-                'expected_qty' => $detail->qty_ordered,
-                'reference_type' => 'Purchase Order',
-            ];
-        } else {
-            $data = [
-                'work_order_id' => $source->id,
-                'reference_number' => $source->wo_number,
-                'product_id' => $source->product_id,
-                'expected_qty' => $source->qty_target,
-                'reference_type' => 'Production Order',
-            ];
-        }
+        InboundDelivery::create([
+            'purchase_order_id' => $poId,
+            'work_order_id' => $woId,
+            'reference_number' => $refNumber,
+            'reference_type' => $type,
+            'product_id' => $productId,   // Mengisi product_id jika itu SPK
+            'expected_qty' => $expectedQty, // Mengisi qty_target jika itu SPK
+            'received_date' => $request->received_date ?? now(),
+            'status' => 'Pending QC',
+        ]);
 
-        $data['received_date'] = $request->received_date ?? now();
-        $data['status'] = 'Pending QC';
-
-        InboundDelivery::create($data);
-
-        return redirect()->route('inbound.index')->with('success', 'Penerimaan berhasil dicatat.');
+        return redirect()->route('inbound.index')->with('success', 'Konfirmasi kedatangan berhasil dicatat.');
     }
 
     /**
@@ -114,53 +112,112 @@ class InboundController extends Controller
      */
     public function show(string $id)
     {
-        $inbound = InboundDelivery::with('product', 'qc_inspection')->findOrFail($id);
-        $raks = Rak::where('status', 'Tersedia')->get();
+        $inbound = InboundDelivery::with([
+            'purchase_order.details.material',
+            'work_order.product',
+            'qc_inspections.user'
+        ])->findOrFail($id);
+
+        $raks = Rak::where('tipe_rak', 'Reguler')
+            ->where('status', '!=', 'Penuh')
+            ->get();
+
         return view('inbound.show', compact('inbound', 'raks'));
     }
 
     //akeh banget woy cek clean code, validation, error handling, transaksi database dll
     /**
-     * FUNGSI UTAMA: Menangani alur request QC
+     * FUNGSI UTAMA: Menangani alur request QC per Item
      */
     public function processQc(Request $request, $id)
     {
+        // 1. Validasi Input Dasar
         $request->validate([
-            'qty_pass' => 'required|integer|min:0',
-            'qty_reject' => 'required|integer|min:0',
-            'rak_id' => 'required|exists:rak,id', // Rak untuk barang bagus
+            'product_id' => 'required',
+            'qty_pass' => 'required|numeric|min:0',
+            'qty_reject' => 'required|numeric|min:0',
+            'rak_id' => 'required|exists:rak,id',
         ]);
 
         DB::beginTransaction();
         try {
             $inbound = InboundDelivery::findOrFail($id);
+            $totalInput = $request->qty_pass + $request->qty_reject;
 
-            // 1. Simpan Data Barang Lulus (Ke Rak yang dipilih)
-            if ($request->qty_pass > 0) {
-                $this->updateStokRak($request->rak_id, $inbound->product_id, $request->qty_pass);
-            }
-
-            // 2. Simpan Data Barang Cacat (Otomatis ke Rak Karantina)
-            if ($request->qty_reject > 0) {
-                $rakKarantina = Rak::where('tipe_rak', 'Karantina')
-                    ->where('status', '!=', 'Penuh')
+            // 2. Ambil Expected Qty dengan Logika yang Lebih Kuat
+            if ($inbound->reference_type === 'Purchase Order') {
+                // Pastikan menggunakan 'material_id' sesuai file Model PurchaseOrderDetail Anda
+                $detail = $inbound->purchase_order->details()
+                    ->where('material_id', $request->product_id)
                     ->first();
 
-                if (!$rakKarantina) {
-                    throw new \Exception('Tidak ada Rak Karantina yang tersedia/cukup!');
+                if (!$detail) {
+                    throw new \Exception("Produk tidak ditemukan dalam detail Purchase Order ini.");
                 }
-
-                $this->updateStokRak($rakKarantina->id, $inbound->product_id, $request->qty_reject);
+                $expected = $detail->qty_ordered;
+            } else {
+                $expected = $inbound->expected_qty;
             }
 
-            // 3. Update Status Inbound
-            $inbound->update(['status' => 'Completed']);
+            // 3. Validasi Batas Input
+            if ($totalInput > $expected) {
+                throw new \Exception("Gagal! Jumlah yang di-QC ({$totalInput}) melebihi Target ({$expected}).");
+            }
+
+            // 4. Simpan Riwayat QC (Pastikan user_id valid)
+            $userId = auth()->id() ?? \App\Models\User::first()->id; // Ambil ID user pertama jika belum login
+
+            QcInspection::create([
+                'inbound_delivery_id' => $inbound->id,
+                'product_id' => $request->product_id,
+                'user_id' => $userId,
+                'qty_pass' => $request->qty_pass,
+                'qty_reject' => $request->qty_reject,
+                'notes' => $request->notes,
+            ]);
+
+            // 5. Distribusi Stok
+            if ($request->qty_pass > 0) {
+                $errorKapasitas = $this->cekKapasitasRak($request->rak_id, $request->qty_pass);
+                if ($errorKapasitas)
+                    throw new \Exception($errorKapasitas);
+                $this->updateStokRak($request->rak_id, $request->product_id, $request->qty_pass);
+            }
+
+            if ($request->qty_reject > 0) {
+                $rakKarantina = Rak::where('tipe_rak', 'Karantina')->first();
+                if (!$rakKarantina)
+                    throw new \Exception('Rak Karantina belum dikonfigurasi di sistem!');
+                $this->updateStokRak($rakKarantina->id, $request->product_id, $request->qty_reject);
+            }
+
+            $this->updateInboundStatus($inbound);
 
             DB::commit();
-            return redirect()->route('inbound.index')->with('success', 'QC Selesai. Barang telah dialokasikan.');
+            return redirect()->route('inbound.show', $id)->with('success', 'Data QC Berhasil Disimpan!');
+
         } catch (\Exception $e) {
             DB::rollBack();
-            return back()->with('error', $e->getMessage());
+            // Mengembalikan pesan error agar muncul di alert session
+            return redirect()->back()->with('error', $e->getMessage())->withInput();
+        }
+    }
+
+    /**
+     * Fungsi pembantu untuk update status Inbound secara otomatis
+     */
+    private function updateInboundStatus($inbound)
+    {
+        if ($inbound->reference_type === 'Purchase Order') {
+            $totalItems = $inbound->purchase_order->details()->count();
+            $inspectedItems = QcInspection::where('inbound_delivery_id', $inbound->id)->count();
+        } else {
+            $totalItems = 1; // Work Order biasanya single item
+            $inspectedItems = QcInspection::where('inbound_delivery_id', $inbound->id)->count();
+        }
+
+        if ($inspectedItems >= $totalItems) {
+            $inbound->update(['status' => 'Completed']);
         }
     }
 
