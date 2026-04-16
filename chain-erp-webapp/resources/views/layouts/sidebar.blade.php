@@ -15,6 +15,13 @@
             <a href="{{ route('templates.index') }}" class="nav-link {{ Request::is('templates*') ? 'active' : '' }}">
                 <i class="bi bi-file-earmark-text"></i> <span>Template Dokumen</span>
             </a>
+            <div class="sidebar-heading">Reporting</div>
+        @endif
+
+        @if (auth()->user()->role == 'Admin' || auth()->user()->role == 'Manager')
+            <a href="{{ route('reports.index') }}" class="nav-link {{ Request::is('reports*') ? 'active' : '' }}">
+                <i class="bi bi-file-earmark-bar-graph"></i> <span>Export Laporan</span>
+            </a>
         @endif
 
         @if (in_array(auth()->user()->role, ['Admin', 'Manager', 'Staff Gudang', 'Staff QC']))
