@@ -9,6 +9,7 @@ use App\Http\Controllers\UserController;
 use App\Http\Controllers\InboundController;
 use App\Http\Controllers\QrController;
 use App\Http\Controllers\PublicScanController;
+use App\Http\Controllers\ReportController;
 
 /*
 |--------------------------------------------------------------------------
@@ -48,7 +49,7 @@ Route::middleware(['auth'])->group(function () {
     });
 
     Route::middleware(['role:Admin,Manager'])->group(function () {
-        Route::get('/reports', [App\Http\Controllers\ReportController::class, 'index'])->name('reports.index');
+        Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
     });
 
 

@@ -29,7 +29,7 @@
                                 Tersedia)</option>
                         @endforeach
                     </select>
-                    <small class="text-muted">*Hanya menampilkan produk yang memiliki resep (BOM) dengan status
+                    <small class="text-muted">*Hanya menampilkan produk yang memiliki Bill of Materials dengan status
                         Aktif.</small>
                 </div>
 

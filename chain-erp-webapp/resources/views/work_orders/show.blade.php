@@ -26,7 +26,7 @@
                     </div>
 
                     <p class="mb-1"><strong>Referensi MPS:</strong> {{ $wo->mps->mps_code ?? 'Manual (Tanpa MPS)' }}</p>
-                    <p class="mb-1"><strong>Kode Resep (BOM):</strong> {{ $wo->bom->bom_code ?? '-' }}</p>
+                    <p class="mb-1"><strong>Kode Bill Of Materials:</strong> {{ $wo->bom->bom_code ?? '-' }}</p>
                     <hr>
                     <p class="mb-1"><strong>Tgl Mulai:</strong>
                         {{ \Carbon\Carbon::parse($wo->start_date)->format('d F Y') }}</p>
@@ -94,7 +94,7 @@
 
             <div class="card shadow-sm border-0">
                 <div class="card-header bg-white border-bottom py-3">
-                    <h6 class="mb-0 fw-bold"><i class="bi bi-box-seam me-2"></i> Rincian Kebutuhan Material (BOM)</h6>
+                    <h6 class="mb-0 fw-bold"><i class="bi bi-box-seam me-2"></i> Rincian Kebutuhan Material Bill of Materials</h6>
                 </div>
                 <div class="card-body p-0">
                     <table class="table table-hover mb-0">

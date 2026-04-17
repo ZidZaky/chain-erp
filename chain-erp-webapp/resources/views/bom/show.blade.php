@@ -3,7 +3,7 @@
 
 @section('content')
     <div class="d-flex justify-content-between align-items-center mb-4">
-        <h3>Detail Bill of Materials (BOM)</h3>
+        <h3>Detail Bill of Materials</h3>
         <a href="{{ route('bom.index') }}" class="btn btn-secondary">Kembali</a>
     </div>
 
