@@ -12,13 +12,16 @@ jobs:
     steps:
       - name: 🚀 Memanggil Webhook cPanel & Menangkap Log
         run: |
-          echo "Menghubungi Server cPanel via IPv4..."
+          echo "Menghubungi Server cPanel (Menyamar sebagai Browser)..."
           echo "----------------------------------------"
 
-          # -4 : MEMAKSA MENGGUNAKAN IPv4 (Ini kunci utamanya!)
-          # -k : Mengabaikan peringatan sertifikat SSL
-          # Langsung hardcode URL-nya di sini untuk testing
-          curl -k -X GET "https://chain-erp.com/deploy-magic.php?token=SuperRahasiaERP2026"
+          # Penjelasan Parameter:
+          # -4 : Paksa pakai IPv4 (menghindari error IPv6 di GitHub Actions)
+          # -k : Abaikan SSL error
+          # -sS : Sembunyikan progress bar, tapi tetap tampilkan error jika ada
+          # -A : Mengubah identitas (User-Agent) curl menjadi Google Chrome Windows
+
+          curl -4 -k -sS -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36" "https://chain-erp.com/deploy-magic.php?token=SuperRahasiaERP2026"
 
           echo -e "\n----------------------------------------"
           echo "Selesai!"
