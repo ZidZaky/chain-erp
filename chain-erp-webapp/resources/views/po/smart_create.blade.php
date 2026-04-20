@@ -34,19 +34,29 @@
                 </div>
                 <div class="card-body p-0">
 
-                    {{-- TAMBAHAN: FORM ESTIMASI TIBA & CATATAN PER SUPPLIER --}}
+                    {{-- TAMBAHAN: FORM ESTIMASI TIBA, PEMBAYARAN, & CATATAN PER SUPPLIER --}}
                     <div class="row m-0 p-3 bg-white border-bottom">
-                        <div class="col-md-4">
+                        <div class="col-md-3">
                             <label class="form-label fw-bold small text-primary mb-1"><i
                                     class="bi bi-calendar-check me-1"></i>Estimasi Tiba (Opsional)</label>
                             <input type="date" name="po[{{ $sup->id }}][expected_delivery_date]"
                                 class="form-control form-control-sm">
                         </div>
-                        <div class="col-md-8">
+                        <div class="col-md-3">
+                            <label class="form-label fw-bold small text-primary mb-1"><i class="bi bi-wallet2 me-1"></i>Tipe
+                                Pembayaran</label>
+                            <select name="po[{{ $sup->id }}][payment_status]" class="form-select form-select-sm"
+                                required>
+                                <option value="Hutang" selected>Hutang (Tempo)</option>
+                                <option value="Lunas">Lunas (Transfer)</option>
+                                <option value="Beli">Beli (Cash Langsung)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
                             <label class="form-label fw-bold small text-primary mb-1"><i
-                                    class="bi bi-chat-text me-1"></i>Catatan untuk Supplier (Opsional)</label>
+                                    class="bi bi-chat-text me-1"></i>Catatan (Opsional)</label>
                             <input type="text" name="po[{{ $sup->id }}][notes]" class="form-control form-control-sm"
-                                placeholder="Contoh: Mohon dipacking kayu / Kirim pagi hari...">
+                                placeholder="Contoh: Mohon dipacking kayu...">
                         </div>
                     </div>
 

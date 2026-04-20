@@ -56,6 +56,7 @@ class PurchaseOrderController extends Controller
         $request->validate([
             'supplier_id' => 'required|exists:suppliers,id',
             'order_date' => 'required|date',
+            'payment_status' => 'required|in:Hutang,Lunas,Beli', // <-- Tambahkan validasi ini
             'material_id' => 'required|array|min:1',
             'qty_ordered' => 'required|array|min:1',
             'price_per_unit' => 'required|array|min:1',
@@ -71,10 +72,11 @@ class PurchaseOrderController extends Controller
                 'supplier_id' => $request->supplier_id,
                 'order_date' => $request->order_date,
                 'expected_delivery_date' => $request->expected_delivery_date,
-                'status' => 'Submitted', // Langsung Submitted untuk di-review Manager
-                'user_request_id' => Auth::id(), // FR: Mencatat siapa yg request
+                'payment_status' => $request->payment_status, // <-- Tangkap inputan form
+                'status' => 'Submitted',
+                'user_request_id' => Auth::id(),
                 'notes' => $request->notes,
-                'total_amount' => 0 // Sementara 0, dihitung di bawah
+                'total_amount' => 0
             ]);
 
             // 2. Simpan Detail & Hitung Total
@@ -231,16 +233,19 @@ class PurchaseOrderController extends Controller
             foreach ($finalPOs as $supplierId => $items) {
                 $totalAmount = 0;
 
-                // TANGKAP DATA ESTIMASI TIBA & CATATAN DARI FORM (Jika Ada)
+                // TANGKAP DATA ESTIMASI TIBA, CATATAN, & PEMBAYARAN DARI FORM (Jika Ada)
                 $expectedDate = $request->input("po.{$supplierId}.expected_delivery_date");
                 $notes = $request->input("po.{$supplierId}.notes");
+                // Ambil payment_status, jika tidak ada (karena dari Unassigned), set default 'Hutang'
+                $paymentStatus = $request->input("po.{$supplierId}.payment_status", 'Hutang');
 
                 $po = PurchaseOrder::create([
                     'po_number' => 'PO-' . date('Ymd') . '-' . rand(100, 999) . $createdCount,
                     'supplier_id' => $supplierId,
                     'order_date' => $request->order_date,
-                    'expected_delivery_date' => $expectedDate, // Data baru masuk
-                    'notes' => $notes,                         // Data baru masuk
+                    'expected_delivery_date' => $expectedDate,
+                    'payment_status' => $paymentStatus,        // <-- Masukkan data pembayaran di sini
+                    'notes' => $notes,
                     'status' => 'Submitted',
                     'user_request_id' => Auth::id(),
                     'total_amount' => 0
@@ -285,21 +290,56 @@ class PurchaseOrderController extends Controller
     // ==========================================
     public function approve(Request $request, $id)
     {
-        $po = PurchaseOrder::findOrFail($id);
+        $po = PurchaseOrder::with('details')->findOrFail($id);
 
-        // Validasi Role di Controller (Selain middleware)
         if (Auth::user()->role != 'Manager' && Auth::user()->role != 'Admin') {
-            return back()->with('error', 'Anda tidak memiliki hak akses untuk Approve PO.');
+            return back()->with('error', 'Anda tidak memiliki hak akses.');
         }
 
-        $status = $request->input('action') == 'approve' ? 'Approved' : 'Rejected';
+        $action = $request->input('action');
+        $note = $request->input('revision_note'); // Tangkap catatan manager
 
-        $po->update([
-            'status' => $status,
-            'user_approved_id' => Auth::id()
-        ]);
+        // 1. DITOLAK
+        if ($action == 'reject') {
+            $po->update(['status' => 'Rejected', 'user_approved_id' => Auth::id(), 'revision_note' => $note]);
+            return back()->with('success', 'PO telah ditolak.');
+        }
 
-        return back()->with('success', 'Status PO berhasil diubah menjadi: ' . $status);
+        // 2. DISETUJUI SEMUA
+        if ($action == 'approve') {
+            foreach ($po->details as $detail) {
+                $detail->update(['qty_approved' => $detail->qty_ordered]);
+            }
+            $po->update(['status' => 'Approved', 'user_approved_id' => Auth::id(), 'revision_note' => $note]);
+            return back()->with('success', 'Semua item di PO disetujui sepenuhnya.');
+        }
+
+        // 3. MINTA REVISI (SETUJUI SEBAGIAN)
+        if ($action == 'revise') {
+            $totalAmount = 0;
+            foreach ($request->qty_approved as $detailId => $qty) {
+                $detail = PurchaseOrderDetail::find($detailId);
+                if ($detail) {
+                    $approvedQty = $qty !== null ? $qty : 0;
+                    $newSubtotal = $approvedQty * $detail->price_per_unit;
+
+                    $detail->update([
+                        'qty_approved' => $approvedQty,
+                        'total_price' => $newSubtotal
+                    ]);
+                    $totalAmount += $newSubtotal;
+                }
+            }
+
+            $po->update([
+                'status' => 'Need Revision', // <--- Pindah ke status Revisi
+                'total_amount' => $totalAmount,
+                'user_approved_id' => Auth::id(),
+                'revision_note' => $note
+            ]);
+
+            return back()->with('success', 'PO dikembalikan ke Staff untuk direvisi.');
+        }
     }
 
     // ==========================================
@@ -323,5 +363,48 @@ class PurchaseOrderController extends Controller
         $template = \App\Models\DocumentTemplate::where('document_code', 'PO')->first();
 
         return view('po.print', compact('po', 'template'));
+    }
+
+    public function resubmit(Request $request, $id)
+    {
+        $po = PurchaseOrder::findOrFail($id);
+
+        $totalAmount = 0;
+        if ($request->has('qty_ordered')) {
+            foreach ($request->qty_ordered as $detailId => $qty) {
+                $detail = PurchaseOrderDetail::find($detailId);
+                if ($detail) {
+                    $newQty = $qty !== null ? $qty : 0;
+                    $newSubtotal = $newQty * $detail->price_per_unit;
+
+                    // Update detail: Set request qty baru, dan kosongkan qty_approved sebelumnya
+                    $detail->update([
+                        'qty_ordered' => $newQty,
+                        'qty_approved' => null,
+                        'total_price' => $newSubtotal
+                    ]);
+                    $totalAmount += $newSubtotal;
+                }
+            }
+        }
+
+        // Tangkap pesan balasan dari staff (jika ada)
+        $staffNote = $request->input('staff_note');
+        $finalNote = $staffNote ? "Balasan Staff: " . $staffNote : $po->revision_note;
+
+        $po->update([
+            'status' => 'Submitted', // Kembali ke meja Manager
+            'total_amount' => $totalAmount,
+            'revision_note' => $finalNote // Timpa pesan sebelumnya dengan balasan staff
+        ]);
+
+        return back()->with('success', 'PO berhasil direvisi dan diajukan ulang ke Manager.');
+    }
+
+    public function updatePayment(Request $request, $id)
+    {
+        $po = PurchaseOrder::findOrFail($id);
+        $po->update(['payment_status' => $request->payment_status]);
+        return back()->with('success', 'Status Keuangan PO berhasil diperbarui!');
     }
 }

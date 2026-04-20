@@ -29,6 +29,7 @@
                         <th>Tanggal Order</th>
                         <th>Supplier</th>
                         <th>Total Harga</th>
+                        <th>Keuangan</th>
                         <th>Status</th>
                         <th>Aksi</th>
                     </tr>
@@ -40,6 +41,23 @@
                             <td>{{ \Carbon\Carbon::parse($item->order_date)->format('d M Y') }}</td>
                             <td>{{ $item->supplier->name ?? '-' }}</td>
                             <td>Rp {{ number_format($item->total_amount, 0, ',', '.') }}</td>
+                            <td>
+                                @php
+                                    $payColor = 'secondary';
+                                    if ($item->payment_status == 'Hutang') {
+                                        $payColor = 'danger';
+                                    }
+                                    if ($item->payment_status == 'Lunas') {
+                                        $payColor = 'success';
+                                    }
+                                    if ($item->payment_status == 'Beli') {
+                                        $payColor = 'info text-dark';
+                                    }
+                                @endphp
+                                <span class="badge border border-{{ $payColor }} text-{{ $payColor }} bg-light">
+                                    {{ $item->payment_status }}
+                                </span>
+                            </td>
                             <td>
                                 @php
                                     $badgeColor = 'secondary';

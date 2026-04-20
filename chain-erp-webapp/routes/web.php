@@ -83,6 +83,10 @@ Route::middleware(['auth'])->group(function () {
 
         Route::get('po/smart-create', [\App\Http\Controllers\PurchaseOrderController::class, 'smartCreate'])->name('po.smart_create');
         Route::post('po/smart-store', [\App\Http\Controllers\PurchaseOrderController::class, 'smartStore'])->name('po.smart_store');
+        // Rute untuk Resubmit (Kirim Ulang Revisi) dan Update Pembayaran
+        Route::post('po/{id}/resubmit', [App\Http\Controllers\PurchaseOrderController::class, 'resubmit'])->name('po.resubmit');
+        Route::post('po/{id}/payment', [App\Http\Controllers\PurchaseOrderController::class, 'updatePayment'])->name('po.payment');
+
         // Master Data Khusus Gudang
         Route::resource('rak', App\Http\Controllers\RakController::class);
 

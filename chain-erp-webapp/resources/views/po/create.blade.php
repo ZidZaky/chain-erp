@@ -12,7 +12,7 @@
                 @csrf
 
                 <div class="row mb-4 bg-light p-3 rounded">
-                    <div class="col-md-4 mb-3">
+                    <div class="col-md-3 mb-3">
                         <label class="form-label fw-bold">Pilih Supplier</label>
                         <select name="supplier_id" class="form-select" required>
                             <option value="">-- Pilih Supplier --</option>
@@ -21,13 +21,21 @@
                             @endforeach
                         </select>
                     </div>
-                    <div class="col-md-4 mb-3">
+                    <div class="col-md-3 mb-3">
                         <label class="form-label fw-bold">Tanggal Order</label>
                         <input type="date" name="order_date" class="form-control" value="{{ date('Y-m-d') }}" required>
                     </div>
-                    <div class="col-md-4 mb-3">
+                    <div class="col-md-3 mb-3">
                         <label class="form-label fw-bold">Estimasi Tiba (Opsional)</label>
                         <input type="date" name="expected_delivery_date" class="form-control">
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <label class="form-label fw-bold">Tipe Pembayaran</label>
+                        <select name="payment_status" class="form-select" required>
+                            <option value="Hutang">Hutang (Tempo)</option>
+                            <option value="Lunas">Lunas (Transfer)</option>
+                            <option value="Beli">Beli (Cash Langsung)</option>
+                        </select>
                     </div>
                     <div class="col-md-12">
                         <label class="form-label fw-bold">Catatan untuk Supplier</label>

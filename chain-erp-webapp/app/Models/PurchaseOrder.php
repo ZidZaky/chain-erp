@@ -15,10 +15,12 @@ class PurchaseOrder extends Model
         'order_date',
         'expected_delivery_date',
         'status',
+        'payment_status',
         'total_amount',
         'user_request_id',
         'user_approved_id',
-        'notes'
+        'notes',
+        'revision_note'
     ];
 
     public function supplier()
