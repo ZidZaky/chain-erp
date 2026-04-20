@@ -91,6 +91,7 @@ Route::middleware(['auth'])->group(function () {
         Route::resource('rak', App\Http\Controllers\RakController::class);
 
         // Work Orders (SPK)
+        Route::post('work-orders/{id}/progress', [App\Http\Controllers\WorkOrderController::class, 'reportProgress'])->name('work-orders.progress');
         Route::resource('work-orders', App\Http\Controllers\WorkOrderController::class);
         Route::post('work-orders/{id}/start', [App\Http\Controllers\WorkOrderController::class, 'startProduction'])->name('work-orders.start');
         Route::post('work-orders/{id}/finish', [App\Http\Controllers\WorkOrderController::class, 'finishProduction'])->name('work-orders.finish');
