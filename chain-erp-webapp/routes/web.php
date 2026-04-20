@@ -80,6 +80,9 @@ Route::middleware(['auth'])->group(function () {
 
     // 4. Akses Gudang, Produksi & Procurement (Admin, Manager, Staff Gudang)
     Route::middleware(['role:Admin,Manager,Staff Gudang'])->group(function () {
+
+        Route::get('po/smart-create', [\App\Http\Controllers\PurchaseOrderController::class, 'smartCreate'])->name('po.smart_create');
+        Route::post('po/smart-store', [\App\Http\Controllers\PurchaseOrderController::class, 'smartStore'])->name('po.smart_store');
         // Master Data Khusus Gudang
         Route::resource('rak', App\Http\Controllers\RakController::class);
 

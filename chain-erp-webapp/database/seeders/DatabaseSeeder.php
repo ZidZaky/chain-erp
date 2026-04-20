@@ -6,21 +6,18 @@ use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
-    /**
-     * Seed the application's database.
-     */
     public function run(): void
     {
         $this->call([
             UserSeeder::class,
             UnitSeeder::class,
             SupplierSeeder::class,
-            ProductSeeder::class, // Harus setelah UnitSeeder
-            BomSeeder::class,     // Harus setelah ProductSeeder
+            ProductSeeder::class,
+            BomSeeder::class,
+            ProductSupplierSeeder::class, // TAMBAHAN BARU
+            MpsSeeder::class,             // TAMBAHAN BARU
             DocumentTemplateSeeder::class,
-            RakSeeder::class,     // Seeder lama kamu
-
-            // PurchaseOrderSeeder::class, // Jika nanti mau diaktifkan
+            RakSeeder::class,
         ]);
     }
 }
