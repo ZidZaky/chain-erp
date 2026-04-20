@@ -3,7 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Supplier;
-use App\Models\SupplierContact; // Pastikan ini di-import
+use App\Models\SupplierContact;
+use App\Models\Product; // Pastikan Product di-import
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -11,21 +12,21 @@ class SupplierController extends Controller
 {
     public function index()
     {
-        // Ambil data supplier beserta relasi kontaknya
         $suppliers = Supplier::with('contacts')->latest()->get();
         return view('suppliers.index', compact('suppliers'));
     }
 
     public function show(Supplier $supplier)
     {
-        // Load data supplier beserta semua kontaknya
-        $supplier->load('contacts');
+        // Load data supplier beserta kontak DAN produknya
+        $supplier->load(['contacts', 'products']);
         return view('suppliers.show', compact('supplier'));
     }
 
     public function create()
     {
-        return view('suppliers.create');
+        $products = Product::all(); // Ambil semua produk untuk dipilih
+        return view('suppliers.create', compact('products'));
     }
 
     public function store(Request $request)
@@ -35,11 +36,12 @@ class SupplierController extends Controller
             'name' => 'required|string|max:255',
             'contacts.*.contact_person' => 'required|string|max:255',
             'contacts.*.phone' => 'required|string|max:20',
+            'product_ids' => 'nullable|array', // Validasi array produk
+            'product_ids.*' => 'exists:products,id'
         ]);
 
         DB::beginTransaction();
         try {
-            // 1. Buat Supplier Induk
             $supplier = Supplier::create([
                 'code' => $request->code,
                 'name' => $request->name,
@@ -47,7 +49,11 @@ class SupplierController extends Controller
                 'city' => $request->city,
             ]);
 
-            // 2. Looping array kontak dari form dan simpan
+            // Simpan Relasi Produk yang disediakan
+            if ($request->has('product_ids')) {
+                $supplier->products()->attach($request->product_ids);
+            }
+
             if ($request->has('contacts')) {
                 foreach ($request->contacts as $contact) {
                     $supplier->contacts()->create($contact);
@@ -64,8 +70,9 @@ class SupplierController extends Controller
 
     public function edit(Supplier $supplier)
     {
-        $supplier->load('contacts'); // Load relasi kontak saat edit
-        return view('suppliers.edit', compact('supplier'));
+        $supplier->load(['contacts', 'products']); // Load produk yang sudah terhubung
+        $products = Product::all();
+        return view('suppliers.edit', compact('supplier', 'products'));
     }
 
     public function update(Request $request, Supplier $supplier)
@@ -75,11 +82,12 @@ class SupplierController extends Controller
             'name' => 'required|string|max:255',
             'contacts.*.contact_person' => 'required|string|max:255',
             'contacts.*.phone' => 'required|string|max:20',
+            'product_ids' => 'nullable|array',
+            'product_ids.*' => 'exists:products,id'
         ]);
 
         DB::beginTransaction();
         try {
-            // 1. Update data induk
             $supplier->update([
                 'code' => $request->code,
                 'name' => $request->name,
@@ -87,9 +95,10 @@ class SupplierController extends Controller
                 'city' => $request->city,
             ]);
 
-            // 2. Hapus kontak lama, lalu masukkan yang baru (Sync cara cepat)
-            $supplier->contacts()->delete();
+            // Sync otomatis menghapus relasi lama & memasukkan yang baru dipilih
+            $supplier->products()->sync($request->product_ids ?? []);
 
+            $supplier->contacts()->delete();
             if ($request->has('contacts')) {
                 foreach ($request->contacts as $contact) {
                     $supplier->contacts()->create($contact);
@@ -106,7 +115,6 @@ class SupplierController extends Controller
 
     public function destroy(Supplier $supplier)
     {
-        // Logic destroy tetap sama seperti sebelumnya
         try {
             $supplier->delete();
             return redirect()->route('suppliers.index')->with('success', 'Data Supplier berhasil dihapus!');

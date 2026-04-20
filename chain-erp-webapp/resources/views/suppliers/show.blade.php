@@ -101,4 +101,32 @@
             </div>
         </div>
     </div>
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-header bg-white py-3">
+            <h5 class="mb-0 fw-bold"><i class="bi bi-box-seam me-2 text-warning"></i>Katalog Material yang Disediakan</h5>
+        </div>
+        <div class="card-body">
+            @if ($supplier->products->count() > 0)
+                <div class="row g-3">
+                    @foreach ($supplier->products as $product)
+                        <div class="col-md-3">
+                            <div class="p-3 border rounded bg-light h-100 position-relative">
+                                <small class="text-muted d-block">{{ $product->sku }}</small>
+                                <span class="fw-bold d-block mb-2">{{ $product->name }}</span>
+                                <span
+                                    class="badge bg-{{ $product->type == 'Raw Material' ? 'secondary' : 'success' }}">{{ $product->type }}</span>
+
+                                <a href="{{ route('products.show', $product->id) }}" class="stretched-link"></a>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            @else
+                <div class="text-center py-4 text-muted">
+                    <i class="bi bi-basket fs-1 d-block mb-2"></i>
+                    Belum ada material atau produk yang dikaitkan dengan supplier ini.
+                </div>
+            @endif
+        </div>
+    </div>
 @endsection

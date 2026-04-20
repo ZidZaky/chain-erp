@@ -41,6 +41,20 @@
                 </div>
 
                 <div class="mb-4">
+                    <label class="form-label fw-bold">Material / Produk yang Disediakan (Opsional)</label>
+                    <select name="product_ids[]" class="form-select" multiple style="height: 120px;">
+                        @foreach ($products as $product)
+                            <option value="{{ $product->id }}"
+                                {{ $supplier->products->contains($product->id) ? 'selected' : '' }}>
+                                {{ $product->sku }} - {{ $product->name }}
+                            </option>
+                        @endforeach
+                    </select>
+                    <small class="text-muted">Tahan tombol <strong>Ctrl</strong> (Windows) atau <strong>Cmd</strong> (Mac)
+                        untuk memilih lebih dari satu.</small>
+                </div>
+
+                <div class="mb-4">
                     <label class="form-label fw-bold">Alamat Lengkap</label>
                     <textarea name="address" class="form-control" rows="2">{{ old('address', $supplier->address) }}</textarea>
                 </div>

@@ -48,6 +48,9 @@
 
                             <td>{{ $item->min_stock }}</td>
                             <td>
+                                <a href="{{ route('products.show', $item->id) }}"
+                                    class="btn btn-sm btn-outline-info">Detail</a>
+
                                 <a href="{{ route('products.edit', $item->id) }}"
                                     class="btn btn-sm btn-outline-warning">Edit</a>
                                 <form action="{{ route('products.destroy', $item->id) }}" method="POST" class="d-inline"
