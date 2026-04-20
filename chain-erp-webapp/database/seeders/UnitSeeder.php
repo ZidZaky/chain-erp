@@ -2,16 +2,17 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
+use App\Models\Unit;
 use Illuminate\Database\Seeder;
 
 class UnitSeeder extends Seeder
 {
-    /**
-     * Run the database seeds.
-     */
     public function run(): void
     {
-        //
+        Unit::create(['name' => 'Pieces', 'symbol' => 'Pcs']);
+        Unit::create(['name' => 'Kilogram', 'symbol' => 'Kg']);
+        Unit::create(['name' => 'Lembar', 'symbol' => 'Lbr']);
+        Unit::create(['name' => 'Liter', 'symbol' => 'Ltr']);
+        Unit::create(['name' => 'Box', 'symbol' => 'Box']);
     }
 }
