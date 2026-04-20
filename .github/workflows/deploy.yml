@@ -18,7 +18,7 @@ jobs:
           # -4 : MEMAKSA MENGGUNAKAN IPv4 (Ini kunci utamanya!)
           # -k : Mengabaikan peringatan sertifikat SSL
           # Langsung hardcode URL-nya di sini untuk testing
-          curl -4 -sS -k -H "User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36" --fail-with-body "https://chain-erp.com/deploy-magic.php?token=SuperRahasiaERP2026"
+          curl -k -X GET "https://chain-erp.com/deploy-magic.php?token=SuperRahasiaERP2026"
 
           echo -e "\n----------------------------------------"
           echo "Selesai!"
