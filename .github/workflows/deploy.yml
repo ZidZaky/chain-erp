@@ -1,4 +1,4 @@
-name: Deploy ERP via Webhook HTTP
+name: Auto Deploy to cPanel
 
 on:
   push:
@@ -7,9 +7,17 @@ on:
 
 jobs:
   deploy:
-    name: Trigger Deployment Via Magic Webhook
     runs-on: ubuntu-latest
+
     steps:
-      - name: Hit Magic URL
+      - name: 🚀 Memanggil Webhook cPanel & Menangkap Log
         run: |
-          curl -k -X GET "https://chain-erp.com/deploy-magic.php?token=SuperRahasiaERP2026"
+          echo "Menghubungi Server cPanel..."
+          echo "----------------------------------------"
+
+          # Curl akan mengambil text dari deploy-magic.php dan menampilkannya di sini.
+          # Jika server error/token salah, GitHub Action akan ditandai FAILED (silang merah).
+          curl -sS --fail-with-body "${{ secrets.DEPLOY_WEBHOOK_URL }}"
+
+          echo -e "\n----------------------------------------"
+          echo "Selesai!"
