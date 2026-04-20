@@ -10,14 +10,14 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: 🚀 Memanggil Webhook cPanel & Menangkap Log
-        run: |
-          echo "Menghubungi Server cPanel..."
-          echo "----------------------------------------"
-
-          # Curl akan mengambil text dari deploy-magic.php dan menampilkannya di sini.
-          # Jika server error/token salah, GitHub Action akan ditandai FAILED (silang merah).
-          curl -sS --fail-with-body "${{ secrets.DEPLOY_WEBHOOK_URL }}"
-
-          echo -e "\n----------------------------------------"
-          echo "Selesai!"
+    - name: 🚀 Memanggil Webhook cPanel & Menangkap Log
+      run: |
+        echo "Menghubungi Server cPanel..."
+        echo "----------------------------------------"
+        
+        # Curl akan mengambil text dari deploy-magic.php dan menampilkannya di sini.
+        # Jika server error/token salah, GitHub Action akan ditandai FAILED (silang merah).
+        curl -sS --fail-with-body "${{ secrets.DEPLOY_WEBHOOK_URL }}"
+        
+        echo -e "\n----------------------------------------"
+        echo "Selesai!"
