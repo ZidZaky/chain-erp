@@ -57,7 +57,7 @@
                                 <th>Tipe</th>
                                 <th>Jumlah (Qty)</th>
                                 <th>Satuan</th>
-                                <th>Aksi QR</th> {{-- Kolom Baru --}}
+                                <th>Aksi QR</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -74,13 +74,17 @@
                                     </td>
                                     <td class="fw-bold text-primary">{{ $item->qty }}</td>
                                     <td>{{ $item->product->unit->name ?? '-' }}</td>
-                                    {{-- === TAMBAHAN: Tombol Cetak dari Rak === --}}
+
                                     <td>
                                         @if($item->product->qr_token)
-                                            <a href="{{ route('product.print-qr', $item->product->id) }}" target="_blank"
-                                                class="btn btn-sm btn-outline-dark"> <i class="fas fa-print"></i> Cetak QR </a>
+                                            <a href="{{ route('qr.print', $item->product->id) }}" target="_blank"
+                                                class="btn btn-sm btn-info text-white">
+                                                <i class="fas fa-qrcode"></i> Cetak QR
+                                            </a>
                                         @else
-                                            <span class="text-muted small">Token Belum Ada</span>
+                                            <span class="badge bg-light text-danger border border-danger small p-1">
+                                                <i class="fas fa-exclamation-circle"></i> Belum QC/Token Kosong
+                                            </span>
                                         @endif
                                     </td>
                                 </tr>
