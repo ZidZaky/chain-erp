@@ -1,4 +1,4 @@
-name: Deploy ERP via Webhook HTTP
+name: Deploy to cPanel
 
 on:
   push:
@@ -7,9 +7,9 @@ on:
 
 jobs:
   deploy:
-    name: Trigger Deployment Via Magic Webhook
     runs-on: ubuntu-latest
+
     steps:
-      - name: Hit Magic URL
-        run: |
-          curl -k -X GET "https://chain-erp.com/deploy-magic.php?token=SuperRahasiaERP2026"
+      - name: Hit Webhook Deploy
+        # Menggunakan wget mode senyap, abaikan SSL, dan abaikan error (|| true)
+        run: wget -qO- --no-check-certificate "https://chain-erp.com/deploy-magic.php?token=SuperRahasiaERP2026" || true

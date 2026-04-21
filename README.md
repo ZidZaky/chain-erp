@@ -1,171 +1,236 @@
-# ⛓️ chain-erp
+# ⛓️ Chain-ERP
 
-Welcome to chain-erp! This is an open-source Enterprise Resource Planning (ERP) project designed for SMEs, focusing on modularity, efficiency, and supply chain management.
+### Enterprise Resource Planning System for Manufacturing & SMEs
 
-## 📍 Table of Contents
-
-- [⛓️ chain-erp](#️-chain-erp)
-  - [📍 Table of Contents](#-table-of-contents)
-  - [Project Structure](#project-structure)
-  - [Tech Stack](#tech-stack)
-    - [Backend](#backend)
-    - [Frontend](#frontend)
-  - [Prerequisites](#prerequisites)
-  - [Installation \& Running](#installation--running)
-    - [1. Running the Database (Infra)](#1-running-the-database-infra)
-    - [2. Running the Backend (NestJS)](#2-running-the-backend-nestjs)
-    - [3. Running the Frontend (React)](#3-running-the-frontend-react)
-  - [Common Workflow](#common-workflow)
-  - [📝 License](#-license)
+![Status](https://img.shields.io/badge/status-production--ready-brightgreen)
+![Laravel](https://img.shields.io/badge/laravel-10.x-red)
+![PHP](https://img.shields.io/badge/php-8.2-blue)
+![License](https://img.shields.io/badge/license-MIT-lightgrey)
 
 ---
 
-## Project Structure
+## 🚀 Overview
 
-This project uses a simple *polyrepo-style* approach, where the frontend and backend are two separate projects living side-by-side in one repository.
+**Chain-ERP** is a production-ready Enterprise Resource Planning (ERP) system designed to streamline manufacturing operations and supply chain processes for Small and Medium Enterprises (SMEs).
 
-This structure was intentionally chosen to simplify the build and deployment process using Docker, allowing each service to be handled independently.
+Built with a focus on **modularity, automation, and decision intelligence**, this system goes beyond traditional CRUD applications by implementing real-world enterprise workflows such as:
+
+* Material planning (MRP)
+* Smart procurement (DSS)
+* Multi-level approval systems
+* Automated production tracking
+
+> ⚡ This project demonstrates how modern ERP systems integrate business logic, automation, and DevOps into a single scalable platform.
+
+---
+
+## 🎯 Key Highlights
+
+* 🧠 **Decision Support System (DSS)** for procurement optimization
+* 📦 **Material Requirements Planning (MRP)** automation
+* 🔁 **Feedback-based approval workflow** (real enterprise scenario)
+* ⚙️ **Backflushing system** for production efficiency
+* 🚀 **CI/CD Automated Deployment (Zero Downtime)**
+* 🐳 **Docker-ready environment for local development**
+
+---
+
+## 🏗️ System Architecture
+
+This project uses a **Monolithic Architecture (Modular Laravel Structure)**, optimized for rapid development and maintainability.
 
 ```text
-/chain-erp
+/CHAIN-ERP
 │
-├── 🚀 backend/ (Backend Application - NestJS)
-│   ├── src/ (Main source code folder)
-│   │   ├── app.module.ts (Root module)
-│   │   └── main.ts (Application entry point)
-│   ├── package.json
-│   └── ...
+├── .github/workflows/          # CI/CD Pipelines (GitHub Actions)
 │
-├── 💻 frontend/ (Frontend Application - React + Vite)
-│   ├── src/ (Main source code folder)
-│   │   ├── App.tsx (Root component)
-│   │   └── main.tsx (Application entry point)
-│   ├── package.json
-│   └── ...
+├── chain-erp-webapp/           # Core Laravel Application
+│   ├── app/                    # Business Logic (Controllers, Models, Services)
+│   ├── database/               # Schema & Seeders
+│   ├── public/                 # Entry Point & Webhook Deployment
+│   ├── resources/views/        # UI Layer (Blade Templates)
+│   ├── routes/                 # Application Routing
+│   └── config/                 # System Configuration
 │
-├── 📄 .gitignore
-├── 🐳 docker-compose.yml (Example for production/dev deployment)
-└── 📖 README.md (You are reading this file)
+└── infra/                      # Infrastructure & Documentation
+    ├── docker-compose.yml
+    ├── architecture.mermaid
+    └── database-design.md
 ```
 
-----
+---
 
-## Tech Stack
-
-🛠️ Tech Stack
-
-Core technologies used in this project.
-
-* **Package Manager:** **[pnpm](https://pnpm.io/installation)** (Mandatory for backend & frontend)
-* **Language:** **TypeScript**
+## 🛠️ Tech Stack
 
 ### Backend
 
-* **Framework:** [NestJS](https://nestjs.com/)
-* **Database :** PostgreSQL
-* **Migrations :** [Prisma](https://www.prisma.io/)
+* **PHP 8.2**
+* **Laravel (MVC Architecture)**
+* **Eloquent ORM**
 
 ### Frontend
 
-* **Library:** [React](https://react.dev/)
-* **Build Tool:** [Vite](https://vitejs.dev/)
-* **Styling:** [Tailwind CSS](https://tailwindcss.com/)
+* **Laravel Blade**
+* **Bootstrap 5**
+* **JavaScript (ES6) + jQuery**
+* **DataTables.js**
 
-----
+### Database
 
-## Prerequisites
+* **MySQL / MariaDB**
 
-📋 Prerequisites
-Make sure you have the following software installed on your system:
+### DevOps
 
-1. **[Node.js](https://nodejs.org/)** (LTS version 18 or 20 recommended)
-2. **[pnpm](https://pnpm.io/installation)** (Our main package manager)
-    ```bash
-    # Install pnpm globally
-    npm install -g pnpm
-    ```
-3. **[NestJS CLI](https://docs.nestjs.com/)** (Required for backend)
-    ```bash
-    # Install NestJS CLI globally
-    npm install -g @nestjs/cli
-    ```
-
-----
-
-## Installation & Running
-
-🚀 Installation & Running
-Since the backend and frontend are separate projects, you must install their dependencies and run them in two separate terminals.
-
-### 1. Running the Database (Infra)
-Before running the backend, you must start the **local PostgreSQL database**.
-1. Navigate to the infra directory.
-2. Double-click the local_infra_run.bat file.
-3. A new CMD window will open, showing the database logs. Keep this window open.
-  For more details, see the README.md file inside the infra folder.
-
-### 2. Running the Backend (NestJS)
-
-Open your **first** terminal:
-
-```bash
-# 1. Navigate to the backend directory
-cd backend
-
-# 2. Install all dependencies
-pnpm install
-
-# 3. Run the development server (with hot-reload))
-pnpm run start:dev
-```
-
-✨ Your backend is now running at http://localhost:3000.
-
-### 3. Running the Frontend (React)
-Open a second, separate terminal:
-
-```bash
-# 1. Navigate to the frontend directory
-cd frontend
-
-# 2. Install all dependencies
-pnpm install
-
-# 3. Run the development server
-pnpm run dev
-```
-
-✨ Your frontend will now be running (Vite will show you the port, usually http://localhost:5173).
-
-
+* **Docker (Local Development)**
+* **GitHub Actions (CI/CD)**
+* **cPanel Deployment + Secure Webhook**
 
 ---
 
-## Common Workflow
+## 🧩 Core Business Features
 
-💡 Common Workflow
-Important tips for developers.
+### 📦 Material Requirements Planning (MRP)
 
-Creating a New Backend Module
-DO NOT create module, controller, and service files manually. Always use the NestJS CLI from within the backend folder to maintain consistency.
+Automatically calculates material shortages based on:
+
+* Master Production Schedule (MPS)
+* Current warehouse stock
+
+---
+
+### 🧠 Smart Procurement System (DSS)
+
+* Groups material shortages
+* Recommends optimal suppliers
+* Generates multiple Purchase Orders automatically
+
+---
+
+### 🔁 Multi-Tier Approval Workflow
+
+* Manager-level validation
+* Quantity revision system
+* Feedback loop between departments
+
+---
+
+### ⚙️ Backflushing & Production Tracking
+
+* Auto deduction of materials when production starts
+* Real-time finished goods tracking based on daily progress
+
+---
+
+## 📋 Prerequisites
+
+Ensure you have installed:
+
+* PHP ≥ 8.2
+* Composer
+* MySQL / MariaDB
+* Node.js & NPM
+
+---
+
+## ⚡ Quick Start
+
+### 1. Clone Repository
 
 ```bash
-Make sure you are in the backend folder:
-cd backend
-
-Use nest g resource (replace 'products' with your module name). This will create the module, controller, service, DTOs, and entity:
-nest g resource products
+git clone https://github.com/YOUR_USERNAME/chain-erp.git
+cd chain-erp/chain-erp-webapp
 ```
 
-Follow the interactive prompts:
+### 2. Install Dependencies
 
-What transport layer do you want to use? -> Select REST API
-Would you like to generate CRUD entry points? -> Select Yes
+```bash
+composer install
+npm install
+```
 
-NestJS will automatically create the src/products folder and import it into app.module.ts.
+### 3. Setup Environment
+
+```bash
+cp .env.example .env
+```
+
+Configure database:
+
+```env
+DB_DATABASE=your_database
+DB_USERNAME=your_user
+DB_PASSWORD=your_password
+```
+
+---
+
+### 4. Initialize Application
+
+```bash
+php artisan key:generate
+php artisan migrate:fresh --seed
+```
+
+---
+
+### 5. Run Application
+
+```bash
+php artisan serve
+```
+
+🌐 Access: http://127.0.0.1:8000
+
+---
+
+## 🚢 Deployment Strategy (CI/CD)
+
+This project implements **automated deployment pipeline**:
+
+### 🔄 Workflow
+
+1. Push to `main` branch
+2. GitHub Actions triggered
+3. Secure webhook (`deploy-magic.php`) executed
+4. Server performs:
+
+   * Git pull
+   * Cache clearing
+   * Migration execution
+
+### ✅ Result
+
+* Zero downtime deployment
+* Fully automated release cycle
+* Production-safe updates
+
+---
+
+## 📊 Why This Project Stands Out
+
+This is not just a student project — it reflects **real-world enterprise system design**, including:
+
+* ✔️ Business process automation
+* ✔️ Scalable architecture
+* ✔️ Clean code structure (Laravel standards)
+* ✔️ DevOps integration (CI/CD)
+* ✔️ Decision-support algorithms
+
+> 💡 Suitable for showcasing skills in **Software Engineering, Backend Development, and System Design**
 
 ---
 
 ## 📝 License
 
-This project is licensed under the MIT License. See the [LICENSE](LICENSE) file for details.
+This project is licensed under the MIT License.
+See the `LICENSE` file for details.
+
+---
+
+## 👨‍💻 Author
+
+Developed as part of a professional and academic initiative to build a **real-world ERP system prototype** with enterprise-grade standards.
+
+---
+
+⭐ If you find this project valuable, feel free to star the repository!

@@ -112,9 +112,9 @@
                 $qtyQuery = implode(',', $shortageQuantities);
             @endphp
 
-            <a href="{{ route('po.create', ['mrp_mats' => $matQuery, 'mrp_qtys' => $qtyQuery]) }}"
+            <a href="{{ route('po.smart_create', ['mrp_mats' => $matQuery, 'mrp_qtys' => $qtyQuery]) }}"
                 class="btn btn-danger btn-lg shadow">
-                🛒 Generate Draft PO (Purchase Order)
+                🛒 Generate Draft PO (Smart Procurement)
             </a>
         @else
             @php

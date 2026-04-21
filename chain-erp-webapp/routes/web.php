@@ -9,6 +9,7 @@ use App\Http\Controllers\UserController;
 use App\Http\Controllers\InboundController;
 use App\Http\Controllers\QrController;
 use App\Http\Controllers\PublicScanController;
+use App\Http\Controllers\ReportController;
 
 /*
 |--------------------------------------------------------------------------
@@ -48,7 +49,7 @@ Route::middleware(['auth'])->group(function () {
     });
 
     Route::middleware(['role:Admin,Manager'])->group(function () {
-        Route::get('/reports', [App\Http\Controllers\ReportController::class, 'index'])->name('reports.index');
+        Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
     });
 
     // 2. Akses Semua Role (Admin, Manager, Staff Gudang, Staff QC)
@@ -77,10 +78,18 @@ Route::middleware(['auth'])->group(function () {
 
     // 4. Akses Gudang, Produksi & Procurement (Admin, Manager, Staff Gudang)
     Route::middleware(['role:Admin,Manager,Staff Gudang'])->group(function () {
+
+        Route::get('po/smart-create', [\App\Http\Controllers\PurchaseOrderController::class, 'smartCreate'])->name('po.smart_create');
+        Route::post('po/smart-store', [\App\Http\Controllers\PurchaseOrderController::class, 'smartStore'])->name('po.smart_store');
+        // Rute untuk Resubmit (Kirim Ulang Revisi) dan Update Pembayaran
+        Route::post('po/{id}/resubmit', [App\Http\Controllers\PurchaseOrderController::class, 'resubmit'])->name('po.resubmit');
+        Route::post('po/{id}/payment', [App\Http\Controllers\PurchaseOrderController::class, 'updatePayment'])->name('po.payment');
+
         // Master Data Khusus Gudang
         Route::resource('rak', App\Http\Controllers\RakController::class);
 
         // Work Orders (SPK)
+        Route::post('work-orders/{id}/progress', [App\Http\Controllers\WorkOrderController::class, 'reportProgress'])->name('work-orders.progress');
         Route::resource('work-orders', App\Http\Controllers\WorkOrderController::class);
         Route::post('work-orders/{id}/start', [App\Http\Controllers\WorkOrderController::class, 'startProduction'])->name('work-orders.start');
         Route::post('work-orders/{id}/finish', [App\Http\Controllers\WorkOrderController::class, 'finishProduction'])->name('work-orders.finish');

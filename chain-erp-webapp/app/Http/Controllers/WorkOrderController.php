@@ -78,7 +78,7 @@ class WorkOrderController extends Controller
     // Detail SPK
     public function show($id)
     {
-        $wo = WorkOrder::with(['product.unit', 'bom.bomDetails.material.unit', 'mps'])->findOrFail($id);
+        $wo = WorkOrder::with(['product.unit', 'bom.bomDetails.material.unit', 'mps', 'progress.user', 'userStarted', 'userCompleted'])->findOrFail($id);
         return view('work_orders.show', compact('wo'));
     }
 
@@ -89,32 +89,26 @@ class WorkOrderController extends Controller
     {
         $wo = WorkOrder::with('bom.bomDetails.material')->findOrFail($id);
 
-        if ($wo->status != 'Scheduled') {
-            return back()->with('error', 'Hanya SPK berstatus Scheduled yang bisa dimulai.');
-        }
+        if ($wo->status != 'Scheduled') return back()->with('error', 'Hanya SPK berstatus Scheduled yang bisa dimulai.');
 
         DB::beginTransaction();
         try {
-            // LOOPING RESEP BOM: Kurangi stok bahan baku (Raw Material) di gudang
             foreach ($wo->bom->bomDetails as $detail) {
                 $material = $detail->material;
-                $qtyNeeded = $detail->quantity * $wo->qty_target; // Total kebutuhan aktual
+                $qtyNeeded = $detail->quantity * $wo->qty_target;
 
-                // Cek Validasi: Apakah stoknya cukup?
                 if ($material->stock_quantity < $qtyNeeded) {
                     throw new \Exception("Stok material {$material->name} kurang! Butuh {$qtyNeeded}, hanya ada {$material->stock_quantity}.");
                 }
-
-                // BACKFLUSHING: Pemotongan Stok Otomatis
                 $material->stock_quantity -= $qtyNeeded;
                 $material->save();
             }
 
-            // Ubah status SPK
-            $wo->update(['status' => 'On Process']);
+            // Catat siapa yang memulai
+            $wo->update(['status' => 'On Process', 'user_started_id' => auth()->id()]);
 
             DB::commit();
-            return back()->with('success', 'Produksi Dimulai! Stok bahan baku telah dikurangi secara otomatis (Backflushing).');
+            return back()->with('success', 'Produksi Dimulai! Stok bahan baku telah dikurangi secara otomatis.');
         } catch (\Exception $e) {
             DB::rollBack();
             return back()->with('error', 'Gagal memulai produksi: ' . $e->getMessage());
@@ -128,27 +122,36 @@ class WorkOrderController extends Controller
     {
         $wo = WorkOrder::with('product')->findOrFail($id);
 
-        if ($wo->status != 'On Process') {
-            return back()->with('error', 'Hanya SPK berstatus On Process yang bisa diselesaikan.');
-        }
+        if ($wo->status != 'On Process') return back()->with('error', 'Hanya SPK On Process yang bisa diselesaikan.');
 
         DB::beginTransaction();
         try {
-            // Tambah Stok Finished Good
-            $fg = $wo->product;
-            $fg->stock_quantity += $wo->qty_target;
-            $fg->save();
+            // Jika masih ada sisa target yang belum dilaporkan, otomatis dilaporkan saat klik selesai
+            $remaining = $wo->qty_target - $wo->qty_completed;
+            if ($remaining > 0) {
+                $fg = $wo->product;
+                $fg->stock_quantity += $remaining;
+                $fg->save();
 
-            // Ubah Status SPK
-            $wo->update(['status' => 'Completed']);
+                $wo->qty_completed += $remaining;
 
-            // Update status MPS juga jika ada
+                \App\Models\WorkOrderProgress::create([
+                    'work_order_id' => $wo->id,
+                    'user_id' => auth()->id(),
+                    'qty_reported' => $remaining,
+                    'notes' => 'Auto-completed (Penutupan SPK)'
+                ]);
+            }
+
+            // Ubah Status SPK & Catat Siapa yang menyelesaikan
+            $wo->update(['status' => 'Completed', 'user_completed_id' => auth()->id()]);
+
             if ($wo->mps_id) {
                 MasterProductionSchedule::where('id', $wo->mps_id)->update(['status' => 'Completed']);
             }
 
             DB::commit();
-            return back()->with('success', 'Produksi Selesai! Stok barang jadi (' . $fg->name . ') berhasil ditambahkan ke gudang.');
+            return back()->with('success', 'Produksi Selesai dan SPK resmi ditutup!');
         } catch (\Exception $e) {
             DB::rollBack();
             return back()->with('error', 'Gagal menyelesaikan produksi: ' . $e->getMessage());
@@ -194,6 +197,41 @@ class WorkOrderController extends Controller
         } catch (\Exception $e) {
             DB::rollBack();
             return back()->with('error', 'Gagal membatalkan SPK: ' . $e->getMessage());
+        }
+    }
+
+    public function reportProgress(Request $request, $id)
+    {
+        $wo = WorkOrder::with('product')->findOrFail($id);
+
+        $request->validate([
+            'qty_today' => 'required|numeric|min:0.01'
+        ]);
+
+        DB::beginTransaction();
+        try {
+            // 1. Simpan Log Progress
+            \App\Models\WorkOrderProgress::create([
+                'work_order_id' => $wo->id,
+                'user_id' => auth()->id(),
+                'qty_reported' => $request->qty_today,
+                'notes' => $request->notes
+            ]);
+
+            // 2. Tambah Stok Barang Jadi (Partial Receipt)
+            $fg = $wo->product;
+            $fg->stock_quantity += $request->qty_today;
+            $fg->save();
+
+            // 3. Update Progress di SPK
+            $wo->qty_completed += $request->qty_today;
+            $wo->save();
+
+            DB::commit();
+            return back()->with('success', "Progress berhasil dicatat! {$request->qty_today} unit {$fg->name} telah masuk ke gudang.");
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return back()->with('error', 'Gagal mencatat progress: ' . $e->getMessage());
         }
     }
 }

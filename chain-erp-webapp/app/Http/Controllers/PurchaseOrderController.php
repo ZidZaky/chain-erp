@@ -56,6 +56,7 @@ class PurchaseOrderController extends Controller
         $request->validate([
             'supplier_id' => 'required|exists:suppliers,id',
             'order_date' => 'required|date',
+            'payment_status' => 'required|in:Hutang,Lunas,Beli', // <-- Tambahkan validasi ini
             'material_id' => 'required|array|min:1',
             'qty_ordered' => 'required|array|min:1',
             'price_per_unit' => 'required|array|min:1',
@@ -71,10 +72,11 @@ class PurchaseOrderController extends Controller
                 'supplier_id' => $request->supplier_id,
                 'order_date' => $request->order_date,
                 'expected_delivery_date' => $request->expected_delivery_date,
-                'status' => 'Submitted', // Langsung Submitted untuk di-review Manager
-                'user_request_id' => Auth::id(), // FR: Mencatat siapa yg request
+                'payment_status' => $request->payment_status, // <-- Tangkap inputan form
+                'status' => 'Submitted',
+                'user_request_id' => Auth::id(),
                 'notes' => $request->notes,
-                'total_amount' => 0 // Sementara 0, dihitung di bawah
+                'total_amount' => 0
             ]);
 
             // 2. Simpan Detail & Hitung Total
@@ -105,6 +107,177 @@ class PurchaseOrderController extends Controller
         }
     }
 
+    // ==========================================
+    // DSS: SMART PROCUREMENT GENERATOR
+    // ==========================================
+    public function smartCreate(Request $request)
+    {
+        if (!$request->has('mrp_mats') || !$request->has('mrp_qtys')) {
+            return redirect()->route('po.index')->with('error', 'Data MRP tidak valid.');
+        }
+
+        $matIds = explode(',', $request->mrp_mats);
+        $qtys = explode(',', $request->mrp_qtys);
+
+        $shortages = [];
+        foreach ($matIds as $idx => $id) {
+            $shortages[$id] = $qtys[$idx] ?? 0;
+        }
+
+        // Ambil data material beserta relasi supplier-nya
+        $materials = Product::with(['unit', 'suppliers'])->whereIn('id', $matIds)->get();
+
+        // 1. ALGORITMA PERHITUNGAN PRIORITAS SUPPLIER
+        $supplierScores = [];
+        foreach ($materials as $mat) {
+            foreach ($mat->suppliers as $sup) {
+                if (!isset($supplierScores[$sup->id])) {
+                    $supplierScores[$sup->id] = ['supplier' => $sup, 'count' => 0, 'materials' => []];
+                }
+                // Hitung berapa banyak material shortage yang bisa disuplai oleh supplier ini
+                $supplierScores[$sup->id]['count']++;
+                $supplierScores[$sup->id]['materials'][] = $mat->id;
+            }
+        }
+
+        // Urutkan supplier dari yang cakupannya paling banyak (Descending)
+        usort($supplierScores, function ($a, $b) {
+            return $b['count'] <=> $a['count'];
+        });
+
+        // 2. MAPPING MATERIAL KE SUPPLIER TERBAIK
+        $assignedMaterials = [];
+        $suggestedPOs = [];
+
+        foreach ($supplierScores as $supData) {
+            $poItems = [];
+            foreach ($supData['materials'] as $matId) {
+                if (!in_array($matId, $assignedMaterials)) {
+                    $mat = $materials->firstWhere('id', $matId);
+                    $poItems[] = [
+                        'material' => $mat,
+                        'qty_needed' => $shortages[$matId]
+                    ];
+                    $assignedMaterials[] = $matId; // Tandai sudah ada suppliernya
+                }
+            }
+            if (count($poItems) > 0) {
+                $suggestedPOs[] = [
+                    'supplier' => $supData['supplier'],
+                    'items' => $poItems
+                ];
+            }
+        }
+
+        // 3. IDENTIFIKASI MATERIAL TANPA SUPPLIER (Unassigned)
+        $unassigned = [];
+        foreach ($materials as $mat) {
+            if (!in_array($mat->id, $assignedMaterials)) {
+                $unassigned[] = [
+                    'material' => $mat,
+                    'qty_needed' => $shortages[$mat->id]
+                ];
+            }
+        }
+
+        $allSuppliers = Supplier::all(); // Untuk dropdown pilihan manual
+
+        return view('po.smart_create', compact('suggestedPOs', 'unassigned', 'allSuppliers'));
+    }
+
+    public function smartStore(Request $request)
+    {
+        $request->validate([
+            'order_date' => 'required|date'
+        ]);
+
+        DB::beginTransaction();
+        try {
+            $finalPOs = []; // Array penampung per supplier_id
+
+            // 1. Ekstrak data dari Grup Rekomendasi
+            if ($request->has('po')) {
+                foreach ($request->po as $supId => $data) {
+                    if (!isset($data['items'])) continue;
+                    foreach ($data['items'] as $matId => $item) {
+                        // Cek apakah di-ceklis (dipilih)
+                        if (isset($item['selected']) && $item['selected'] == 1) {
+                            $finalPOs[$supId][$matId] = [
+                                'qty' => $item['qty'],
+                                'price' => $item['price']
+                            ];
+                        }
+                    }
+                }
+            }
+
+            // 2. Ekstrak data dari Material Manual (Unassigned)
+            if ($request->has('unassigned')) {
+                foreach ($request->unassigned as $matId => $item) {
+                    if (!empty($item['supplier_id'])) { // Jika supplier dipilih
+                        $supId = $item['supplier_id'];
+                        $finalPOs[$supId][$matId] = [
+                            'qty' => $item['qty'],
+                            'price' => $item['price']
+                        ];
+                    }
+                }
+            }
+
+            if (empty($finalPOs)) {
+                return back()->with('error', 'Tidak ada item yang dipilih untuk dibuatkan PO.');
+            }
+
+            // 3. GENERATE BANYAK PO SEKALIGUS
+            $createdCount = 0;
+            foreach ($finalPOs as $supplierId => $items) {
+                $totalAmount = 0;
+
+                // TANGKAP DATA ESTIMASI TIBA, CATATAN, & PEMBAYARAN DARI FORM (Jika Ada)
+                $expectedDate = $request->input("po.{$supplierId}.expected_delivery_date");
+                $notes = $request->input("po.{$supplierId}.notes");
+                // Ambil payment_status, jika tidak ada (karena dari Unassigned), set default 'Hutang'
+                $paymentStatus = $request->input("po.{$supplierId}.payment_status", 'Hutang');
+
+                $po = PurchaseOrder::create([
+                    'po_number' => 'PO-' . date('Ymd') . '-' . rand(100, 999) . $createdCount,
+                    'supplier_id' => $supplierId,
+                    'order_date' => $request->order_date,
+                    'expected_delivery_date' => $expectedDate,
+                    'payment_status' => $paymentStatus,        // <-- Masukkan data pembayaran di sini
+                    'notes' => $notes,
+                    'status' => 'Submitted',
+                    'user_request_id' => Auth::id(),
+                    'total_amount' => 0
+                ]);
+
+                foreach ($items as $matId => $details) {
+                    $qty = $details['qty'];
+                    $price = $details['price'];
+                    $subTotal = $qty * $price;
+                    $totalAmount += $subTotal;
+
+                    PurchaseOrderDetail::create([
+                        'purchase_order_id' => $po->id,
+                        'material_id' => $matId,
+                        'qty_ordered' => $qty,
+                        'price_per_unit' => $price,
+                        'total_price' => $subTotal,
+                    ]);
+                }
+
+                $po->update(['total_amount' => $totalAmount]);
+                $createdCount++;
+            }
+
+            DB::commit();
+            return redirect()->route('po.index')->with('success', "Smart Procurement Sukses! $createdCount Draft PO berhasil digenerate.");
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return back()->with('error', 'Terjadi kesalahan: ' . $e->getMessage());
+        }
+    }
+
     // Menampilkan Detail PO
     public function show($id)
     {
@@ -117,21 +290,56 @@ class PurchaseOrderController extends Controller
     // ==========================================
     public function approve(Request $request, $id)
     {
-        $po = PurchaseOrder::findOrFail($id);
+        $po = PurchaseOrder::with('details')->findOrFail($id);
 
-        // Validasi Role di Controller (Selain middleware)
         if (Auth::user()->role != 'Manager' && Auth::user()->role != 'Admin') {
-            return back()->with('error', 'Anda tidak memiliki hak akses untuk Approve PO.');
+            return back()->with('error', 'Anda tidak memiliki hak akses.');
         }
 
-        $status = $request->input('action') == 'approve' ? 'Approved' : 'Rejected';
+        $action = $request->input('action');
+        $note = $request->input('revision_note'); // Tangkap catatan manager
 
-        $po->update([
-            'status' => $status,
-            'user_approved_id' => Auth::id()
-        ]);
+        // 1. DITOLAK
+        if ($action == 'reject') {
+            $po->update(['status' => 'Rejected', 'user_approved_id' => Auth::id(), 'revision_note' => $note]);
+            return back()->with('success', 'PO telah ditolak.');
+        }
 
-        return back()->with('success', 'Status PO berhasil diubah menjadi: ' . $status);
+        // 2. DISETUJUI SEMUA
+        if ($action == 'approve') {
+            foreach ($po->details as $detail) {
+                $detail->update(['qty_approved' => $detail->qty_ordered]);
+            }
+            $po->update(['status' => 'Approved', 'user_approved_id' => Auth::id(), 'revision_note' => $note]);
+            return back()->with('success', 'Semua item di PO disetujui sepenuhnya.');
+        }
+
+        // 3. MINTA REVISI (SETUJUI SEBAGIAN)
+        if ($action == 'revise') {
+            $totalAmount = 0;
+            foreach ($request->qty_approved as $detailId => $qty) {
+                $detail = PurchaseOrderDetail::find($detailId);
+                if ($detail) {
+                    $approvedQty = $qty !== null ? $qty : 0;
+                    $newSubtotal = $approvedQty * $detail->price_per_unit;
+
+                    $detail->update([
+                        'qty_approved' => $approvedQty,
+                        'total_price' => $newSubtotal
+                    ]);
+                    $totalAmount += $newSubtotal;
+                }
+            }
+
+            $po->update([
+                'status' => 'Need Revision', // <--- Pindah ke status Revisi
+                'total_amount' => $totalAmount,
+                'user_approved_id' => Auth::id(),
+                'revision_note' => $note
+            ]);
+
+            return back()->with('success', 'PO dikembalikan ke Staff untuk direvisi.');
+        }
     }
 
     // ==========================================
@@ -155,5 +363,48 @@ class PurchaseOrderController extends Controller
         $template = \App\Models\DocumentTemplate::where('document_code', 'PO')->first();
 
         return view('po.print', compact('po', 'template'));
+    }
+
+    public function resubmit(Request $request, $id)
+    {
+        $po = PurchaseOrder::findOrFail($id);
+
+        $totalAmount = 0;
+        if ($request->has('qty_ordered')) {
+            foreach ($request->qty_ordered as $detailId => $qty) {
+                $detail = PurchaseOrderDetail::find($detailId);
+                if ($detail) {
+                    $newQty = $qty !== null ? $qty : 0;
+                    $newSubtotal = $newQty * $detail->price_per_unit;
+
+                    // Update detail: Set request qty baru, dan kosongkan qty_approved sebelumnya
+                    $detail->update([
+                        'qty_ordered' => $newQty,
+                        'qty_approved' => null,
+                        'total_price' => $newSubtotal
+                    ]);
+                    $totalAmount += $newSubtotal;
+                }
+            }
+        }
+
+        // Tangkap pesan balasan dari staff (jika ada)
+        $staffNote = $request->input('staff_note');
+        $finalNote = $staffNote ? "Balasan Staff: " . $staffNote : $po->revision_note;
+
+        $po->update([
+            'status' => 'Submitted', // Kembali ke meja Manager
+            'total_amount' => $totalAmount,
+            'revision_note' => $finalNote // Timpa pesan sebelumnya dengan balasan staff
+        ]);
+
+        return back()->with('success', 'PO berhasil direvisi dan diajukan ulang ke Manager.');
+    }
+
+    public function updatePayment(Request $request, $id)
+    {
+        $po = PurchaseOrder::findOrFail($id);
+        $po->update(['payment_status' => $request->payment_status]);
+        return back()->with('success', 'Status Keuangan PO berhasil diperbarui!');
     }
 }

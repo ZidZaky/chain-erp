@@ -67,6 +67,20 @@
                     </div>
                 </div>
 
+                <div class="row">
+                    <div class="col-md-12 mb-3">
+                        <label class="form-label fw-bold">Pilih Supplier Penyedia (Bisa lebih dari 1)</label>
+                        <select name="supplier_ids[]" class="form-select" multiple style="height: 120px;">
+                            @foreach ($suppliers as $sup)
+                                <option value="{{ $sup->id }}">{{ $sup->code }} - {{ $sup->name }}</option>
+                            @endforeach
+                        </select>
+                        <small class="text-muted">Tahan tombol <strong>Ctrl</strong> (Windows) atau <strong>Cmd</strong>
+                            (Mac) untuk memilih lebih dari satu. Kosongkan jika ini adalah Barang Jadi (Finished Good)
+                            buatan sendiri.</small>
+                    </div>
+                </div>
+
                 <div class="mb-3">
                     <label class="form-label">Keterangan / Deskripsi (Opsional)</label>
                     <textarea name="description" class="form-control" rows="3">{{ old('description') }}</textarea>

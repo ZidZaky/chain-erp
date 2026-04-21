@@ -29,4 +29,9 @@ class Product extends Model
             ->withPivot('qty')
             ->withTimestamps();
     }
+
+    public function suppliers()
+    {
+        return $this->belongsToMany(Supplier::class, 'product_supplier');
+    }
 }

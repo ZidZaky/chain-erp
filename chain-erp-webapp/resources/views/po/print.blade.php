@@ -121,12 +121,20 @@
                 </tr>
             </thead>
             <tbody>
-                @foreach ($po->details as $index => $detail)
+                @php $no = 1; @endphp
+                @foreach ($po->details as $detail)
+                    @php
+                        // Cek apakah barang ini disetujui (qty_approved > 0)
+                        $finalQty = $detail->qty_approved !== null ? $detail->qty_approved : $detail->qty_ordered;
+                        if ($po->status != 'Submitted' && $finalQty == 0) {
+                            continue;
+                        } // Skip (Sembunyikan) jika di-ACC 0
+                    @endphp
                     <tr>
-                        <td class="text-center">{{ $index + 1 }}</td>
+                        <td class="text-center">{{ $no++ }}</td>
                         <td>{{ $detail->material->sku ?? '-' }}</td>
                         <td>{{ $detail->material->name ?? '-' }}</td>
-                        <td class="text-center">{{ $detail->qty_ordered }}</td>
+                        <td class="text-center">{{ $finalQty }}</td>
                         <td class="text-center">{{ $detail->material->unit->symbol ?? '' }}</td>
                         <td class="text-end">{{ number_format($detail->price_per_unit, 0, ',', '.') }}</td>
                         <td class="text-end fw-bold">{{ number_format($detail->total_price, 0, ',', '.') }}</td>

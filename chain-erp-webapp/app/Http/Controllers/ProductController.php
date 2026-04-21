@@ -4,26 +4,34 @@ namespace App\Http\Controllers;
 
 use App\Models\Product;
 use App\Models\Unit;
+use App\Models\Supplier; // Tambahkan ini
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class ProductController extends Controller
 {
-    // FR09: Lihat Daftar Stok
     public function index()
     {
-        // Mengambil data produk beserta relasi unit-nya
         $products = Product::with('unit')->latest()->get();
         return view('products.index', compact('products'));
     }
 
-    // FR07: Halaman Tambah Data
+    // TAMPILKAN DETAIL PRODUK BESERTA SUPPLIERNYA
+    public function show(Product $product)
+    {
+        // Load relasi unit dan suppliers
+        $product->load(['unit', 'suppliers']);
+        // Kita menggunakan nama file show.blade.php karena ini standar Laravel Resource
+        return view('products.show', compact('product'));
+    }
+
     public function create()
     {
         $units = Unit::all();
-        return view('products.create', compact('units'));
+        $suppliers = Supplier::all(); // Ambil data supplier
+        return view('products.create', compact('units', 'suppliers'));
     }
 
-    // FR07: Simpan Data Baru
     public function store(Request $request)
     {
         $request->validate([
@@ -32,21 +40,36 @@ class ProductController extends Controller
             'type' => 'required|in:Raw Material,Finished Good',
             'unit_id' => 'required|exists:units,id',
             'min_stock' => 'required|numeric|min:0',
+            'supplier_ids' => 'nullable|array', // Validasi array supplier
+            'supplier_ids.*' => 'exists:suppliers,id'
         ]);
 
-        Product::create($request->all());
+        DB::beginTransaction();
+        try {
+            // Simpan produk
+            $product = Product::create($request->except('supplier_ids'));
 
-        return redirect()->route('products.index')->with('success', 'Produk/Material berhasil ditambahkan!');
+            // Simpan relasi supplier ke pivot table
+            if ($request->has('supplier_ids')) {
+                $product->suppliers()->attach($request->supplier_ids);
+            }
+
+            DB::commit();
+            return redirect()->route('products.index')->with('success', 'Produk/Material berhasil ditambahkan!');
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return back()->with('error', 'Gagal menyimpan data: ' . $e->getMessage());
+        }
     }
 
-    // FR08: Halaman Edit
     public function edit(Product $product)
     {
+        $product->load('suppliers'); // Load supplier yang sudah dipilih
         $units = Unit::all();
-        return view('products.edit', compact('product', 'units'));
+        $suppliers = Supplier::all();
+        return view('products.edit', compact('product', 'units', 'suppliers'));
     }
 
-    // FR08: Update Data
     public function update(Request $request, Product $product)
     {
         $request->validate([
@@ -55,14 +78,25 @@ class ProductController extends Controller
             'type' => 'required|in:Raw Material,Finished Good',
             'unit_id' => 'required|exists:units,id',
             'min_stock' => 'required|numeric|min:0',
+            'supplier_ids' => 'nullable|array',
+            'supplier_ids.*' => 'exists:suppliers,id'
         ]);
 
-        $product->update($request->all());
+        DB::beginTransaction();
+        try {
+            $product->update($request->except('supplier_ids'));
 
-        return redirect()->route('products.index')->with('success', 'Data berhasil diperbarui!');
+            // Sync otomatis menghapus relasi lama dan mengganti dengan yang baru
+            $product->suppliers()->sync($request->supplier_ids ?? []);
+
+            DB::commit();
+            return redirect()->route('products.index')->with('success', 'Data berhasil diperbarui!');
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return back()->with('error', 'Gagal memperbarui data: ' . $e->getMessage());
+        }
     }
 
-    // FR08: Hapus Data
     public function destroy(Product $product)
     {
         $product->delete();

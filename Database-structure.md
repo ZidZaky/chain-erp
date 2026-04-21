@@ -31,7 +31,7 @@
 
 ## 2. MODULE: MASTER DATA PRODUCT & BOM
 **Fungsi:** Manajemen Barang dan Resep Produksi.
-**Penanggung Jawab:** Dika (Product) & Zidan (BOM)
+**Penanggung Jawab:** Dika (Product) & Zidan (Bill of Materials)
 
 ### `products`
 - **id** (`BIGINT`, PK).

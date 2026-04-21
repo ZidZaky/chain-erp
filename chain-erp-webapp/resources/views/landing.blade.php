@@ -138,7 +138,7 @@
                 <div class="col-lg-7 pe-lg-5 mb-5 mb-lg-0">
                     <h1 class="hero-title">Digitalisasi <span>Manufaktur</span> & Perencanaan Produksi</h1>
                     <p class="hero-subtitle">Sistem Enterprise Resource Planning (ERP) terintegrasi untuk mengelola Bill
-                        of Materials (BOM), kalkulasi MRP, inventory gudang, dan otomatisasi Purchase Order di
+                        of Materials, kalkulasi MRP, inventory gudang, dan otomatisasi Purchase Order di
                         lingkungan Toko Peralatan Chain.</p>
 
                     <div class="d-flex gap-3">
@@ -191,7 +191,7 @@
                 <div class="col-md-6 col-lg-3">
                     <div class="feature-card text-center">
                         <i class="bi bi-diagram-3 feature-icon"></i>
-                        <h5 class="feature-title">Bill of Materials (BOM)</h5>
+                        <h5 class="feature-title">Bill of Materials</h5>
                         <p class="feature-desc">Manajemen resep bahan baku dan versi komponen yang dibutuhkan untuk
                             menghasilkan satu unit Barang Jadi (Finished Good) dengan presisi.</p>
                     </div>

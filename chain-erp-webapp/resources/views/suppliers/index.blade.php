@@ -38,10 +38,29 @@
                         <tr>
                             <td><span class="fw-bold">{{ $item->code }}</span></td>
                             <td>{{ $item->name }}</td>
-                            <td>{{ $item->contact_person ?? '-' }}</td>
-                            <td>{{ $item->phone ?? '-' }}</td>
+                            <td>
+                                @if ($item->contacts->count() > 0)
+                                    {{ $item->contacts->first()->contact_person }} <br>
+                                    @if ($item->contacts->count() > 1)
+                                        <span class="badge bg-info"
+                                            style="font-size: 0.7rem;">+{{ $item->contacts->count() - 1 }} Kontak
+                                            Lain</span>
+                                    @endif
+                                @else
+                                    <span class="text-muted fst-italic">Belum ada kontak</span>
+                                @endif
+                            </td>
+                            <td>
+                                @if ($item->contacts->count() > 0)
+                                    {{ $item->contacts->first()->phone }}
+                                @else
+                                    -
+                                @endif
+                            </td>
                             <td>{{ $item->city ?? '-' }}</td>
                             <td>
+                                <a href="{{ route('suppliers.show', $item->id) }}"
+                                    class="btn btn-sm btn-outline-info">Detail</a>
                                 <a href="{{ route('suppliers.edit', $item->id) }}"
                                     class="btn btn-sm btn-outline-warning">Edit</a>
                                 <form action="{{ route('suppliers.destroy', $item->id) }}" method="POST" class="d-inline"

@@ -3,65 +3,122 @@
 namespace App\Http\Controllers;
 
 use App\Models\Supplier;
+use App\Models\SupplierContact;
+use App\Models\Product; // Pastikan Product di-import
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class SupplierController extends Controller
 {
-    // Tampilkan Daftar Supplier (FR22)
     public function index()
     {
-        $suppliers = Supplier::latest()->get();
+        $suppliers = Supplier::with('contacts')->latest()->get();
         return view('suppliers.index', compact('suppliers'));
     }
 
-    // Tampilkan Form Tambah
-    public function create()
+    public function show(Supplier $supplier)
     {
-        return view('suppliers.create');
+        // Load data supplier beserta kontak DAN produknya
+        $supplier->load(['contacts', 'products']);
+        return view('suppliers.show', compact('supplier'));
     }
 
-    // Simpan Data Supplier Baru
+    public function create()
+    {
+        $products = Product::all(); // Ambil semua produk untuk dipilih
+        return view('suppliers.create', compact('products'));
+    }
+
     public function store(Request $request)
     {
         $request->validate([
             'code' => 'required|unique:suppliers,code',
             'name' => 'required|string|max:255',
-            'email' => 'nullable|email',
-            'phone' => 'nullable|string|max:20',
+            'contacts.*.contact_person' => 'required|string|max:255',
+            'contacts.*.phone' => 'required|string|max:20',
+            'product_ids' => 'nullable|array', // Validasi array produk
+            'product_ids.*' => 'exists:products,id'
         ]);
 
-        Supplier::create($request->all());
-        return redirect()->route('suppliers.index')->with('success', 'Data Supplier berhasil ditambahkan!');
+        DB::beginTransaction();
+        try {
+            $supplier = Supplier::create([
+                'code' => $request->code,
+                'name' => $request->name,
+                'address' => $request->address,
+                'city' => $request->city,
+            ]);
+
+            // Simpan Relasi Produk yang disediakan
+            if ($request->has('product_ids')) {
+                $supplier->products()->attach($request->product_ids);
+            }
+
+            if ($request->has('contacts')) {
+                foreach ($request->contacts as $contact) {
+                    $supplier->contacts()->create($contact);
+                }
+            }
+
+            DB::commit();
+            return redirect()->route('suppliers.index')->with('success', 'Data Supplier & Kontak berhasil ditambahkan!');
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return back()->with('error', 'Gagal menyimpan data: ' . $e->getMessage());
+        }
     }
 
-    // Tampilkan Form Edit
     public function edit(Supplier $supplier)
     {
-        return view('suppliers.edit', compact('supplier'));
+        $supplier->load(['contacts', 'products']); // Load produk yang sudah terhubung
+        $products = Product::all();
+        return view('suppliers.edit', compact('supplier', 'products'));
     }
 
-    // Update Data Supplier
     public function update(Request $request, Supplier $supplier)
     {
         $request->validate([
             'code' => 'required|unique:suppliers,code,' . $supplier->id,
             'name' => 'required|string|max:255',
-            'email' => 'nullable|email',
-            'phone' => 'nullable|string|max:20',
+            'contacts.*.contact_person' => 'required|string|max:255',
+            'contacts.*.phone' => 'required|string|max:20',
+            'product_ids' => 'nullable|array',
+            'product_ids.*' => 'exists:products,id'
         ]);
 
-        $supplier->update($request->all());
-        return redirect()->route('suppliers.index')->with('success', 'Data Supplier berhasil diperbarui!');
+        DB::beginTransaction();
+        try {
+            $supplier->update([
+                'code' => $request->code,
+                'name' => $request->name,
+                'address' => $request->address,
+                'city' => $request->city,
+            ]);
+
+            // Sync otomatis menghapus relasi lama & memasukkan yang baru dipilih
+            $supplier->products()->sync($request->product_ids ?? []);
+
+            $supplier->contacts()->delete();
+            if ($request->has('contacts')) {
+                foreach ($request->contacts as $contact) {
+                    $supplier->contacts()->create($contact);
+                }
+            }
+
+            DB::commit();
+            return redirect()->route('suppliers.index')->with('success', 'Data Supplier berhasil diperbarui!');
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return back()->with('error', 'Gagal memperbarui data: ' . $e->getMessage());
+        }
     }
 
-    // Hapus Data Supplier
     public function destroy(Supplier $supplier)
     {
         try {
             $supplier->delete();
             return redirect()->route('suppliers.index')->with('success', 'Data Supplier berhasil dihapus!');
         } catch (\Exception $e) {
-            // Error jika supplier ini sudah pernah dipakai transaksi PO
             return back()->with('error', 'Gagal menghapus: Supplier ini sedang digunakan pada data Purchase Order.');
         }
     }
