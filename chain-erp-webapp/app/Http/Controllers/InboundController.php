@@ -38,8 +38,9 @@ class InboundController extends Controller
 
             if ($type === 'Purchase Order') {
                 // Ambil PO yang Approved dan BELUM PERNAH di-inbound
+                // ganti ke status selesai
                 $data = PurchaseOrder::with('details.material')
-                    ->where('status', 'Approved')
+                    ->where('status', 'Selesai')
                     ->whereNotIn('po_number', $existingInbounds)
                     ->get();
             } else {
