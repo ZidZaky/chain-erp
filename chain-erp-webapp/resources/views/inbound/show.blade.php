@@ -2,7 +2,6 @@
 @section('title', 'Detail Inbound & QC')
 
 @section('content')
-
     @if(session('success'))
         <div class="alert alert-success alert-dismissible fade show shadow-sm border-0" role="alert">
             <div class="d-flex align-items-center">
@@ -32,6 +31,7 @@
             </ul>
         </div>
     @endif
+
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h3 class="fw-bold text-dark">Detail Penerimaan: {{ $inbound->reference_number }}</h3>
         <a href="{{ route('inbound.index') }}" class="btn btn-outline-secondary shadow-sm">
@@ -43,19 +43,19 @@
         <div class="card-body">
             <div class="row">
                 <div class="col-md-3">
-                    <small class="text-muted d-block uppercase tracking-wider">Tipe Referensi</small>
+                    <small class="text-muted d-block uppercase small fw-bold">Tipe Referensi</small>
                     <strong class="text-primary">{{ $inbound->reference_type }}</strong>
                 </div>
                 <div class="col-md-3">
-                    <small class="text-muted d-block uppercase tracking-wider">Tanggal Kedatangan</small>
+                    <small class="text-muted d-block uppercase small fw-bold">Tanggal Kedatangan</small>
                     <strong>{{ \Carbon\Carbon::parse($inbound->received_date)->format('d M Y') }}</strong>
                 </div>
                 <div class="col-md-3">
-                    <small class="text-muted d-block uppercase tracking-wider">Supplier / Pengirim</small>
+                    <small class="text-muted d-block uppercase small fw-bold">Supplier / Asal</small>
                     <strong>{{ $inbound->purchase_order->supplier->name ?? 'Internal Production' }}</strong>
                 </div>
                 <div class="col-md-3 text-end">
-                    <small class="text-muted d-block">Status Keseluruhan</small>
+                    <small class="text-muted d-block small fw-bold">Status Keseluruhan</small>
                     <span
                         class="badge {{ $inbound->status == 'Pending QC' ? 'bg-warning text-dark' : 'bg-success' }} px-3 py-2">
                         {{ $inbound->status }}
@@ -132,7 +132,12 @@
                                         Proses QC
                                     </button>
                                 @else
-                                    <button class="btn btn-sm btn-outline-secondary" disabled>Done</button>
+                                    <div class="d-flex justify-content-center gap-2">
+                                        <a href="{{ route('qr.print', $item['id']) }}" target="_blank"
+                                            class="btn btn-sm btn-outline-success">
+                                            <i class="fas fa-qrcode"></i> Cetak QR
+                                        </a>
+                                    </div>
                                 @endif
                             </td>
                         </tr>
@@ -150,7 +155,7 @@
                     <input type="hidden" name="product_id" id="modal_product_id">
 
                     <div class="modal-header bg-primary text-white">
-                        <h5 class="modal-title">Pemeriksaan & Put Away</h5>
+                        <h5 class="modal-title font-bold">Pemeriksaan & Put Away</h5>
                         <button type="button" class="btn-close btn-close-white" onclick="closeModalQC()"></button>
                     </div>
                     <div class="modal-body p-4">
@@ -161,37 +166,36 @@
 
                         <div class="row g-3">
                             <div class="col-md-6">
-                                <label class="form-label fw-bold">Qty Lolos (Pass)</label>
+                                <label class="form-label fw-bold small">Qty Lolos (Pass)</label>
                                 <input type="number" name="qty_pass" id="modal_qty_pass" class="form-control" required
                                     min="0">
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label fw-bold text-danger">Qty Cacat (Reject)</label>
+                                <label class="form-label fw-bold text-danger small">Qty Cacat (Reject)</label>
                                 <input type="number" name="qty_reject" class="form-control border-danger" value="0" min="0">
                             </div>
                         </div>
 
                         <div class="mt-3">
-                            <label class="form-label fw-bold">Pilih Rak Penyimpanan (Barang Lolos)</label>
+                            <label class="form-label fw-bold small">Pilih Rak Penyimpanan (Barang Lolos)</label>
                             <select name="rak_id" class="form-select shadow-sm" required>
                                 <option value="">-- Pilih Rak Tersedia --</option>
                                 @foreach ($raks as $rak)
                                     <option value="{{ $rak->id }}">{{ $rak->kode_rak }} - {{ $rak->nama_rak }} (Sisa:
-                                        {{ $rak->sisa_kapasitas }})
-                                    </option>
+                                        {{ $rak->sisa_kapasitas }})</option>
                                 @endforeach
                             </select>
                         </div>
 
                         <div class="mt-3">
-                            <label class="form-label fw-bold text-muted">Catatan QC (Opsional)</label>
+                            <label class="form-label fw-bold text-muted small">Catatan QC (Opsional)</label>
                             <textarea name="notes" class="form-control" rows="2"
                                 placeholder="Tulis alasan jika ada reject..."></textarea>
                         </div>
                     </div>
                     <div class="modal-footer bg-light border-0">
                         <button type="button" class="btn btn-secondary" onclick="closeModalQC()">Batal</button>
-                        <button type="submit" class="btn btn-primary px-4">Simpan Hasil QC</button>
+                        <button type="submit" class="btn btn-primary px-4 shadow">Simpan Hasil QC</button>
                     </div>
                 </form>
             </div>
@@ -215,7 +219,7 @@
             modal.classList.remove('show');
         }
 
-        // Close modal when clicking outside
+        // Menutup modal saat klik di luar area modal
         window.onclick = function (event) {
             let modal = document.getElementById('qcModal');
             if (event.target == modal) {
@@ -231,6 +235,10 @@
 
         .bg-secondary-soft {
             background-color: #f8f9fa;
+        }
+
+        .font-bold {
+            font-weight: 700;
         }
     </style>
 @endsection

@@ -182,6 +182,8 @@ class InboundController extends Controller
                 if ($errorKapasitas)
                     throw new \Exception($errorKapasitas);
                 $this->updateStokRak($request->rak_id, $request->product_id, $request->qty_pass);
+                // Pastikan produk punya token QR untuk dicetak nanti
+                app(QrController::class)->ensureProductHasToken($request->product_id);
             }
 
             if ($request->qty_reject > 0) {

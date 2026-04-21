@@ -66,7 +66,8 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/inbound/{id}/process-qc', [InboundController::class, 'processQc'])->name('inbound.process-qc');
         Route::resource('inbound', InboundController::class);
         // qr sama cetak label
-        Route::get('print-qr/product/{product_id}', [QrController::class, 'printProductQr'])->name('product.print-qr');
+// Ganti baris ini di web.php (Bagian Akses Semua Role atau Khusus QC)
+        Route::get('print-qr/product/{product_id}', [QrController::class, 'printProductQr'])->name('qr.print');
     });
 
     // 3. Akses Khusus QC (Admin, Manager, Staff QC, staff gudang)
