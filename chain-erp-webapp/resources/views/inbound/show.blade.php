@@ -34,9 +34,19 @@
 
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h3 class="fw-bold text-dark">Detail Penerimaan: {{ $inbound->reference_number }}</h3>
-        <a href="{{ route('inbound.index') }}" class="btn btn-outline-secondary shadow-sm">
-            <i class="fas fa-arrow-left"></i> Kembali
-        </a>
+
+        <div class="d-flex gap-2">
+            {{-- Tombol Cetak Laporan QC --}}
+            @if($inbound->qc_inspections->count() > 0)
+                <a href="{{ route('inbound.report', $inbound->id) }}" target="_blank" class="btn btn-danger shadow-sm">
+                    <i class="fas fa-file-pdf"></i> Cetak Laporan QC
+                </a>
+            @endif
+
+            <a href="{{ route('inbound.index') }}" class="btn btn-outline-secondary shadow-sm">
+                <i class="fas fa-arrow-left"></i> Kembali
+            </a>
+        </div>
     </div>
 
     <div class="card shadow-sm border-0 mb-4">
@@ -182,7 +192,8 @@
                                 <option value="">-- Pilih Rak Tersedia --</option>
                                 @foreach ($raks as $rak)
                                     <option value="{{ $rak->id }}">{{ $rak->kode_rak }} - {{ $rak->nama_rak }} (Sisa:
-                                        {{ $rak->sisa_kapasitas }})</option>
+                                        {{ $rak->sisa_kapasitas }})
+                                    </option>
                                 @endforeach
                             </select>
                         </div>

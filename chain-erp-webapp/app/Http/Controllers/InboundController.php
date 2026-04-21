@@ -320,7 +320,18 @@ class InboundController extends Controller
         }
     }
 
+    public function printReport($id)
+    {
+        // Mengambil data inbound beserta relasi inspeksi, produk, dan user (pemeriksa)
+        $inbound = InboundDelivery::with([
+            'purchase_order.supplier',
+            'work_order.product',
+            'qc_inspections.product',
+            'qc_inspections.user' // Pastikan relasi user ada di model QcInspection
+        ])->findOrFail($id);
 
+        return view('inbound.report_print', compact('inbound'));
+    }
     /**
      * Show the form for editing the specified resource.
      */

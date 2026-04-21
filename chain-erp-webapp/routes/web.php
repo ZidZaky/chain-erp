@@ -60,13 +60,13 @@ Route::middleware(['auth'])->group(function () {
         Route::resource('suppliers', App\Http\Controllers\SupplierController::class);
 
         // Inbound bisa dilihat QC dan Gudang
+        Route::get('inbound/{id}/report', [InboundController::class, 'printReport'])->name('inbound.report');
         Route::get('inbound/get-reference-data', [InboundController::class, 'getReferenceData'])->name('inbound.getReference');
         Route::resource('inbound', InboundController::class);
         Route::post('inbound/{id}/qc', [InboundController::class, 'processQc'])->name('inbound.qc');
         Route::post('/inbound/{id}/process-qc', [InboundController::class, 'processQc'])->name('inbound.process-qc');
         Route::resource('inbound', InboundController::class);
         // qr sama cetak label
-// Ganti baris ini di web.php (Bagian Akses Semua Role atau Khusus QC)
         Route::get('print-qr/product/{product_id}', [QrController::class, 'printProductQr'])->name('qr.print');
     });
 
