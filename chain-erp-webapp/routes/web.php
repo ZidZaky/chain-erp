@@ -51,8 +51,6 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/reports', [App\Http\Controllers\ReportController::class, 'index'])->name('reports.index');
     });
 
-
-
     // 2. Akses Semua Role (Admin, Manager, Staff Gudang, Staff QC)
     Route::middleware(['role:Admin,Manager,Staff Gudang,Staff QC'])->group(function () {
         // Master Data Umum
