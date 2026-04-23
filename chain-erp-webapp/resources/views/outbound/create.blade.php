@@ -2,10 +2,6 @@
 @section('title', 'Buat Outbound Baru')
 
 @section('content')
-    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
-    <link rel="stylesheet"
-        href="https://cdn.jsdelivr.net/npm/select2-bootstrap-5-theme@1.3.0/dist/select2-bootstrap-5-theme.min.css" />
-
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h3 class="fw-bold">Buat Pengiriman Barang (Outbound)</h3>
         <a href="{{ route('outbound.index') }}" class="btn btn-outline-secondary"><i class="fas fa-arrow-left"></i>
@@ -56,42 +52,43 @@
         <div class="card shadow-sm border-0 mb-4">
             <div class="card-header bg-white fw-bold py-3 d-flex justify-content-between align-items-center">
                 <span>Daftar Barang</span>
-                <button type="button" class="btn btn-sm btn-success" onclick="addRow()"><i class="fas fa-plus"></i> Tambah
-                    Baris</button>
+                <button type="button" class="btn btn-sm btn-success shadow-sm" onclick="addRow()"><i
+                        class="fas fa-plus"></i> Tambah Baris</button>
             </div>
             <div class="card-body p-0">
                 <table class="table table-bordered mb-0" id="itemTable">
                     <thead class="bg-light">
                         <tr>
-                            <th width="50%">Pilih Produk / SKU</th>
+                            <th width="45%">Pilih Produk / SKU</th>
                             <th width="20%">Sisa Stok Tersedia</th>
-                            <th width="20%">Qty Diminta <span class="text-danger">*</span></th>
+                            <th width="25%">Qty Diminta <span class="text-danger">*</span></th>
                             <th width="10%" class="text-center">Aksi</th>
                         </tr>
                     </thead>
                     <tbody id="tableBody">
                         <tr>
                             <td>
-                                <select name="products[]" class="form-select product-select" required
-                                    onchange="updateStock(this)">
-                                    <option value="">-- Ketik Produk / SKU --</option>
-                                    @foreach($products as $product)
-                                        <option value="{{ $product->id }}" data-stock="{{ $product->total_stock }}">
-                                            {{ $product->sku }} - {{ $product->name }}
-                                        </option>
-                                    @endforeach
-                                </select>
+                                <div class="input-group">
+                                    <input type="hidden" name="products[]" class="product-id" required>
+                                    <input type="text" class="form-control product-display bg-white" readonly required
+                                        placeholder="Klik tombol Cari ->">
+                                    <button class="btn btn-primary" type="button" onclick="openProductModal(this)">
+                                        <i class="fas fa-search"></i> Cari
+                                    </button>
+                                </div>
                             </td>
                             <td>
-                                <input type="text" class="form-control bg-light stock-display" readonly placeholder="0">
+                                <input type="text" class="form-control bg-light stock-display fw-bold" readonly
+                                    placeholder="0">
                             </td>
                             <td>
-                                <input type="number" name="qty[]" class="form-control qty-input" required min="1"
-                                    placeholder="Masukkan Qty">
+                                <input type="number" name="qty[]" class="form-control qty-input border-primary" required
+                                    min="1" placeholder="Masukkan Qty">
                             </td>
-                            <td class="text-center">
-                                <button type="button" class="btn btn-danger btn-sm" onclick="removeRow(this)" disabled><i
-                                        class="fas fa-trash"></i></button>
+                            <td class="text-center align-middle">
+                                <button type="button" class="btn btn-danger btn-sm" onclick="removeRow(this)" disabled>
+                                    <i class="fas fa-trash me-1"></i> Hapus
+                                </button>
                             </td>
                         </tr>
                     </tbody>
@@ -100,60 +97,120 @@
         </div>
 
         <div class="d-flex justify-content-end mb-5">
-            <button type="submit" class="btn btn-primary px-5 py-2 shadow"><i class="fas fa-save"></i> Simpan & Lanjut ke
+            <button type="submit" class="btn btn-primary px-5 py-2 shadow"><i class="fas fa-save"></i> Simpan Draft & Lanjut
                 Picking</button>
         </div>
     </form>
 
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+    <div class="modal fade" id="productModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+            <div class="modal-content border-0 shadow-lg">
+                <div class="modal-header bg-dark text-white">
+                    <h5 class="modal-title"><i class="fas fa-box-open me-2"></i> Cari Data Barang</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
+                        aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-0">
+                    <div class="p-3 bg-light border-bottom sticky-top">
+                        <div class="input-group">
+                            <span class="input-group-text bg-white"><i class="fas fa-search"></i></span>
+                            <input type="text" id="searchProductInput" class="form-control border-start-0"
+                                placeholder="Ketik SKU atau Nama Barang untuk mencari cepat..." onkeyup="filterProducts()">
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0" id="modalProductTable">
+                            <thead class="table-light">
+                                <tr>
+                                    <th class="ps-3">SKU</th>
+                                    <th>Nama Barang</th>
+                                    <th class="text-center">Total Stok</th>
+                                    <th class="text-center pe-3">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach($products as $product)
+                                    <tr class="product-row">
+                                        <td class="ps-3 sku-cell"><strong>{{ $product->sku }}</strong></td>
+                                        <td class="name-cell">{{ $product->name }}</td>
+                                        <td class="text-center"><span
+                                                class="badge bg-info text-dark fs-6">{{ $product->total_stock }}</span></td>
+                                        <td class="text-center pe-3">
+                                            <button type="button" class="btn btn-sm btn-outline-success px-3"
+                                                onclick="selectProduct('{{ $product->id }}', '{{ $product->sku }}', '{{ $product->name }}', {{ $product->total_stock }})">
+                                                <i class="fas fa-check"></i> Pilih
+                                            </button>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <script>
-        $(document).ready(function () {
-            initSelect2();
-        });
+        let activeRow = null;
 
-        // Fungsi khusus untuk mengaktifkan Select2
-        function initSelect2() {
-            $('.product-select').select2({
-                theme: 'bootstrap-5',
-                placeholder: "-- Ketik Nama Barang / SKU --",
-                width: '100%',
-                allowClear: true
+        function openProductModal(button) {
+            activeRow = button.closest('tr');
+
+            document.getElementById('searchProductInput').value = '';
+            filterProducts();
+
+            var myModal = new bootstrap.Modal(document.getElementById('productModal'));
+            myModal.show();
+        }
+
+        function selectProduct(id, sku, name, stock) {
+            if (activeRow) {
+                activeRow.querySelector('.product-id').value = id;
+
+                activeRow.querySelector('.product-display').value = sku + ' - ' + name;
+
+                activeRow.querySelector('.stock-display').value = stock;
+
+                let qtyInput = activeRow.querySelector('.qty-input');
+                qtyInput.max = stock;
+                qtyInput.value = '';
+            }
+
+            var myModalEl = document.getElementById('productModal');
+            var modal = bootstrap.Modal.getInstance(myModalEl);
+            modal.hide();
+        }
+
+        function filterProducts() {
+            let input = document.getElementById('searchProductInput').value.toLowerCase();
+            let rows = document.querySelectorAll('.product-row');
+
+            rows.forEach(row => {
+                let sku = row.querySelector('.sku-cell').innerText.toLowerCase();
+                let name = row.querySelector('.name-cell').innerText.toLowerCase();
+
+                if (sku.includes(input) || name.includes(input)) {
+                    row.style.display = '';
+                } else {
+                    row.style.display = 'none';
+                }
             });
         }
 
-        function updateStock(selectElement) {
-            let selectedOption = selectElement.options[selectElement.selectedIndex];
-            let stock = selectedOption.getAttribute('data-stock') || 0;
-
-            let row = selectElement.closest('tr');
-            let stockDisplay = row.querySelector('.stock-display');
-            let qtyInput = row.querySelector('.qty-input');
-
-            stockDisplay.value = stock;
-            qtyInput.max = stock; // Batasi input Qty maksimal sejumlah stok
-        }
-
         function addRow() {
-            $('.product-select').select2('destroy');
-
             let tableBody = document.getElementById('tableBody');
             let firstRow = tableBody.firstElementChild;
             let newRow = firstRow.cloneNode(true);
 
-            // Reset nilai input di baris baru
-            newRow.querySelector('.product-select').value = "";
+            newRow.querySelector('.product-id').value = "";
+            newRow.querySelector('.product-display').value = "";
             newRow.querySelector('.stock-display').value = "";
             newRow.querySelector('.qty-input').value = "";
             newRow.querySelector('.qty-input').removeAttribute('max');
-
-            // Aktifkan tombol hapus di baris baru
             newRow.querySelector('.btn-danger').disabled = false;
 
             tableBody.appendChild(newRow);
-
-            initSelect2();
         }
 
         function removeRow(button) {
@@ -161,7 +218,6 @@
             let tableBody = document.getElementById('tableBody');
 
             if (tableBody.children.length > 1) {
-                $(row).find('.product-select').select2('destroy');
                 row.remove();
             }
         }

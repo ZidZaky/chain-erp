@@ -11,6 +11,7 @@ use App\Http\Controllers\QrController;
 use App\Http\Controllers\PublicScanController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\OutboundController;
+use App\Http\Controllers\StockOpnameController;
 
 /*
 |--------------------------------------------------------------------------
@@ -69,6 +70,15 @@ Route::middleware(['auth'])->group(function () {
         Route::resource('inbound', InboundController::class);
         // qr sama cetak label
         Route::get('print-qr/product/{product_id}', [QrController::class, 'printProductQr'])->name('qr.print');
+
+        Route::prefix('stock-opname')->name('stock_opname.')->group(function () {
+            Route::get('/', [StockOpnameController::class, 'index'])->name('index');
+            Route::get('/create', [StockOpnameController::class, 'create'])->name('create');
+            Route::post('/', [StockOpnameController::class, 'store'])->name('store');
+            Route::get('/{id}', [StockOpnameController::class, 'show'])->name('show');
+            Route::post('/{id}/count', [StockOpnameController::class, 'storeCount'])->name('storeCount');
+            Route::post('/{id}/approve', [StockOpnameController::class, 'approve'])->name('approve');
+        });
     });
 
     // 3. Akses Khusus QC (Admin, Manager, Staff QC, staff gudang)

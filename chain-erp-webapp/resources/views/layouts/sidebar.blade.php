@@ -46,6 +46,9 @@
             <a href="{{ route('rak.index') }}" class="nav-link {{ Request::is('rak*') ? 'active' : '' }}">
                 <i class="bi bi-grid-3x3"></i> <span>Manajemen Inventaris</span>
             </a>
+            <a href="{{ route('stock_opname.index') }}" class="nav-link {{ Request::is('stock-opname*') ? 'active' : '' }}">
+                <i class="bi bi-clipboard-check"></i> <span>Stock Opname (SO)</span>
+            </a>
             <a href="{{ route('outbound.index') }}" class="nav-link {{ Request::is('outbound*') ? 'active' : '' }}">
                 <i class="bi bi-box-arrow-up"></i> <span>Outbound (Pengiriman)</span>
             </a>
