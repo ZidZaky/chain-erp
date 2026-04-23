@@ -10,6 +10,7 @@ use App\Http\Controllers\InboundController;
 use App\Http\Controllers\QrController;
 use App\Http\Controllers\PublicScanController;
 use App\Http\Controllers\ReportController;
+use App\Http\Controllers\OutboundController;
 
 /*
 |--------------------------------------------------------------------------
@@ -77,6 +78,14 @@ Route::middleware(['auth'])->group(function () {
     });
     //nomer 2 ambek 3 gak podo ta wkwkwk (ojok disentuh, digabung malah error)
 
+    //outbound
+    Route::middleware(['auth', 'role:Admin,Manager,Staff Gudang'])->group(function () {
+        Route::resource('outbound', OutboundController::class);
+        Route::post('outbound/{id}/confirm-picking', [OutboundController::class, 'confirmPicking'])->name('outbound.confirm-picking');
+        Route::post('outbound/{id}/confirm-shipping', [OutboundController::class, 'confirmShipping'])->name('outbound.confirm-shipping');
+        Route::post('outbound/{id}/confirm-shipping', [\App\Http\Controllers\OutboundController::class, 'confirmShipping'])->name('outbound.confirm-shipping');
+        Route::get('outbound/{id}/print', [\App\Http\Controllers\OutboundController::class, 'printDeliveryNote'])->name('outbound.print');
+    });
     // 4. Akses Gudang, Produksi & Procurement (Admin, Manager, Staff Gudang)
     Route::middleware(['role:Admin,Manager,Staff Gudang'])->group(function () {
 

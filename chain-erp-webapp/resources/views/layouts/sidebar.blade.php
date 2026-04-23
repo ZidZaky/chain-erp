@@ -46,6 +46,9 @@
             <a href="{{ route('rak.index') }}" class="nav-link {{ Request::is('rak*') ? 'active' : '' }}">
                 <i class="bi bi-grid-3x3"></i> <span>Manajemen Inventaris</span>
             </a>
+            <a href="{{ route('outbound.index') }}" class="nav-link {{ Request::is('outbound*') ? 'active' : '' }}">
+                <i class="bi bi-box-arrow-up"></i> <span>Outbound (Pengiriman)</span>
+            </a>
 
             <div class="sidebar-heading">Engineering & Plan</div>
             <a href="{{ route('bom.index') }}" class="nav-link {{ Request::is('bom*') ? 'active' : '' }}">
@@ -54,8 +57,7 @@
             <a href="{{ route('mps.index') }}" class="nav-link {{ Request::is('mps*') ? 'active' : '' }}">
                 <i class="bi bi-calendar-check"></i> <span>Jadwal Produksi (MPS)</span>
             </a>
-            <a href="{{ route('work-orders.index') }}"
-                class="nav-link {{ Request::is('work-orders*') ? 'active' : '' }}">
+            <a href="{{ route('work-orders.index') }}" class="nav-link {{ Request::is('work-orders*') ? 'active' : '' }}">
                 <i class="bi bi-card-checklist"></i> <span>Work Order (SPK)</span>
             </a>
 

@@ -63,7 +63,7 @@
             </div>
 
             <div class="text-center mt-4">
-                <small class="text-muted">&copy; 2025 Zidan Irfan Zaky - Tugas Akhir</small>
+                <small class="text-muted">&copy; 2025 Zidan Irfan Zaky | Radinka Putra Rahadian - Tugas Akhir</small>
             </div>
         </div>
     </div>

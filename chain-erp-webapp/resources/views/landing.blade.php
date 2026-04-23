@@ -215,7 +215,7 @@
                 <div class="col-md-6 col-lg-3">
                     <div class="feature-card text-center">
                         <i class="bi bi-boxes feature-icon"></i>
-                        <h5 class="feature-title">Inventory & Lokasi Rak</h5>
+                        <h5 class="feature-title">Inventory Management</h5>
                         <p class="feature-desc">Pencatatan Inbound, Outbound, dan Quality Control (QC) yang terintegrasi
                             langsung dengan master data penempatan rak di gudang.</p>
                     </div>

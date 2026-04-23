@@ -142,12 +142,11 @@ class InboundController extends Controller
 
         DB::beginTransaction();
         try {
-            $inbound = InboundDelivery::findOrFail($id);
+            $inbound = InboundDelivery::with(['purchase_order.details', 'work_order'])->findOrFail($id);
             $totalInput = $request->qty_pass + $request->qty_reject;
 
-            // 2. Ambil Expected Qty dengan Logika yang Lebih Kuat
+            // Perbaikan pengambilan Expected Qty
             if ($inbound->reference_type === 'Purchase Order') {
-                // Pastikan menggunakan 'material_id' sesuai file Model PurchaseOrderDetail Anda
                 $detail = $inbound->purchase_order->details()
                     ->where('material_id', $request->product_id)
                     ->first();
@@ -157,12 +156,17 @@ class InboundController extends Controller
                 }
                 $expected = $detail->qty_ordered;
             } else {
-                $expected = $inbound->expected_qty;
+                // Untuk Work Order, ambil dari kolom expected_qty atau langsung dari relasi WO
+                $expected = $inbound->expected_qty ?? ($inbound->work_order->qty_target ?? 0);
             }
 
-            // 3. Validasi Batas Input
-            if ($totalInput > $expected) {
-                throw new \Exception("Gagal! Jumlah yang di-QC ({$totalInput}) melebihi Target ({$expected}).");
+            // Cek jika expected masih 0, maka ada data yang tidak sinkron
+            if ($expected <= 0) {
+                throw new \Exception("Gagal! Target Qty untuk referensi ini tidak ditemukan di sistem.");
+            }
+
+            if ($totalInput != $expected) {
+                throw new \Exception("Gagal! Total Qty Lolos & Cacat ({$totalInput}) harus sama dengan Target Kedatangan ({$expected}). Tidak boleh kurang atau lebih.");
             }
 
             // 4. Simpan Riwayat QC (Pastikan user_id valid)
