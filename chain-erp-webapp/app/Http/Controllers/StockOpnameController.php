@@ -57,7 +57,7 @@ class StockOpnameController extends Controller
             $stokAktual = $query->get();
 
             if ($stokAktual->isEmpty()) {
-                throw new \Exception("Tidak ada data stok di lokasi yang dipilih.");
+                throw new \Exception("Inventory Kosong! Tidak ada barang yang bisa di-opname pada lokasi ini.");
             }
 
             foreach ($stokAktual as $stok) {
