@@ -30,7 +30,7 @@ class StockOpnameController extends Controller
     {
         $request->validate([
             'opname_date' => 'required|date',
-            'rak_id' => 'nullable|exists:raks,id',
+            'rak_id' => 'nullable|exists:rak,id',
         ]);
 
         DB::beginTransaction();
