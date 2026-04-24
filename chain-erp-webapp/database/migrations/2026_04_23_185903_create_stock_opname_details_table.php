@@ -9,13 +9,20 @@ return new class extends Migration {
     {
         Schema::create('stock_opname_details', function (Blueprint $table) {
             $table->id();
+
+            // Relasi ke Header SO
             $table->foreignId('stock_opname_id')->constrained('stock_opnames')->onDelete('cascade');
-            $table->foreignId('rak_id')->constrained('raks'); // Lokasi rak spesifik
-            $table->foreignId('product_id')->constrained('products'); // Barang yang dihitung
-            $table->integer('system_qty'); // Jumlah di database saat SO dibuat (disembunyikan dari staf)
-            $table->integer('physical_qty')->nullable(); // Jumlah yang ditemukan fisik di rak
-            $table->integer('variance')->nullable(); // Selisih (physical_qty - system_qty)
-            $table->text('notes')->nullable(); // Keterangan jika ada selisih (misal: "rusak")
+
+            // PERBAIKAN: Arahkan secara eksplisit ke tabel 'rak'
+            $table->foreignId('rak_id')->constrained('rak')->onDelete('restrict');
+
+            // Relasi ke Produk
+            $table->foreignId('product_id')->constrained('products')->onDelete('restrict');
+
+            $table->integer('system_qty');
+            $table->integer('physical_qty')->nullable();
+            $table->integer('variance')->nullable();
+            $table->text('notes')->nullable();
             $table->timestamps();
         });
     }
