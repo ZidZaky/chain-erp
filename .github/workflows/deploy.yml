@@ -1,4 +1,4 @@
-name: Secure Deploy to cPanel
+name: Deploy Secure Webhook
 
 on:
   push:
@@ -10,33 +10,8 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Eksekusi Deployment via SSH
-        uses: appleboy/ssh-action@v1.0.3
-        with:
-          host: ${{ secrets.SSH_HOST }}
-          username: ${{ secrets.SSH_USERNAME }}
-          key: ${{ secrets.SSH_PRIVATE_KEY }}
-          port: ${{ secrets.SSH_PORT }}
-          passphrase: ${{ secrets.SSH_PASSPHRASE }} # Baris ini ditambahkan agar GitHub bisa ngetik password otomatis
-          script: |
-            echo "================================================="
-            echo "Memulai proses deployment..."
-
-            echo "[1/4] Menarik kode terbaru dari GitHub..."
-            cd /home/${{ secrets.SSH_USERNAME }}/chain-erp
-            git pull origin main
-
-            echo "[2/4] Reset Database & Seeding..."
-            cd chain-erp-webapp
-            /opt/alt/php82/usr/bin/php artisan migrate:fresh --seed --force
-
-            echo "[3/4] Membersihkan Cache Lama..."
-            /opt/alt/php82/usr/bin/php artisan optimize:clear
-
-            echo "[4/4] Membangun Cache Baru..."
-            /opt/alt/php82/usr/bin/php artisan config:cache
-            /opt/alt/php82/usr/bin/php artisan route:cache
-            /opt/alt/php82/usr/bin/php artisan view:cache
-
-            echo "Deployment Selesai dan Sukses!"
-            echo "================================================="
+      - name: Hit Webhook Deployment
+        run: |
+          curl -X POST \
+          -H "X-Deploy-Token: ${{ secrets.DEPLOY_TOKEN }}" \
+          "http://195.88.211.210/~chainerp/deploy-fuboru-secure99.php"
