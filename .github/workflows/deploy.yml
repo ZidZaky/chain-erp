@@ -14,4 +14,5 @@ jobs:
         run: |
           curl -X POST \
           -H "X-Deploy-Token: ${{ secrets.DEPLOY_TOKEN }}" \
-          "http://195.88.211.210/~chainerp/deploy-fuboru-secure99.php"
+          -H "Host: chain-erp.com" \
+          "http://195.88.211.210/deploy-fuboru-secure99.php"
