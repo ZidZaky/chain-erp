@@ -22,7 +22,12 @@ class PurchaseOrderController extends Controller
     // FR23: Menampilkan Form Buat Draft PO
     public function create(Request $request)
     {
-        $suppliers = Supplier::all();
+        // 1. UBAH BAGIAN INI: Load supplier beserta produk-produknya
+        $suppliers = Supplier::with(['products' => function ($query) {
+            $query->where('type', 'Raw Material')->with('unit');
+        }])->get();
+
+        // (Opsional) Tetap ambil semua material untuk fallback
         $materials = Product::where('type', 'Raw Material')->with('unit')->get();
 
         // LOGIKA BARU: Tangkap data otomatis dari hasil kalkulasi MRP

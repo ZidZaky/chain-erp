@@ -98,25 +98,22 @@
                         @else
                             <tr>
                                 <td>
-                                    <select name="material_id[]" class="form-select select-material" required>
-                                        <option value="">-- Pilih Material --</option>
-                                        @foreach ($materials as $mat)
-                                            <option value="{{ $mat->id }}" data-unit="{{ $mat->unit->symbol ?? '' }}"
-                                                data-price="{{ $mat->purchase_price }}">
-                                                {{ $mat->sku }} - {{ $mat->name }}
-                                            </option>
-                                        @endforeach
+                                    <!-- Tambahkan id "first-material-select" dan atribut disabled -->
+                                    <select name="material_id[]" class="form-select select-material"
+                                        id="first-material-select" required disabled>
+                                        <option value="">-- Pilih Supplier Terlebih Dahulu --</option>
                                     </select>
                                 </td>
                                 <td>
                                     <div class="input-group">
                                         <input type="number" step="0.01" name="qty_ordered[]"
-                                            class="form-control qty-input" required>
+                                            class="form-control qty-input" required disabled>
                                         <span class="input-group-text unit-label">UoM</span>
                                     </div>
                                 </td>
                                 <td>
-                                    <input type="number" name="price_per_unit[]" class="form-control price-input" required>
+                                    <input type="number" name="price_per_unit[]" class="form-control price-input" required
+                                        readonly>
                                 </td>
                                 <td>
                                     <input type="text" class="form-control subtotal-display bg-light" readonly
@@ -152,8 +149,98 @@
 @push('scripts')
     <script>
         $(document).ready(function() {
-            const materials = @json($materials);
+            // Ambil data supplier dari controller (Lengkap dengan produknya)
+            const suppliersData = @json($suppliers);
+            let currentSupplierMaterials = []; // Menyimpan material milik supplier yg dipilih
 
+            // Disable tombol tambah baris secara default
+            $('#addRow').prop('disabled', true);
+
+            // KETIKA SUPPLIER DIPILIH ATAU DIUBAH
+            $('select[name="supplier_id"]').on('change', function() {
+                let supplierId = $(this).val();
+                currentSupplierMaterials = [];
+
+                let options = '<option value="">-- Pilih Material --</option>';
+
+                if (supplierId) {
+                    // Cari supplier yang dipilih dari JSON
+                    let selectedSupplier = suppliersData.find(s => s.id == supplierId);
+
+                    // Jika supplier punya produk
+                    if (selectedSupplier && selectedSupplier.products && selectedSupplier.products.length >
+                        0) {
+                        currentSupplierMaterials = selectedSupplier.products;
+
+                        // Buat list option HTML
+                        currentSupplierMaterials.forEach(function(mat) {
+                            let unitSymbol = mat.unit ? mat.unit.symbol : '-';
+                            options +=
+                                `<option value="${mat.id}" data-unit="${unitSymbol}" data-price="${mat.purchase_price}">${mat.sku} - ${mat.name}</option>`;
+                        });
+
+                        // Buka kunci tombol & dropdown
+                        $('#addRow').prop('disabled', false);
+                        $('.select-material').prop('disabled', false);
+                        $('.qty-input').prop('disabled', false);
+                    } else {
+                        options = '<option value="">-- Supplier ini tidak punya material --</option>';
+                        $('#addRow').prop('disabled', true);
+                    }
+                } else {
+                    options = '<option value="">-- Pilih Supplier Terlebih Dahulu --</option>';
+                    $('#addRow').prop('disabled', true);
+                    $('.select-material').prop('disabled', true);
+                    $('.qty-input').prop('disabled', true);
+                }
+
+                // Update semua dropdown material yang ada di tabel
+                $('.select-material').each(function() {
+                    let currentVal = $(this).val(); // Simpan nilai yg sedang dipilih (jika ada)
+                    $(this).html(options);
+
+                    // Coba kembalikan nilai yang dipilih jika material tsb masih ada di supplier baru
+                    if (currentVal && $(this).find(`option[value="${currentVal}"]`).length > 0) {
+                        $(this).val(currentVal);
+                    } else {
+                        // Reset qty dan harga jika material terhapus
+                        $(this).closest('tr').find('.qty-input').val('');
+                        $(this).closest('tr').find('.price-input').val(0);
+                        $(this).closest('tr').find('.unit-label').text('UoM');
+                    }
+                });
+
+                calculateTotal();
+            });
+
+            // KETIKA TOMBOL TAMBAH BARIS DIKLIK
+            $('#addRow').click(function() {
+                let options = '<option value="">-- Pilih Material --</option>';
+                currentSupplierMaterials.forEach(function(mat) {
+                    let unitSymbol = mat.unit ? mat.unit.symbol : '-';
+                    options +=
+                        `<option value="${mat.id}" data-unit="${unitSymbol}" data-price="${mat.purchase_price}">${mat.sku} - ${mat.name}</option>`;
+                });
+
+                let newRow = `
+            <tr>
+                <td><select name="material_id[]" class="form-select select-material" required>${options}</select></td>
+                <td>
+                    <div class="input-group">
+                        <input type="number" step="0.01" name="qty_ordered[]" class="form-control qty-input" required>
+                        <span class="input-group-text unit-label">UoM</span>
+                    </div>
+                </td>
+                <td><input type="number" name="price_per_unit[]" class="form-control price-input" required readonly></td>
+                <td><input type="text" class="form-control subtotal-display bg-light" readonly value="0"></td>
+                <td class="text-center"><button type="button" class="btn btn-sm btn-danger remove-row">Hapus</button></td>
+            </tr>
+            `;
+                $('#poDetailsTable tbody').append(newRow);
+                updateRemoveButtons();
+            });
+
+            // FUNGSI HITUNG TOTAL
             function calculateTotal() {
                 let grandTotal = 0;
                 $('#poDetailsTable tbody tr').each(function() {
@@ -161,58 +248,30 @@
                     let price = parseFloat($(this).find('.price-input').val()) || 0;
                     let subtotal = qty * price;
 
-                    // Format rupiah untuk tampilan
                     $(this).find('.subtotal-display').val(subtotal.toLocaleString('id-ID'));
                     grandTotal += subtotal;
                 });
                 $('#grandTotal').text(grandTotal.toLocaleString('id-ID'));
             }
 
-            // Jalankan kalkulasi setiap ada ketikan di qty atau price
             $(document).on('input', '.qty-input, .price-input', calculateTotal);
 
-            $('#addRow').click(function() {
-                let options = '<option value="">-- Pilih Material --</option>';
-                materials.forEach(function(mat) {
-                    let unitSymbol = mat.unit ? mat.unit.symbol : '-';
-                    // Disini Javascript akan memanggil purchase_price dari database
-                    options +=
-                        `<option value="${mat.id}" data-unit="${unitSymbol}" data-price="${mat.purchase_price}">${mat.sku} - ${mat.name}</option>`;
-                });
-
-                let newRow = `
-                <tr>
-                    <td><select name="material_id[]" class="form-select select-material" required>${options}</select></td>
-                    <td>
-                        <div class="input-group">
-                            <input type="number" step="0.01" name="qty_ordered[]" class="form-control qty-input" required>
-                            <span class="input-group-text unit-label">UoM</span>
-                        </div>
-                    </td>
-                    <td><input type="number" name="price_per_unit[]" class="form-control price-input" required></td>
-                    <td><input type="text" class="form-control subtotal-display bg-light" readonly value="0"></td>
-                    <td class="text-center"><button type="button" class="btn btn-sm btn-danger remove-row">Hapus</button></td>
-                </tr>
-            `;
-                $('#poDetailsTable tbody').append(newRow);
-                updateRemoveButtons();
-            });
-
-            $(document).on('click', '.remove-row', function() {
-                $(this).closest('tr').remove();
-                calculateTotal(); // Rekalkulasi saat dihapus
-                updateRemoveButtons();
-            });
-
-            // TRIGGER KETIKA MEMILIH MATERIAL DARI DROPDOWN
+            // KETIKA MATERIAL DIPILIH, OTOMATIS ISI HARGA DAN SATUAN
             $(document).on('change', '.select-material', function() {
                 let unit = $(this).find(':selected').data('unit');
-                let price = $(this).find(':selected').data('price'); // Ambil harga
+                let price = $(this).find(':selected').data('price');
 
                 $(this).closest('tr').find('.unit-label').text(unit || 'UoM');
-                $(this).closest('tr').find('.price-input').val(price || 0); // Setel otomatis input harga
+                $(this).closest('tr').find('.price-input').val(price || 0);
 
-                calculateTotal(); // Langsung hitung ulang totalnya
+                calculateTotal();
+            });
+
+            // HAPUS BARIS
+            $(document).on('click', '.remove-row', function() {
+                $(this).closest('tr').remove();
+                calculateTotal();
+                updateRemoveButtons();
             });
 
             function updateRemoveButtons() {
