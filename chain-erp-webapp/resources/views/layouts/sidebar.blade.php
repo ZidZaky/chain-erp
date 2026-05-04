@@ -46,7 +46,8 @@
             <a href="{{ route('rak.index') }}" class="nav-link {{ Request::is('rak*') ? 'active' : '' }}">
                 <i class="bi bi-grid-3x3"></i> <span>Manajemen Inventaris</span>
             </a>
-            <a href="{{ route('stock_opname.index') }}" class="nav-link {{ Request::is('stock-opname*') ? 'active' : '' }}">
+            <a href="{{ route('stock_opname.index') }}"
+                class="nav-link {{ Request::is('stock-opname*') ? 'active' : '' }}">
                 <i class="bi bi-clipboard-check"></i> <span>Stock Opname (SO)</span>
             </a>
             <a href="{{ route('outbound.index') }}" class="nav-link {{ Request::is('outbound*') ? 'active' : '' }}">
@@ -60,13 +61,18 @@
             <a href="{{ route('mps.index') }}" class="nav-link {{ Request::is('mps*') ? 'active' : '' }}">
                 <i class="bi bi-calendar-check"></i> <span>Jadwal Produksi (MPS)</span>
             </a>
-            <a href="{{ route('work-orders.index') }}" class="nav-link {{ Request::is('work-orders*') ? 'active' : '' }}">
+            <a href="{{ route('work-orders.index') }}"
+                class="nav-link {{ Request::is('work-orders*') ? 'active' : '' }}">
                 <i class="bi bi-card-checklist"></i> <span>Work Order (SPK)</span>
             </a>
 
             <div class="sidebar-heading">Procurement</div>
             <a href="{{ route('po.index') }}" class="nav-link {{ Request::is('po*') ? 'active' : '' }}">
                 <i class="bi bi-cart3"></i> <span>Purchase Order (PO)</span>
+            </a>
+            <a href="{{ route('surat_jalan.index') }}"
+                class="nav-link {{ Request::is('surat-jalan*') ? 'active' : '' }}">
+                <i class="bi bi-truck-flatbed"></i> <span>Surat Jalan (Manifest)</span>
             </a>
         @endif
     </div>

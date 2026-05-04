@@ -16,7 +16,7 @@ return new class extends Migration
             $table->date('expected_delivery_date')->nullable();
 
             // TAMBAHAN: Status 'Need Revision'
-            $table->enum('status', ['Draft', 'Submitted', 'Need Revision', 'Approved', 'Rejected', 'Selesai'])->default('Draft');
+            $table->enum('status', ['Draft', 'Submitted', 'Need Revision', 'Approved', 'Rejected', 'Selesai', 'On Delivery'])->default('Draft');
 
             // TAMBAHAN: Status Keuangan
             $table->enum('payment_status', ['Hutang', 'Lunas', 'Beli'])->default('Hutang');

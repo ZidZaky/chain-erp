@@ -39,4 +39,9 @@ class PurchaseOrder extends Model
     {
         return $this->hasMany(PurchaseOrderDetail::class, 'purchase_order_id');
     }
+
+    public function suratJalans()
+    {
+        return $this->belongsToMany(SuratJalan::class, 'po_surat_jalan');
+    }
 }

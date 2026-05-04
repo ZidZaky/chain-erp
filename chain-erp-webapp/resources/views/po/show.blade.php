@@ -174,13 +174,13 @@
                     @endif
 
                     @if ($po->status == 'Approved')
-                        <form action="{{ route('po.completed', $po->id) }}" method="POST" class="m-0">
+                        {{-- <form action="{{ route('po.completed', $po->id) }}" method="POST" class="m-0">
                             @csrf
                             <button class="btn btn-success"
                                 onclick="return confirm('Pastikan barang sudah diterima di gudang & QC.')">
                                 <i class="bi bi-box-seam"></i> Tandai Selesai (Diterima)
                             </button>
-                        </form>
+                        </form> --}}
                     @endif
                 </div>
             </div>
