@@ -11,8 +11,9 @@ class QcInspection extends Model
 
     protected $fillable = [
         'inbound_delivery_id',
-        'product_id', 
-        'user_id',    
+        'purchase_order_id',
+        'product_id',
+        'user_id',
         'qty_pass',
         'qty_reject',
         'notes',

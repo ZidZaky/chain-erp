@@ -1,255 +1,267 @@
 @extends('layouts.app')
-@section('title', 'Detail Inbound & QC')
+@section('title', 'Detail QC Inbound')
 
 @section('content')
-    @if(session('success'))
-        <div class="alert alert-success alert-dismissible fade show shadow-sm border-0" role="alert">
-            <div class="d-flex align-items-center">
-                <i class="fas fa-check-circle me-2"></i>
-                <div>{{ session('success') }}</div>
-            </div>
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-        </div>
-    @endif
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h3 class="fw-bold mb-0">Inspeksi QC & Put-away</h3>
+        <p class="text-muted mb-0">
+            Dokumen: <strong>{{ $inbound->reference_number }}</strong>
+            (<span class="text-primary">{{ $inbound->reference_type }}</span>)
+        </p>
+    </div>
 
-    @if(session('error'))
-        <div class="alert alert-danger alert-dismissible fade show shadow-sm border-0" role="alert">
-            <div class="d-flex align-items-center">
-                <i class="fas fa-exclamation-triangle me-2"></i>
-                <div><strong>Gagal:</strong> {{ session('error') }}</div>
-            </div>
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-        </div>
-    @endif
-
-    @if ($errors->any())
-        <div class="alert alert-danger shadow-sm border-0">
-            <ul class="mb-0">
-                @foreach ($errors->all() as $error)
-                    <li>{{ $error }}</li>
-                @endforeach
-            </ul>
-        </div>
-    @endif
-
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <h3 class="fw-bold text-dark">Detail Penerimaan: {{ $inbound->reference_number }}</h3>
-
-        <div class="d-flex gap-2">
-            {{-- Tombol Cetak Laporan QC --}}
-            @if($inbound->qc_inspections->count() > 0)
-                <a href="{{ route('inbound.report', $inbound->id) }}" target="_blank" class="btn btn-danger shadow-sm">
-                    <i class="fas fa-file-pdf"></i> Cetak Laporan QC
-                </a>
-            @endif
-
-            <a href="{{ route('inbound.index') }}" class="btn btn-outline-secondary shadow-sm">
-                <i class="fas fa-arrow-left"></i> Kembali
+    <div class="d-flex gap-2">
+        @if($inbound->status === 'Completed')
+            <a href="{{ route('inbound.printReport', $inbound->id) }}" target="_blank" class="btn btn-danger shadow-sm">
+                <i class="fas fa-file-pdf"></i> Cetak Laporan
             </a>
-        </div>
+        @endif
+        <a href="{{ route('inbound.index') }}" class="btn btn-outline-secondary shadow-sm">
+            <i class="fas fa-arrow-left"></i> Kembali
+        </a>
+    </div>
+</div>
+
+@if (session('success'))
+    <div class="alert alert-success fw-bold shadow-sm alert-dismissible fade show">
+        <i class="fas fa-check-circle"></i> {{ session('success') }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+@endif
+@if (session('error'))
+    <div class="alert alert-danger fw-bold shadow-sm alert-dismissible fade show">
+        <i class="fas fa-exclamation-triangle"></i> {{ session('error') }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+@endif
+
+<!-- JIKA TIPE SURAT JALAN -->
+@if($inbound->reference_type === 'Surat Jalan')
+
+    <div class="alert alert-info mb-4">
+        <i class="fas fa-info-circle me-2"></i> Surat Jalan ini membawa <strong>{{ $inbound->surat_jalan->purchaseOrders->count() }} Purchase Order (PO)</strong>. Lakukan QC per kelompok PO.
     </div>
 
-    <div class="card shadow-sm border-0 mb-4">
-        <div class="card-body">
-            <div class="row">
-                <div class="col-md-3">
-                    <small class="text-muted d-block uppercase small fw-bold">Tipe Referensi</small>
-                    <strong class="text-primary">{{ $inbound->reference_type }}</strong>
-                </div>
-                <div class="col-md-3">
-                    <small class="text-muted d-block uppercase small fw-bold">Tanggal Kedatangan</small>
-                    <strong>{{ \Carbon\Carbon::parse($inbound->received_date)->format('d M Y') }}</strong>
-                </div>
-                <div class="col-md-3">
-                    <small class="text-muted d-block uppercase small fw-bold">Supplier / Asal</small>
-                    <strong>{{ $inbound->purchase_order->supplier->name ?? 'Internal Production' }}</strong>
-                </div>
-                <div class="col-md-3 text-end">
-                    <small class="text-muted d-block small fw-bold">Status Keseluruhan</small>
-                    <span
-                        class="badge {{ $inbound->status == 'Pending QC' ? 'bg-warning text-dark' : 'bg-success' }} px-3 py-2">
-                        {{ $inbound->status }}
-                    </span>
-                </div>
+    @foreach($inbound->surat_jalan->purchaseOrders as $po)
+        <div class="card shadow-sm border-0 mb-4 border-top border-primary border-4">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <h5 class="fw-bold mb-0 text-primary">📦 PO: {{ $po->po_number }}</h5>
+                <span class="badge bg-secondary">Total: {{ $po->details->sum('qty_ordered') }} Items</span>
+            </div>
+            <div class="card-body p-0">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="ps-4" width="30%">Nama Material</th>
+                            <th class="text-center" width="15%">Target Kirim</th>
+                            <th class="text-center" width="35%">Status Inspeksi</th>
+                            <th class="text-center" width="20%">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach($po->details as $detail)
+                            @php
+                                $qc = $inbound->qc_inspections
+                                        ->where('product_id', $detail->material_id)
+                                        ->where('purchase_order_id', $po->id)
+                                        ->first();
+                            @endphp
+                            <tr>
+                                <td class="ps-4 fw-bold">{{ $detail->material->name ?? '-' }}</td>
+                                <td class="text-center"><span class="badge bg-dark fs-6">{{ $detail->qty_ordered }}</span></td>
+
+                                @if($qc)
+                                    <td class="text-center">
+                                        <div class="d-flex justify-content-center gap-2">
+                                            <span class="badge bg-success"><i class="fas fa-check"></i> {{ $qc->qty_pass }} Lolos</span>
+                                            @if($qc->qty_reject > 0)
+                                                <span class="badge bg-danger"><i class="fas fa-times"></i> {{ $qc->qty_reject }} Cacat</span>
+                                            @endif
+                                        </div>
+                                    </td>
+                                    <td class="text-center">
+                                        <button class="btn btn-sm btn-secondary mb-1" disabled>Telah di-QC</button><br>
+                                        @if($qc->qty_pass > 0)
+                                            <a href="{{ route('qr.print', $detail->material_id) }}" target="_blank" class="btn btn-sm btn-dark mt-1">
+                                                <i class="fas fa-qrcode"></i> Cetak QR
+                                            </a>
+                                        @endif
+                                    </td>
+                                @else
+                                    <td class="text-center text-muted"><em>Belum Diperiksa</em></td>
+                                    <td class="text-center">
+                                        <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#qcModal-{{ $po->id }}-{{ $detail->material_id }}">
+                                            <i class="fas fa-clipboard-check"></i> Proses QC
+                                        </button>
+                                    </td>
+                                @endif
+                            </tr>
+
+                            @if(!$qc)
+                            <div class="modal fade" id="qcModal-{{ $po->id }}-{{ $detail->material_id }}" tabindex="-1">
+                                <div class="modal-dialog">
+                                    <div class="modal-content">
+                                        <form action="{{ route('inbound.qc', $inbound->id) }}" method="POST">
+                                            @csrf
+                                            <div class="modal-header bg-primary text-white">
+                                                <h5 class="modal-title">Inspeksi: {{ $detail->material->name ?? '-' }}</h5>
+                                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                            </div>
+                                            <div class="modal-body">
+                                                <input type="hidden" name="purchase_order_id" value="{{ $po->id }}">
+                                                <input type="hidden" name="product_id" value="{{ $detail->material_id }}">
+
+                                                <div class="alert alert-warning mb-3">
+                                                    Target Fisik: <strong>{{ $detail->qty_ordered }} Unit</strong> (PO: {{ $po->po_number }})
+                                                </div>
+
+                                                <div class="row mb-3">
+                                                    <div class="col-6">
+                                                        <label class="form-label text-success fw-bold">Kondisi Bagus (Pass)</label>
+                                                        <input type="number" name="qty_pass" class="form-control border-success" required min="0" value="{{ $detail->qty_ordered }}">
+                                                    </div>
+                                                    <div class="col-6">
+                                                        <label class="form-label text-danger fw-bold">Cacat / Kurang (Reject)</label>
+                                                        <input type="number" name="qty_reject" class="form-control border-danger" required min="0" value="0">
+                                                    </div>
+                                                </div>
+
+                                                <div class="mb-3">
+                                                    <label class="form-label fw-bold">Pilih Rak Penyimpanan</label>
+                                                    <select name="rak_id" class="form-select" required>
+                                                        <option value="">-- Pilih Rak --</option>
+                                                        @foreach($raks as $rak)
+                                                            <option value="{{ $rak->id }}">{{ $rak->kode_rak }} - {{ $rak->nama_rak }} (Sisa: {{ $rak->kapasitas - $rak->total_qty }})</option>
+                                                        @endforeach
+                                                    </select>
+                                                </div>
+
+                                                <div class="mb-3">
+                                                    <label class="form-label">Catatan QC (Opsional)</label>
+                                                    <textarea name="notes" class="form-control" rows="2" placeholder="Contoh: Kemasan basah..."></textarea>
+                                                </div>
+                                            </div>
+                                            <div class="modal-footer">
+                                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                                                <button type="submit" class="btn btn-primary">Simpan Hasil QC</button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                            @endif
+                        @endforeach
+                    </tbody>
+                </table>
             </div>
         </div>
-    </div>
+    @endforeach
 
-    <div class="card shadow-sm border-0">
-        <div class="card-header bg-white fw-bold py-3 border-bottom">Daftar Barang untuk QC</div>
-        <div class="table-responsive">
+<!-- JIKA TIPE WORK ORDER / SPK -->
+@else
+    <div class="card shadow-sm border-0 border-top border-warning border-4">
+        <div class="card-header bg-white py-3">
+            <h5 class="fw-bold mb-0 text-warning text-dark"><i class="fas fa-industry"></i> Detail Produksi: {{ $inbound->reference_number }}</h5>
+        </div>
+        <div class="card-body p-0">
             <table class="table table-hover align-middle mb-0">
-                <thead class="bg-light text-muted">
+                <thead class="table-light">
                     <tr>
-                        <th class="ps-4">Nama Barang</th>
-                        <th class="text-center">Target Qty</th>
-                        <th class="text-center">Lolos (Pass)</th>
-                        <th class="text-center">Cacat (Reject)</th>
-                        <th class="text-center">Status Item</th>
-                        <th class="text-center">Pemeriksa</th>
-                        <th class="text-center pe-4">Aksi</th>
+                        <th class="ps-4" width="40%">Nama Produk Jadi</th>
+                        <th class="text-center" width="20%">Target Produksi</th>
+                        <th class="text-center" width="20%">Status</th>
+                        <th class="text-center" width="20%">Aksi</th>
                     </tr>
                 </thead>
                 <tbody>
                     @php
-                        $items = [];
-                        if ($inbound->reference_type === 'Purchase Order') {
-                            foreach ($inbound->purchase_order->details as $d) {
-                                $items[] = [
-                                    'id' => $d->material_id,
-                                    'name' => $d->material->name,
-                                    'qty' => $d->qty_ordered
-                                ];
-                            }
-                        } else {
-                            $items[] = [
-                                'id' => $inbound->work_order->product_id,
-                                'name' => $inbound->work_order->product->name,
-                                'qty' => $inbound->work_order->qty_target
-                            ];
-                        }
+                        $qc = $inbound->qc_inspections->first();
+                        $targetQty = $inbound->expected_qty ?? ($inbound->work_order->qty_target ?? 0);
+                        $productId = $inbound->product_id ?? ($inbound->work_order->product_id ?? null);
                     @endphp
-
-                    @foreach ($items as $item)
-                        @php
-                            $inspection = $inbound->qc_inspections->where('product_id', $item['id'])->first();
-                        @endphp
-                        <tr class="{{ $inspection ? 'bg-light text-muted' : '' }}">
-                            <td class="ps-4">
-                                <span class="fw-bold">{{ $item['name'] }}</span>
-                            </td>
-                            <td class="text-center">{{ number_format($item['qty'], 0) }}</td>
-                            <td class="text-center text-success fw-bold">
-                                {{ $inspection ? number_format($inspection->qty_pass, 0) : '-' }}
-                            </td>
-                            <td class="text-center text-danger fw-bold">
-                                {{ $inspection ? number_format($inspection->qty_reject, 0) : '-' }}
+                    <tr>
+                        <td class="ps-4 fw-bold">{{ $inbound->work_order->product->name ?? '-' }}</td>
+                        <td class="text-center"><span class="badge bg-dark fs-6">{{ $targetQty }}</span></td>
+                        @if($qc)
+                            <td class="text-center">
+                                <span class="badge bg-success">{{ $qc->qty_pass }} Lolos</span>
+                                @if($qc->qty_reject > 0)
+                                    <span class="badge bg-danger">{{ $qc->qty_reject }} Cacat</span>
+                                @endif
                             </td>
                             <td class="text-center">
-                                @if ($inspection)
-                                    <span class="badge bg-success-soft text-success border border-success">
-                                        <i class="fas fa-check-circle"></i> Selesai
-                                    </span>
-                                @else
-                                    <span class="badge bg-secondary-soft text-secondary border">Menunggu</span>
+                                <button class="btn btn-sm btn-secondary mb-1" disabled>Telah di-QC</button><br>
+                                @if($qc->qty_pass > 0)
+                                    <a href="{{ route('qr.print', $productId) }}" target="_blank" class="btn btn-sm btn-dark mt-1">
+                                        <i class="fas fa-qrcode"></i> Cetak QR
+                                    </a>
                                 @endif
                             </td>
-                            <td class="text-center">{{ $inspection->user->name ?? '-' }}</td>
-                            <td class="text-center pe-4">
-                                @if (!$inspection)
-                                    <button class="btn btn-sm btn-primary px-3 shadow-sm"
-                                        onclick="openModalQC('{{ $item['id'] }}', '{{ $item['name'] }}', '{{ $item['qty'] }}')">
-                                        Proses QC
-                                    </button>
-                                @else
-                                    <div class="d-flex justify-content-center gap-2">
-                                        <a href="{{ route('qr.print', $item['id']) }}" target="_blank"
-                                            class="btn btn-sm btn-outline-success">
-                                            <i class="fas fa-qrcode"></i> Cetak QR
-                                        </a>
-                                    </div>
-                                @endif
+                        @else
+                            <td class="text-center text-muted"><em>Belum Diperiksa</em></td>
+                            <td class="text-center">
+                                <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#qcModalWO">
+                                    <i class="fas fa-clipboard-check"></i> Proses QC
+                                </button>
                             </td>
-                        </tr>
-                    @endforeach
+                        @endif
+                    </tr>
                 </tbody>
             </table>
         </div>
     </div>
 
-    <div id="qcModal" class="modal fade" tabindex="-1" style="display: none; background: rgba(0,0,0,0.5);">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content shadow-lg border-0">
-                <form action="{{ route('inbound.process-qc', $inbound->id) }}" method="POST">
+    <!-- Modal QC untuk Work Order -->
+    @if(!$qc)
+    <div class="modal fade" id="qcModalWO" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <form action="{{ route('inbound.qc', $inbound->id) }}" method="POST">
                     @csrf
-                    <input type="hidden" name="product_id" id="modal_product_id">
-
                     <div class="modal-header bg-primary text-white">
-                        <h5 class="modal-title font-bold">Pemeriksaan & Put Away</h5>
-                        <button type="button" class="btn-close btn-close-white" onclick="closeModalQC()"></button>
+                        <h5 class="modal-title">Inspeksi: {{ $inbound->work_order->product->name ?? '-' }}</h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
                     </div>
-                    <div class="modal-body p-4">
+                    <div class="modal-body">
+                        <input type="hidden" name="product_id" value="{{ $productId }}">
+                        <input type="hidden" name="purchase_order_id" value="">
+
+                        <div class="row mb-3">
+                            <div class="col-6">
+                                <label class="form-label text-success fw-bold">Kondisi Bagus</label>
+                                <input type="number" name="qty_pass" class="form-control border-success" required min="0" value="{{ $targetQty }}">
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label text-danger fw-bold">Cacat / Reject</label>
+                                <input type="number" name="qty_reject" class="form-control border-danger" required min="0" value="0">
+                            </div>
+                        </div>
+
                         <div class="mb-3">
-                            <label class="small text-muted d-block mb-1">Nama Barang</label>
-                            <h5 id="modal_product_name" class="fw-bold text-primary"></h5>
-                        </div>
-
-                        <div class="row g-3">
-                            <div class="col-md-6">
-                                <label class="form-label fw-bold small">Qty Lolos (Pass)</label>
-                                <input type="number" name="qty_pass" id="modal_qty_pass" class="form-control" required
-                                    min="0">
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label fw-bold text-danger small">Qty Cacat (Reject)</label>
-                                <input type="number" name="qty_reject" class="form-control border-danger" value="0" min="0">
-                            </div>
-                        </div>
-
-                        <div class="mt-3">
-                            <label class="form-label fw-bold small">Pilih Rak Penyimpanan (Barang Lolos)</label>
-                            <select name="rak_id" class="form-select shadow-sm" required>
-                                <option value="">-- Pilih Rak Tersedia --</option>
-                                @foreach ($raks as $rak)
-                                    <option value="{{ $rak->id }}">{{ $rak->kode_rak }} - {{ $rak->nama_rak }} (Sisa:
-                                        {{ $rak->sisa_kapasitas }})
-                                    </option>
+                            <label class="form-label fw-bold">Pilih Rak Penyimpanan</label>
+                            <select name="rak_id" class="form-select" required>
+                                <option value="">-- Pilih Rak --</option>
+                                @foreach($raks as $rak)
+                                    <option value="{{ $rak->id }}">{{ $rak->kode_rak }} - {{ $rak->nama_rak }}</option>
                                 @endforeach
                             </select>
                         </div>
 
-                        <div class="mt-3">
-                            <label class="form-label fw-bold text-muted small">Catatan QC (Opsional)</label>
-                            <textarea name="notes" class="form-control" rows="2"
-                                placeholder="Tulis alasan jika ada reject..."></textarea>
+                        <div class="mb-3">
+                            <label class="form-label">Catatan QC (Opsional)</label>
+                            <textarea name="notes" class="form-control" rows="2" placeholder="Contoh: Ada goresan sedikit pada produk..."></textarea>
                         </div>
                     </div>
-                    <div class="modal-footer bg-light border-0">
-                        <button type="button" class="btn btn-secondary" onclick="closeModalQC()">Batal</button>
-                        <button type="submit" class="btn btn-primary px-4 shadow">Simpan Hasil QC</button>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                        <button type="submit" class="btn btn-primary">Simpan Hasil QC</button>
                     </div>
                 </form>
             </div>
         </div>
     </div>
+    @endif
+@endif
 
-    <script>
-        function openModalQC(id, name, qty) {
-            document.getElementById('modal_product_id').value = id;
-            document.getElementById('modal_product_name').innerText = name;
-            document.getElementById('modal_qty_pass').value = qty;
-
-            let modal = document.getElementById('qcModal');
-            modal.style.display = 'block';
-            modal.classList.add('show');
-        }
-
-        function closeModalQC() {
-            let modal = document.getElementById('qcModal');
-            modal.style.display = 'none';
-            modal.classList.remove('show');
-        }
-
-        // Menutup modal saat klik di luar area modal
-        window.onclick = function (event) {
-            let modal = document.getElementById('qcModal');
-            if (event.target == modal) {
-                closeModalQC();
-            }
-        }
-    </script>
-
-    <style>
-        .bg-success-soft {
-            background-color: #e6f4ea;
-        }
-
-        .bg-secondary-soft {
-            background-color: #f8f9fa;
-        }
-
-        .font-bold {
-            font-weight: 700;
-        }
-    </style>
 @endsection

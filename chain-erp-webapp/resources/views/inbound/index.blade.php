@@ -4,7 +4,6 @@
 @section('content')
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h3>Penerimaan Barang (Inbound)</h3>
-        {{-- <a href="{{ route('inbound.create') }}" class="btn btn-primary">+ Catat Inbound Manual</a> --}}
     </div>
 
     @if (session('success'))
@@ -21,13 +20,13 @@
                 <div class="col-auto">
                     <label class="fw-bold">Sumber:</label>
                 </div>
-                <div class="col-md-2">
+                <div class="col-md-3">
                     <select name="reference_type" id="ref_type" class="form-select" required>
-                        <option value="Purchase Order">Purchase Order (PO)</option>
-                        <option value="Work Order">Work Order (SPK)</option>
+                        <option value="Surat Jalan">Manifest / Surat Jalan Eksternal</option>
+                        <option value="Work Order">Work Order (SPK) Internal</option>
                     </select>
                 </div>
-                <div class="col-md-3">
+                <div class="col-md-4">
                     <select name="source_id" id="source_id" class="form-select select2" required>
                         <option value="">-- Cari Nomor Dokumen --</option>
                     </select>
@@ -36,7 +35,8 @@
                     <input type="date" name="received_date" class="form-control" value="{{ date('Y-m-d') }}" required>
                 </div>
                 <div class="col-auto">
-                    <button type="submit" class="btn btn-success fw-bold">Konfirmasi Kedatangan 📥</button>
+                    <button type="submit" class="btn btn-success fw-bold"><i class="fas fa-box-open"></i> Terima
+                        Barang</button>
                 </div>
             </form>
         </div>
@@ -44,66 +44,59 @@
 
     <div class="card shadow-sm border-0">
         <div class="card-body p-4">
-            <table id="inboundTable" class="table table-hover w-100">
-                <thead class="table-light">
+            <table id="inboundTable" class="table table-hover align-middle w-100">
+                <thead class="table-dark">
                     <tr>
-                        <th>No. Referensi</th>
+                        <th>No. Dokumen</th>
                         <th>Tipe</th>
-                        <th>Produk</th>
-                        <th>Qty Datang</th>
-                        <th>Status</th>
+                        <th>Rincian Isi (PO / Produk)</th>
+                        <th class="text-center">Status QC</th>
                         <th>Aksi</th>
                     </tr>
                 </thead>
                 <tbody>
                     @foreach ($inbounds as $item)
                         <tr>
-                            <td><span class="fw-bold">{{ $item->reference_number }}</span></td>
-                            <td>{{ $item->reference_type }}</td>
                             <td>
-                                @if($item->reference_type === 'Purchase Order' && $item->purchase_order)
-                                    <ul class="mb-0 ps-3 small">
-                                        @foreach($item->purchase_order->details as $detail)
-                                            <li>
-                                                <strong>{{ $detail->material->name ?? '-' }}</strong>
-                                                ({{ number_format($detail->qty_ordered, 0) }} Unit)
-                                            </li>
+                                <span class="fw-bold fs-6 text-primary">{{ $item->reference_number }}</span><br>
+                                <small
+                                    class="text-muted">{{ \Carbon\Carbon::parse($item->received_date)->format('d M Y') }}</small>
+                            </td>
+                            <td>
+                                <span
+                                    class="badge {{ $item->reference_type === 'Surat Jalan' ? 'bg-info text-dark' : 'bg-secondary' }}">
+                                    {{ $item->reference_type }}
+                                </span>
+                            </td>
+                            <td>
+                                @if($item->reference_type === 'Surat Jalan' && $item->surat_jalan)
+                                    <div class="d-flex flex-column gap-1 mt-1">
+                                        @foreach($item->surat_jalan->purchaseOrders as $po)
+                                            <span class="badge border border-primary text-primary bg-light text-start"
+                                                style="width: fit-content;">
+                                                <i class="fas fa-file-invoice"></i> {{ $po->po_number }}
+                                                ({{ $po->details->sum('qty_ordered') }} Items)
+                                            </span>
                                         @endforeach
-                                    </ul>
+                                    </div>
                                 @elseif($item->reference_type === 'Work Order' && $item->work_order)
-                                    <strong>{{ $item->work_order->product->name ?? '-' }}</strong>
-                                    ({{ number_format($item->work_order->qty_target, 0) }} Unit)
-                                @else
-                                    {{ $item->product->name ?? '-' }}
-                                    @if($item->expected_qty)
-                                        ({{ number_format($item->expected_qty, 0) }} Unit)
-                                    @endif
+                                    <strong>{{ $item->work_order->product->name ?? '-' }}</strong><br>
+                                    <small class="text-muted">Target: {{ number_format($item->work_order->qty_target, 0) }}
+                                        Unit</small>
                                 @endif
                             </td>
-                            <td>
-                                @if($item->reference_type === 'Purchase Order')
-                                    <span class="badge bg-secondary">
-                                        {{ number_format($item->purchase_order->details->sum('qty_ordered'), 0) }} Total
-                                    </span>
-                                @else
-                                    <span class="badge bg-primary">
-                                        {{ number_format($item->expected_qty ?? $item->work_order->qty_target ?? 0, 0) }} Unit
-                                    </span>
-                                @endif
-                            </td>
-
-                            <td>
+                            <td class="text-center">
                                 @if($item->status == 'Pending QC')
-                                    <span class="badge bg-warning text-dark">Pending QC</span>
+                                    <span class="badge bg-warning text-dark"><i class="fas fa-hourglass-half"></i> Pending QC</span>
                                 @else
-                                    <span class="badge bg-success">Selesai</span>
+                                    <span class="badge bg-success"><i class="fas fa-check-circle"></i> Selesai</span>
                                 @endif
                             </td>
                             <td>
                                 <a href="{{ route('inbound.show', $item->id) }}"
-                                    class="btn btn-sm {{ $item->status == 'Pending QC' ? 'btn-info text-white' : 'btn-outline-info' }}">
-                                    <i class="fas {{ $item->status == 'Pending QC' ? 'fa-search' : 'fa-eye' }}"></i>
-                                    {{ $item->status == 'Pending QC' ? 'QC & Put-away' : 'Cek Detail' }}
+                                    class="btn btn-sm {{ $item->status == 'Pending QC' ? 'btn-primary' : 'btn-outline-primary' }}">
+                                    <i class="fas {{ $item->status == 'Pending QC' ? 'fa-clipboard-check' : 'fa-eye' }}"></i>
+                                    {{ $item->status == 'Pending QC' ? 'Lakukan QC' : 'Lihat Hasil' }}
                                 </a>
                             </td>
                         </tr>
@@ -121,10 +114,7 @@
                 $('#inboundTable').DataTable().destroy();
             }
 
-            let table = $('#inboundTable').DataTable({
-                "order": [[0, "desc"]],
-                "retrieve": true
-            });
+            $('#inboundTable').DataTable({ "order": [[0, "desc"]] });
 
             $('#ref_type').on('change', function () {
                 let type = $(this).val();
@@ -137,27 +127,20 @@
                     type: "GET",
                     data: { type: type },
                     success: function (data) {
-                        let options = '<option value="">-- Pilih Nomor --</option>';
+                        let options = '<option value="">-- Pilih Dokumen --</option>';
 
                         data.forEach(function (item) {
-                            let num = (type === 'Purchase Order') ? item.po_number : item.wo_number;
-                            let productName = '';
-
-                            if (type === 'Purchase Order') {
-                                productName = (item.details && item.details.length > 0)
-                                    ? item.details[0].material.name
-                                    : 'No Items';
+                            if (type === 'Surat Jalan') {
+                                options += `<option value="${item.id}">${item.sj_number} - Supir: ${item.driver_name} (${item.purchase_orders.length} PO)</option>`;
                             } else {
-                                productName = item.product ? item.product.name : 'Unknown Product';
+                                let productName = item.product ? item.product.name : 'Unknown Product';
+                                options += `<option value="${item.id}">${item.wo_number} (${productName})</option>`;
                             }
-
-                            options += `<option value="${item.id}">${num} (${productName})</option>`;
                         });
 
                         $sourceSelect.html(options);
                     },
                     error: function (xhr) {
-                        console.error("Error fetching data:", xhr.responseText);
                         $sourceSelect.html('<option value="">Gagal mengambil data</option>');
                     }
                 });

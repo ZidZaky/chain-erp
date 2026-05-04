@@ -85,6 +85,9 @@ Route::middleware(['auth'])->group(function () {
     Route::middleware(['role:Admin,Manager,Staff QC,Staff Gudang'])->group(function () {
         Route::post('inbound/{id}/qc', [InboundController::class, 'processQc'])->name('inbound.qc.store');
         Route::get('product/{id}/print-label', [QrController::class, 'printProductQr'])->name('product.print_label');
+        Route::post('/inbound/{id}/qc', [InboundController::class, 'processQc'])->name('inbound.qc');
+        Route::get('/inbound/{id}/print-report', [InboundController::class, 'printReport'])->name('inbound.printReport');
+
     });
     //nomer 2 ambek 3 gak podo ta wkwkwk (ojok disentuh, digabung malah error)
 
