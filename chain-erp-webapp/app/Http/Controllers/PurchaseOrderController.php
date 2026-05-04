@@ -325,6 +325,7 @@ class PurchaseOrderController extends Controller
             foreach ($request->qty_approved as $detailId => $qty) {
                 $detail = PurchaseOrderDetail::find($detailId);
                 if ($detail) {
+                    // Sekarang $qty bisa lebih besar dari $detail->qty_ordered
                     $approvedQty = $qty !== null ? $qty : 0;
                     $newSubtotal = $approvedQty * $detail->price_per_unit;
 
@@ -337,13 +338,13 @@ class PurchaseOrderController extends Controller
             }
 
             $po->update([
-                'status' => 'Need Revision', // <--- Pindah ke status Revisi
+                'status' => 'Need Revision',
                 'total_amount' => $totalAmount,
                 'user_approved_id' => Auth::id(),
                 'revision_note' => $note
             ]);
 
-            return back()->with('success', 'PO dikembalikan ke Staff untuk direvisi.');
+            return back()->with('success', 'PO telah disesuaikan oleh Manager dan dikirim untuk revisi.');
         }
     }
 

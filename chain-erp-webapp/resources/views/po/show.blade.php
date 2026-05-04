@@ -252,8 +252,10 @@
                                     placeholder="Contoh: Tolong kurangi pesanan baja menjadi 50 saja karena budget terbatas..."></textarea>
                             </div>
                             <div class="alert alert-info">
-                                Jika Anda memilih <strong>Minta Revisi</strong>, ubah angka di bawah ini. Sistem akan
-                                menghitung ulang totalnya dan mengembalikan PO ke pembuat (Staff).
+                                Jika Anda memilih <strong>Minta Revisi</strong>, ubah angka di bawah ini (bisa dikurangi
+                                atau ditambah).
+                                Sistem akan menghitung ulang totalnya dan mengembalikan PO ke pembuat (Staff) untuk
+                                dikonfirmasi ulang.
                             </div>
                             <table class="table table-bordered">
                                 <thead class="table-light text-center">
@@ -274,10 +276,7 @@
                                                 <div class="input-group input-group-sm">
                                                     <input type="number" step="0.01"
                                                         name="qty_approved[{{ $detail->id }}]" class="form-control"
-                                                        value="{{ $detail->qty_ordered }}"
-                                                        max="{{ $detail->qty_ordered }}" min="0">
-                                                    <span
-                                                        class="input-group-text">{{ $detail->material->unit->symbol ?? '' }}</span>
+                                                        value="{{ $detail->qty_ordered }}" min="0">
                                                 </div>
                                             </td>
                                         </tr>
