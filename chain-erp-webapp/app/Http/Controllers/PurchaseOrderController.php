@@ -412,4 +412,28 @@ class PurchaseOrderController extends Controller
         $po->update(['payment_status' => $request->payment_status]);
         return back()->with('success', 'Status Keuangan PO berhasil diperbarui!');
     }
+
+    // ==========================================
+    // FUNGSI BULK ACTION: BATALKAN BANYAK PO
+    // ==========================================
+    public function bulkCancel(Request $request)
+    {
+        $request->validate([
+            'po_ids' => 'required|array|min:1'
+        ]);
+
+        DB::beginTransaction();
+        try {
+            // Update semua PO yang ID-nya dikirim dan statusnya BUKAN Selesai
+            PurchaseOrder::whereIn('id', $request->po_ids)
+                ->where('status', '!=', 'Selesai')
+                ->update(['status' => 'Rejected']); // Gunakan 'Rejected' atau 'Dibatalkan' sesuai ENUM di database-mu
+
+            DB::commit();
+            return back()->with('success', count($request->po_ids) . ' PO terpilih berhasil dibatalkan.');
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return back()->with('error', 'Terjadi kesalahan: ' . $e->getMessage());
+        }
+    }
 }

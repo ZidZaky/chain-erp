@@ -128,6 +128,7 @@ Route::middleware(['auth'])->group(function () {
         Route::post('po/{id}/approve', [App\Http\Controllers\PurchaseOrderController::class, 'approve'])->name('po.approve');
         Route::post('po/{id}/completed', [App\Http\Controllers\PurchaseOrderController::class, 'markCompleted'])->name('po.completed');
         Route::get('po/{id}/print', [App\Http\Controllers\PurchaseOrderController::class, 'print'])->name('po.print');
+        Route::post('po/bulk-cancel', [App\Http\Controllers\PurchaseOrderController::class, 'bulkCancel'])->name('po.bulk_cancel');
 
         Route::post('surat-jalan/{id}/complete', [\App\Http\Controllers\SuratJalanController::class, 'complete'])->name('surat_jalan.complete');
         Route::post('surat-jalan/{id}/cancel', [\App\Http\Controllers\SuratJalanController::class, 'cancel'])->name('surat_jalan.cancel');
