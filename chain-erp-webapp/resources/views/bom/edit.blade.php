@@ -1,5 +1,5 @@
 @extends('layouts.app')
-@section('title', 'Edit BOM')
+@section('title', 'Edit Resep')
 
 @section('content')
     <div class="mb-4">
@@ -24,7 +24,7 @@
 
                 <div class="row mb-4 bg-light p-3 rounded">
                     <div class="col-md-3 mb-3">
-                        <label class="form-label fw-bold">Kode BOM</label>
+                        <label class="form-label fw-bold">Kode Resep</label>
                         <input type="text" name="bom_code" class="form-control"
                             value="{{ old('bom_code', $bom->bom_code) }}" required>
                     </div>
@@ -39,7 +39,7 @@
                         <input type="text" name="notes" class="form-control" value="{{ old('notes', $bom->notes) }}">
                     </div>
                     <div class="col-md-2 mb-3">
-                        <label class="form-label fw-bold">Status BOM</label>
+                        <label class="form-label fw-bold">Status Resep</label>
                         <select name="is_active" class="form-select">
                             <option value="1" {{ $bom->is_active ? 'selected' : '' }}>Aktif</option>
                             <option value="0" {{ !$bom->is_active ? 'selected' : '' }}>Tidak Aktif</option>
@@ -92,7 +92,7 @@
                 <hr>
                 <div class="d-flex justify-content-end">
                     <a href="{{ route('bom.index') }}" class="btn btn-secondary me-2">Batal</a>
-                    <button type="submit" class="btn btn-warning px-4">Update BOM</button>
+                    <button type="submit" class="btn btn-warning px-4">Update Resep</button>
                 </div>
             </form>
         </div>

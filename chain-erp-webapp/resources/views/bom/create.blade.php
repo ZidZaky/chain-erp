@@ -1,5 +1,5 @@
 @extends('layouts.app')
-@section('title', 'Buat BOM Baru')
+@section('title', 'Buat Resep Baru')
 
 @section('content')
     <div class="mb-4">
@@ -22,7 +22,7 @@
                 @csrf
                 <div class="row mb-4 bg-light p-3 rounded">
                     <div class="col-md-4 mb-3">
-                        <label class="form-label fw-bold">Kode BOM</label>
+                        <label class="form-label fw-bold">Kode Resep</label>
                         <input type="text" name="bom_code" class="form-control" value="{{ old('bom_code') }}"
                             placeholder="BOM-001" required>
                     </div>
@@ -83,7 +83,7 @@
                 <hr>
                 <div class="d-flex justify-content-end">
                     <a href="{{ route('bom.index') }}" class="btn btn-secondary me-2">Batal</a>
-                    <button type="submit" class="btn btn-primary px-4">Simpan BOM</button>
+                    <button type="submit" class="btn btn-primary px-4">Simpan Resep</button>
                 </div>
             </form>
         </div>

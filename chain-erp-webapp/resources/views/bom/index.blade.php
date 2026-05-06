@@ -4,7 +4,7 @@
 @section('content')
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h3>Daftar Bill of Materials</h3>
-        <a href="{{ route('bom.create') }}" class="btn btn-primary">+ Buat BOM Baru</a>
+        <a href="{{ route('bom.create') }}" class="btn btn-primary">+ Buat Resep Baru</a>
     </div>
 
     @if (session('success'))
@@ -25,7 +25,7 @@
             <table id="bomTable" class="table table-hover w-100">
                 <thead class="table-light">
                     <tr>
-                        <th>Kode BOM</th>
+                        <th>Kode Resep</th>
                         <th>Produk Jadi (FG)</th>
                         <th>Status</th>
                         <th>Aksi</th>
@@ -47,13 +47,13 @@
                                 <a href="{{ route('bom.edit', $item->id) }}" class="btn btn-sm btn-outline-warning">Edit</a>
 
                                 <form action="{{ route('bom.duplicate', $item->id) }}" method="POST" class="d-inline"
-                                    onsubmit="return confirm('Duplikasi BOM ini?')">
+                                    onsubmit="return confirm('Duplikasi Resep ini?')">
                                     @csrf
                                     <button class="btn btn-sm btn-outline-secondary">Copy</button>
                                 </form>
 
                                 <form action="{{ route('bom.destroy', $item->id) }}" method="POST" class="d-inline"
-                                    onsubmit="return confirm('Yakin ingin menghapus BOM ini?')">
+                                    onsubmit="return confirm('Yakin ingin menghapus Resep ini?')">
                                     @csrf @method('DELETE')
                                     <button class="btn btn-sm btn-outline-danger">Hapus</button>
                                 </form>

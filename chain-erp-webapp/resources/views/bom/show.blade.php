@@ -1,5 +1,5 @@
 @extends('layouts.app')
-@section('title', 'Detail BOM')
+@section('title', 'Detail Bill Of Material (Resep)')
 
 @section('content')
     <div class="d-flex justify-content-between align-items-center mb-4">
@@ -12,7 +12,7 @@
             <div class="card shadow-sm border-0 h-100 bg-primary text-white">
                 <div class="card-body">
                     <h5 class="card-title border-bottom border-light pb-2">Produk Jadi (Level 0)</h5>
-                    <p class="mb-1"><strong>Kode BOM:</strong> {{ $bom->bom_code }}</p>
+                    <p class="mb-1"><strong>Kode Resep:</strong> {{ $bom->bom_code }}</p>
                     <p class="mb-1"><strong>Status:</strong> {{ $bom->is_active ? 'Aktif' : 'Tidak Aktif' }}</p>
                     <hr class="border-light">
                     <h4>{{ $bom->product->name ?? '-' }}</h4>

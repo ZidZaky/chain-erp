@@ -52,7 +52,7 @@
                     </div>
 
                     <p class="mb-1"><strong>Referensi MPS:</strong> {{ $wo->mps->mps_code ?? 'Manual (Tanpa MPS)' }}</p>
-                    <p class="mb-1"><strong>Kode BOM:</strong> {{ $wo->bom->bom_code ?? '-' }}</p>
+                    <p class="mb-1"><strong>Kode Resep:</strong> {{ $wo->bom->bom_code ?? '-' }}</p>
                     <hr>
                     <p class="mb-1"><strong>Tgl Mulai:</strong> {{ \Carbon\Carbon::parse($wo->start_date)->format('d F Y') }}</p>
                     <p class="mb-1 text-{{ $isOverdue ? 'danger fw-bold' : '' }}"><strong>Tgl Selesai (Target):</strong> {{ \Carbon\Carbon::parse($wo->end_date)->format('d F Y') }}</p>

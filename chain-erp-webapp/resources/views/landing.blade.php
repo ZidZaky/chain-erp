@@ -164,7 +164,7 @@
                             <div class="col-6">
                                 <div class="bg-light p-3 rounded text-center"><i
                                         class="bi bi-diagram-3 fs-3 text-info"></i><br><small
-                                        class="text-muted fw-bold">BOM Terpusat</small></div>
+                                        class="text-muted fw-bold">Bill Of Materials Terpusat</small></div>
                             </div>
                         </div>
                         <div
