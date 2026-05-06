@@ -11,7 +11,7 @@
         <div class="col-md-4 mb-4">
             <div class="card shadow-sm border-0 h-100 bg-primary text-white">
                 <div class="card-body">
-                    <h5 class="card-title border-bottom border-light pb-2">Produk Jadi (Level 0)</h5>
+                    <h5 class="card-title border-bottom border-light pb-2">Produk Jadi</h5>
                     <p class="mb-1"><strong>Kode Resep:</strong> {{ $bom->bom_code }}</p>
                     <p class="mb-1"><strong>Status:</strong> {{ $bom->is_active ? 'Aktif' : 'Tidak Aktif' }}</p>
                     <hr class="border-light">
@@ -25,7 +25,7 @@
         <div class="col-md-8 mb-4">
             <div class="card shadow-sm border-0 h-100">
                 <div class="card-header bg-white border-bottom">
-                    <h5 class="mb-0">Daftar Bahan Baku / Komponen (Level 1)</h5>
+                    <h5 class="mb-0">Daftar Bahan Baku / Komponen Yang Dibutuhkan</h5>
                 </div>
                 <div class="card-body p-0">
                     <table class="table table-hover mb-0">
