@@ -8,7 +8,34 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.datatables.net/1.13.4/css/dataTables.bootstrap5.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <script>
+        (function(m, a, z, e) {
+            var s, t, u, v;
+            try {
+                t = m.sessionStorage.getItem('maze-us');
+            } catch (err) {}
 
+            if (!t) {
+                t = new Date().getTime();
+                try {
+                    m.sessionStorage.setItem('maze-us', t);
+                } catch (err) {}
+            }
+
+            u = document.currentScript || (function() {
+                var w = document.getElementsByTagName('script');
+                return w[w.length - 1];
+            })();
+            v = u && u.nonce;
+
+            s = a.createElement('script');
+            s.src = z + '?apiKey=' + e;
+            s.async = true;
+            if (v) s.setAttribute('nonce', v);
+            a.getElementsByTagName('head')[0].appendChild(s);
+            m.mazeUniversalSnippetApiKey = e;
+        })(window, document, 'https://snippet.maze.co/maze-universal-loader.js', '4946b018-16dd-4f77-8ad5-c68bda98222e');
+    </script>
     <style>
         body {
             overflow-x: hidden;
