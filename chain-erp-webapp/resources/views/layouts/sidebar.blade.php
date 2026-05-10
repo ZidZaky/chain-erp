@@ -15,10 +15,10 @@
             <a href="{{ route('templates.index') }}" class="nav-link {{ Request::is('templates*') ? 'active' : '' }}">
                 <i class="bi bi-file-earmark-text"></i> <span>Template Dokumen</span>
             </a>
-            <div class="sidebar-heading">Reporting</div>
         @endif
 
-        @if (auth()->user()->role == 'Admin' || auth()->user()->role == 'Manager')
+        @if (in_array(auth()->user()->role, ['Admin', 'Manager']))
+            <div class="sidebar-heading">Reporting</div>
             <a href="{{ route('reports.index') }}" class="nav-link {{ Request::is('reports*') ? 'active' : '' }}">
                 <i class="bi bi-file-earmark-bar-graph"></i> <span>Export Laporan</span>
             </a>
@@ -43,6 +43,7 @@
         @endif
 
         @if (in_array(auth()->user()->role, ['Admin', 'Manager', 'Staff Gudang']))
+            <div class="sidebar-heading">Inventory & Outbound</div>
             <a href="{{ route('rak.index') }}" class="nav-link {{ Request::is('rak*') ? 'active' : '' }}">
                 <i class="bi bi-grid-3x3"></i> <span>Manajemen Inventaris</span>
             </a>
