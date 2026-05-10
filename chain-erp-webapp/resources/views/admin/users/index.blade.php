@@ -40,9 +40,10 @@
                                 @endif
                             </td>
                             <td>
-                                <a href="{{ route('users.edit', $user->id) }}"
-                                    class="btn btn-sm btn-outline-warning">Edit</a>
-
+                                @if (!$user->trashed())
+                                    <a href="{{ route('users.edit', $user->id) }}"
+                                        class="btn btn-sm btn-outline-warning">Edit</a>
+                                @endif
                                 @if ($user->trashed())
                                     {{-- Tombol untuk mengaktifkan kembali --}}
                                     <form action="{{ route('users.restore', $user->id) }}" method="POST" class="d-inline">

@@ -12,19 +12,20 @@
             <a href="{{ route('users.index') }}" class="nav-link {{ Request::is('users*') ? 'active' : '' }}">
                 <i class="bi bi-people"></i> <span>Manajemen User</span>
             </a>
+        @endif
+
+        @if (in_array(auth()->user()->role, ['Manager']))
+            <div class="sidebar-heading">Administrator</div>
             <a href="{{ route('templates.index') }}" class="nav-link {{ Request::is('templates*') ? 'active' : '' }}">
                 <i class="bi bi-file-earmark-text"></i> <span>Template Dokumen</span>
             </a>
-        @endif
-
-        @if (in_array(auth()->user()->role, ['Admin', 'Manager']))
             <div class="sidebar-heading">Reporting</div>
             <a href="{{ route('reports.index') }}" class="nav-link {{ Request::is('reports*') ? 'active' : '' }}">
                 <i class="bi bi-file-earmark-bar-graph"></i> <span>Export Laporan</span>
             </a>
         @endif
 
-        @if (in_array(auth()->user()->role, ['Admin', 'Manager', 'Staff Gudang', 'Staff QC']))
+        @if (in_array(auth()->user()->role, ['Manager', 'Staff Gudang', 'Staff QC']))
             <div class="sidebar-heading">Master Data</div>
             <a href="{{ route('products.index') }}" class="nav-link {{ Request::is('products*') ? 'active' : '' }}">
                 <i class="bi bi-box-seam"></i> <span>Material & Produk</span>
@@ -40,9 +41,6 @@
             <a href="{{ route('inbound.index') }}" class="nav-link {{ Request::is('inbound*') ? 'active' : '' }}">
                 <i class="bi bi-box-arrow-in-down"></i> <span>Inbound & Quality Check</span>
             </a>
-        @endif
-
-        @if (in_array(auth()->user()->role, ['Admin', 'Manager', 'Staff Gudang']))
             <div class="sidebar-heading">Inventory & Outbound</div>
             <a href="{{ route('rak.index') }}" class="nav-link {{ Request::is('rak*') ? 'active' : '' }}">
                 <i class="bi bi-grid-3x3"></i> <span>Manajemen Inventaris</span>

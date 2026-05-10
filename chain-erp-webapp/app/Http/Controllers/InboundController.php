@@ -36,14 +36,13 @@ class InboundController extends Controller
         try {
             $existingInbounds = InboundDelivery::pluck('reference_number')->toArray();
 
-            if ($type === 'Surat Jalan') { // UBAH: Dari Purchase Order ke Surat Jalan
-                // Ambil Surat Jalan yang sedang dalam perjalanan dan belum di-inbound
+            if ($type === 'Surat Jalan') {
                 $data = SuratJalan::with('purchaseOrders.details.material')
-                    ->where('status', 'On Delivery')
+                    // PERBAIKAN: Izinkan status On Delivery DAN Received untuk muncul
+                    ->whereIn('status', ['On Delivery', 'Received'])
                     ->whereNotIn('sj_number', $existingInbounds)
                     ->get();
             } else {
-                // SPK / Work Order tetap sama
                 $data = WorkOrder::with('product')
                     ->where('status', 'Completed')
                     ->whereNotIn('wo_number', $existingInbounds)
@@ -220,7 +219,6 @@ class InboundController extends Controller
 
             DB::commit();
             return redirect()->route('inbound.show', $id)->with('success', 'Data QC Berhasil Disimpan & Stok Diperbarui!');
-
         } catch (\Exception $e) {
             DB::rollBack();
             return redirect()->back()->with('error', $e->getMessage())->withInput();
@@ -305,7 +303,6 @@ class InboundController extends Controller
 
             DB::commit();
             return redirect()->route('inbound.index')->with('success', 'QC Selesai! Barang yang lolos berhasil disimpan ke Rak.');
-
         } catch (\Exception $e) {
             DB::rollBack();
             return back()->withErrors(['Terjadi kesalahan sistem database: ' . $e->getMessage()]);
@@ -323,12 +320,14 @@ class InboundController extends Controller
         // Update atau Create stok di pivot table
         $stok = $rak->stok_rak()->where('product_id', $productId)->first();
         if ($stok) {
-            $stok->increment('qty', $qty);
+            // PERBAIKAN: Jangan pakai increment() agar Observer terpanggil
+            $stok->qty += $qty;
+            $stok->save();
         } else {
             $rak->stok_rak()->create([
                 'product_id' => $productId,
                 'qty' => $qty
-            ]);
+            ]); // create() sudah otomatis memanggil Observer
         }
 
         // UPDATE STATUS RAK & ALERT

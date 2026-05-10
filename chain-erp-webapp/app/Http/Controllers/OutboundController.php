@@ -83,7 +83,6 @@ class OutboundController extends Controller
 
             DB::commit();
             return redirect()->route('outbound.index')->with('success', 'Draft Outbound berhasil dibuat. Menunggu proses Picking.');
-
         } catch (\Exception $e) {
             DB::rollBack();
             return back()->with('error', 'Gagal menyimpan data: ' . $e->getMessage())->withInput();
@@ -131,7 +130,6 @@ class OutboundController extends Controller
 
             DB::commit();
             return redirect()->route('outbound.show', $id)->with('success', 'Picking selesai! Barang siap untuk di-Packing.');
-
         } catch (\Exception $e) {
             DB::rollBack();
             return back()->with('error', $e->getMessage());
@@ -168,11 +166,14 @@ class OutboundController extends Controller
                             break;
 
                         if ($stok->qty >= $qtyToDeduct) {
-                            $stok->decrement('qty', $qtyToDeduct);
+                            // PERBAIKAN: Jangan pakai decrement() agar Observer terpanggil
+                            $stok->qty -= $qtyToDeduct;
+                            $stok->save();
+
                             $qtyToDeduct = 0;
                         } else {
                             $qtyToDeduct -= $stok->qty;
-                            $stok->update(['qty' => 0]);
+                            $stok->update(['qty' => 0]); // update() sudah otomatis memanggil Observer
                         }
                     }
 
@@ -234,7 +235,6 @@ class OutboundController extends Controller
             }
 
             return redirect()->route('outbound.show', $id)->with('success', $message);
-
         } catch (\Exception $e) {
             DB::rollBack();
             return back()->with('error', $e->getMessage());

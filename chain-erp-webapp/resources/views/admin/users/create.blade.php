@@ -28,7 +28,8 @@
                     <div class="col-md-6 mb-3">
                         <label class="form-label">Role Akses</label>
                         <select name="role" class="form-select" required>
-                            <option value="Staff">Staff</option>
+                            <option value="Staff Gudang">Staff Gudang</option>
+                            <option value="Staff QC">Staff QC</option>
                             <option value="Manager">Manager</option>
                             <option value="Admin">Admin</option>
                         </select>
