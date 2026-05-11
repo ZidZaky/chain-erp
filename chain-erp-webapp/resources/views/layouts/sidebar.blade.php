@@ -74,15 +74,19 @@
                 <i class="bi bi-truck-flatbed"></i> <span>Surat Jalan (Manifest)</span>
             </a>
         @endif
+        <div class="sidebar-heading mt-3">Bantuan</div>
+        <a href="{{ route('tutorial') }}" class="nav-link {{ Request::is('tutorial') ? 'active' : '' }}">
+            <i class="bi bi-book"></i> <span>Panduan Penggunaan</span>
+        </a>
     </div>
+</div>
 
-    <div class="p-3 mt-auto w-100 flex-shrink-0" style="background-color: #1a252f;">
-        <form action="{{ route('logout') }}" method="POST">
-            @csrf
-            <button type="submit"
-                class="nav-link text-danger border-0 bg-transparent w-100 text-start fw-bold p-0 ps-2">
-                <i class="bi bi-box-arrow-left"></i> Logout
-            </button>
-        </form>
-    </div>
+<div class="p-3 mt-auto w-100 flex-shrink-0" style="background-color: #1a252f;">
+    <form action="{{ route('logout') }}" method="POST">
+        @csrf
+        <button type="submit" class="nav-link text-danger border-0 bg-transparent w-100 text-start fw-bold p-0 ps-2">
+            <i class="bi bi-box-arrow-left"></i> Logout
+        </button>
+    </form>
+</div>
 </div>

@@ -41,6 +41,9 @@ Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
 // Halaman yang bisa diakses semua yang sudah login
 Route::middleware(['auth'])->group(function () {
+    Route::get('/tutorial', function () {
+        return view('tutorial');
+    })->name('tutorial');
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
     // ==========================================
