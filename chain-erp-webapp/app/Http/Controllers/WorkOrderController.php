@@ -6,6 +6,8 @@ use App\Models\WorkOrder;
 use App\Models\MasterProductionSchedule;
 use App\Models\Product;
 use App\Models\BomHeader;
+use App\Models\Rak;
+use App\Models\StokRak;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -79,17 +81,32 @@ class WorkOrderController extends Controller
     public function show($id)
     {
         $wo = WorkOrder::with(['product.unit', 'bom.bomDetails.material.unit', 'mps', 'progress.user', 'userStarted', 'userCompleted'])->findOrFail($id);
-        return view('work_orders.show', compact('wo'));
+        
+        $raks = Rak::where('tipe_rak', 'Reguler')
+            ->where('status', '!=', 'Penuh')
+            ->get();
+
+        // Ambil stok dari rak untuk tiap material yang dibutuhkan
+        $materialIds = $wo->bom->bomDetails->pluck('material_id');
+        $stokRaks = StokRak::with('rak')
+            ->whereIn('product_id', $materialIds)
+            ->where('qty', '>', 0)
+            ->get()
+            ->groupBy('product_id');
+
+        return view('work_orders.show', compact('wo', 'raks', 'stokRaks'));
     }
 
     // =========================================================================
     // FR19: LOGIKA BACKFLUSHING (Kurangi stok otomatis saat "On Process")
     // =========================================================================
-    public function startProduction($id)
+    public function startProduction(Request $request, $id)
     {
         $wo = WorkOrder::with('bom.bomDetails.material')->findOrFail($id);
 
         if ($wo->status != 'Scheduled') return back()->with('error', 'Hanya SPK berstatus Scheduled yang bisa dimulai.');
+
+        $picks = $request->input('picks', []);
 
         DB::beginTransaction();
         try {
@@ -97,18 +114,34 @@ class WorkOrderController extends Controller
                 $material = $detail->material;
                 $qtyNeeded = $detail->quantity * $wo->qty_target;
 
-                if ($material->stock_quantity < $qtyNeeded) {
-                    throw new \Exception("Stok material {$material->name} kurang! Butuh {$qtyNeeded}, hanya ada {$material->stock_quantity}.");
+                $pickedQtys = $picks[$material->id] ?? [];
+                $totalPicked = array_sum($pickedQtys);
+
+                // Validasi jumlah yang di-pick (mengizinkan toleransi float kecil)
+                if (abs($totalPicked - $qtyNeeded) > 0.001) {
+                    throw new \Exception("Total pengambilan untuk material {$material->name} harus sebesar {$qtyNeeded}, namun yang dipilih {$totalPicked}.");
                 }
-                $material->stock_quantity -= $qtyNeeded;
-                $material->save();
+
+                // Potong stok dari Rak yang dipilih user
+                foreach ($pickedQtys as $rakId => $qtyToDeduct) {
+                    if ($qtyToDeduct <= 0) continue;
+                    
+                    $stokRak = StokRak::where('product_id', $material->id)->where('rak_id', $rakId)->first();
+                    
+                    if (!$stokRak || $stokRak->qty < $qtyToDeduct) {
+                        throw new \Exception("Stok {$material->name} di rak yang dipilih tidak mencukupi atau tidak ditemukan.");
+                    }
+                    
+                    $stokRak->qty -= $qtyToDeduct;
+                    $stokRak->save();
+                }
             }
 
             // Catat siapa yang memulai
             $wo->update(['status' => 'On Process', 'user_started_id' => auth()->id()]);
 
             DB::commit();
-            return back()->with('success', 'Produksi Dimulai! Stok bahan baku telah dikurangi secara otomatis.');
+            return back()->with('success', 'Produksi Dimulai! Stok bahan baku telah dikurangi dari rak sesuai pilihan.');
         } catch (\Exception $e) {
             DB::rollBack();
             return back()->with('error', 'Gagal memulai produksi: ' . $e->getMessage());
@@ -118,7 +151,7 @@ class WorkOrderController extends Controller
     // =========================================================================
     // FR19: SELESAI PRODUKSI (Tambah stok FG otomatis saat "Completed")
     // =========================================================================
-    public function finishProduction($id)
+    public function finishProduction(Request $request, $id)
     {
         $wo = WorkOrder::with('product')->findOrFail($id);
 
@@ -130,8 +163,16 @@ class WorkOrderController extends Controller
             $remaining = $wo->qty_target - $wo->qty_completed;
             if ($remaining > 0) {
                 $fg = $wo->product;
-                $fg->stock_quantity += $remaining;
-                $fg->save();
+                
+                // Cari rak default jika form dikirim tanpa pilihan rak, atau rak pertama
+                $rakId = $request->rak_id;
+                if (!$rakId) {
+                    $defaultRak = Rak::where('tipe_rak', 'Reguler')->where('status', '!=', 'Penuh')->first();
+                    if (!$defaultRak) throw new \Exception("Tidak ada rak tersedia untuk menyimpan sisa barang jadi.");
+                    $rakId = $defaultRak->id;
+                }
+
+                $this->updateStokRak($rakId, $fg->id, $remaining);
 
                 $wo->qty_completed += $remaining;
 
@@ -174,12 +215,18 @@ class WorkOrderController extends Controller
             // Jika statusnya "On Process", berarti stok bahan baku sudah terlanjur dipotong.
             // Kita harus KEMBALIKAN stoknya (Reverse Backflushing).
             if ($wo->status == 'On Process') {
+                $defaultRak = Rak::where('tipe_rak', 'Reguler')->where('status', '!=', 'Penuh')->first();
+                
+                if (!$defaultRak) {
+                    throw new \Exception("Tidak ada rak tersedia untuk mengembalikan bahan baku.");
+                }
+
                 foreach ($wo->bom->bomDetails as $detail) {
                     $material = $detail->material;
                     $qtyReturned = $detail->quantity * $wo->qty_target;
 
-                    $material->stock_quantity += $qtyReturned; // Tambahkan kembali ke gudang
-                    $material->save();
+                    // Kembalikan ke rak default
+                    $this->updateStokRak($defaultRak->id, $material->id, $qtyReturned);
                 }
                 $pesanTambahan = ' Stok bahan baku telah dikembalikan ke gudang.';
             }
@@ -205,7 +252,8 @@ class WorkOrderController extends Controller
         $wo = WorkOrder::with('product')->findOrFail($id);
 
         $request->validate([
-            'qty_today' => 'required|numeric|min:0.01'
+            'qty_today' => 'required|numeric|min:0.01',
+            'rak_id' => 'required|exists:rak,id'
         ]);
 
         DB::beginTransaction();
@@ -218,20 +266,49 @@ class WorkOrderController extends Controller
                 'notes' => $request->notes
             ]);
 
-            // 2. Tambah Stok Barang Jadi (Partial Receipt)
-            $fg = $wo->product;
-            $fg->stock_quantity += $request->qty_today;
-            $fg->save();
+            // 2. Tambah Stok Barang Jadi ke Rak
+            $this->updateStokRak($request->rak_id, $wo->product_id, $request->qty_today);
 
             // 3. Update Progress di SPK
             $wo->qty_completed += $request->qty_today;
             $wo->save();
 
             DB::commit();
-            return back()->with('success', "Progress berhasil dicatat! {$request->qty_today} unit {$fg->name} telah masuk ke gudang.");
+            return back()->with('success', "Progress berhasil dicatat! {$request->qty_today} unit {$wo->product->name} telah masuk ke rak yang dipilih.");
         } catch (\Exception $e) {
             DB::rollBack();
             return back()->with('error', 'Gagal mencatat progress: ' . $e->getMessage());
+        }
+    }
+    
+    /**
+     * Helper untuk menambah stok ke Rak tertentu
+     */
+    private function updateStokRak($rakId, $productId, $qty)
+    {
+        $rak = Rak::findOrFail($rakId);
+
+        $stok = $rak->stok_rak()->where('product_id', $productId)->first();
+        if ($stok) {
+            $stok->qty += $qty;
+            $stok->save();
+        } else {
+            $rak->stok_rak()->create([
+                'product_id' => $productId,
+                'qty' => $qty
+            ]);
+        }
+
+        // Update status rak jika diperlukan
+        $totalSkrg = $rak->total_qty ?? $rak->stok_rak()->sum('qty');
+        $persentase = ($totalSkrg / $rak->kapasitas) * 100;
+
+        if ($totalSkrg >= $rak->kapasitas) {
+            $rak->update(['status' => 'Penuh']);
+        } elseif ($persentase >= 90) {
+            $rak->update(['status' => 'Hampir Penuh']);
+        } else {
+            $rak->update(['status' => 'Tersedia']);
         }
     }
 }

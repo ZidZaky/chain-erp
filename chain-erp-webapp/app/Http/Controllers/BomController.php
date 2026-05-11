@@ -30,37 +30,43 @@ class BomController extends Controller
     // FR10: Simpan Struktur BOM
     public function store(Request $request)
     {
+        // 1. Buang validasi 'is_active' karena kita akan set otomatis
         $request->validate([
             'bom_code' => 'required|unique:bom_headers,bom_code',
             'product_id' => 'required|exists:products,id',
-            'material_id' => 'required|array|min:1', // Harus ada minimal 1 material
+            'material_id' => 'required|array|min:1',
             'quantity' => 'required|array|min:1',
         ]);
 
         DB::beginTransaction();
         try {
-            // 1. Simpan Header
+            // 2. LOGIKA OTOMATIS: Matikan resep lain untuk produk yang sama,
+            // karena resep yang baru dibuat ini akan menjadi satu-satunya yang Aktif.
+            BomHeader::where('product_id', $request->product_id)
+                ->update(['is_active' => false]);
+
+            // 3. Simpan Header (Otomatis Aktif)
             $bomHeader = BomHeader::create([
                 'bom_code' => $request->bom_code,
                 'product_id' => $request->product_id,
                 'notes' => $request->notes,
-                'is_active' => true,
+                'is_active' => true, // SET OTOMATIS TRUE
             ]);
 
-            // 2. Simpan Details (Looping array material yang diinput)
-            foreach ($request->material_id as $key => $materialId) {
+            // 4. Simpan Detail Bahan Baku
+            foreach ($request->material_id as $index => $materialId) {
                 BomDetail::create([
                     'bom_header_id' => $bomHeader->id,
                     'material_id' => $materialId,
-                    'quantity' => $request->quantity[$key],
+                    'quantity' => $request->quantity[$index],
                 ]);
             }
 
             DB::commit();
-            return redirect()->route('bom.index')->with('success', 'BOM berhasil disimpan!');
+            return redirect()->route('bom.index')->with('success', 'BOM baru berhasil dibuat dan otomatis diaktifkan!');
         } catch (\Exception $e) {
             DB::rollBack();
-            return back()->with('error', 'Terjadi kesalahan: ' . $e->getMessage());
+            return back()->with('error', 'Gagal menyimpan BOM: ' . $e->getMessage());
         }
     }
 
@@ -84,38 +90,46 @@ class BomController extends Controller
     // FR11: Update Komposisi
     public function update(Request $request, $id)
     {
-        $bomHeader = BomHeader::findOrFail($id);
-
         $request->validate([
             'bom_code' => 'required|unique:bom_headers,bom_code,' . $id,
+            'is_active' => 'required|boolean',
             'material_id' => 'required|array|min:1',
             'quantity' => 'required|array|min:1',
         ]);
 
+        $bom = BomHeader::findOrFail($id);
+
         DB::beginTransaction();
         try {
-            $bomHeader->update([
+            // LOGIKA PENTING: Jika resep ini diupdate jadi AKTIF, matikan resep lain untuk produk yang sama
+            if ($request->is_active) {
+                BomHeader::where('product_id', $bom->product_id)
+                    ->where('id', '!=', $bom->id) // Kecuali resep yang sedang diedit ini
+                    ->update(['is_active' => false]);
+            }
+
+            // 1. Update Header
+            $bom->update([
                 'bom_code' => $request->bom_code,
                 'notes' => $request->notes,
-                'is_active' => $request->is_active ?? true,
+                'is_active' => $request->is_active,
             ]);
 
-            // Hapus detail lama, masukkan yang baru (cara paling aman & mudah untuk update komposisi)
-            $bomHeader->bomDetails()->delete();
-
-            foreach ($request->material_id as $key => $materialId) {
+            // 2. Hapus detail lama, ganti yang baru
+            $bom->bomDetails()->delete();
+            foreach ($request->material_id as $index => $materialId) {
                 BomDetail::create([
-                    'bom_header_id' => $bomHeader->id,
+                    'bom_header_id' => $bom->id,
                     'material_id' => $materialId,
-                    'quantity' => $request->quantity[$key],
+                    'quantity' => $request->quantity[$index],
                 ]);
             }
 
             DB::commit();
-            return redirect()->route('bom.index')->with('success', 'BOM berhasil diupdate!');
+            return redirect()->route('bom.index')->with('success', 'BOM berhasil diperbarui!');
         } catch (\Exception $e) {
             DB::rollBack();
-            return back()->with('error', 'Terjadi kesalahan saat update.');
+            return back()->with('error', 'Gagal memperbarui BOM: ' . $e->getMessage());
         }
     }
 
@@ -153,10 +167,38 @@ class BomController extends Controller
         }
     }
 
-    public function destroy($id)
+    public function toggleActive($id)
     {
         $bom = BomHeader::findOrFail($id);
-        $bom->delete(); // Pastikan ada konfirmasi jika BOM ini sudah dipakai di MRP
-        return back()->with('success', 'BOM dihapus!');
+
+        DB::beginTransaction();
+        try {
+            if (!$bom->is_active) {
+                // Jika mau diaktifkan, matikan resep lain dulu
+                BomHeader::where('product_id', $bom->product_id)
+                    ->where('id', '!=', $bom->id)
+                    ->update(['is_active' => false]);
+
+                $bom->is_active = true;
+                $message = 'Resep berhasil diaktifkan! Resep lama untuk produk ini otomatis dinonaktifkan.';
+            } else {
+                // Jika mau dimatikan (Boleh saja tidak ada resep yang aktif sementara)
+                $bom->is_active = false;
+                $message = 'Resep berhasil dinonaktifkan!';
+            }
+
+            $bom->save();
+            DB::commit();
+
+            return redirect()->back()->with('success', $message);
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return back()->with('error', 'Terjadi kesalahan: ' . $e->getMessage());
+        }
+    }
+
+    public function destroy($id)
+    {
+        return redirect()->route('bom.index')->with('error', 'Data resep tidak boleh dihapus untuk menjaga riwayat produksi. Silakan gunakan tombol Nonaktifkan.');
     }
 }

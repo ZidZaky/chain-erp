@@ -52,10 +52,12 @@
                                     <button class="btn btn-sm btn-outline-secondary">Copy</button>
                                 </form>
 
-                                <form action="{{ route('bom.destroy', $item->id) }}" method="POST" class="d-inline"
-                                    onsubmit="return confirm('Yakin ingin menghapus Resep ini?')">
-                                    @csrf @method('DELETE')
-                                    <button class="btn btn-sm btn-outline-danger">Hapus</button>
+                                <form action="{{ route('bom.toggle', $item->id) }}" method="POST" class="d-inline"
+                                    onsubmit="return confirm('Yakin ingin mengubah status resep ini?')">
+                                    @csrf
+                                    <button class="btn btn-sm {{ $item->is_active ? 'btn-danger' : 'btn-success' }}">
+                                        {{ $item->is_active ? 'Nonaktifkan' : 'Aktifkan' }}
+                                    </button>
                                 </form>
                             </td>
                         </tr>

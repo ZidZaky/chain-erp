@@ -74,7 +74,7 @@ Route::middleware(['auth'])->group(function () {
 
         // Modul Inbound & QC (Dilihat oleh Gudang untuk naruh barang, diproses oleh QC)
         Route::get('inbound/get-reference-data', [InboundController::class, 'getReferenceData'])->name('inbound.getReference');
-        Route::get('inbound/{id}/report', [InboundController::class, 'printReport'])->name('inbound.report');
+        Route::get('inbound/{id}/report', [InboundController::class, 'printReport'])->name('inbound.printReport');
 
         // PERBAIKAN: Ubah name('inbound.qc.store') menjadi name('inbound.qc')
         Route::post('inbound/{id}/qc', [InboundController::class, 'processQc'])->name('inbound.qc');
@@ -99,6 +99,7 @@ Route::middleware(['auth'])->group(function () {
         Route::resource('outbound', OutboundController::class);
 
         // --- ENGINEERING & PLAN (PRODUKSI) ---
+        Route::post('bom/{id}/toggle', [App\Http\Controllers\BomController::class, 'toggleActive'])->name('bom.toggle');
         Route::post('bom/{id}/duplicate', [App\Http\Controllers\BomController::class, 'duplicate'])->name('bom.duplicate');
         Route::resource('bom', App\Http\Controllers\BomController::class);
 
