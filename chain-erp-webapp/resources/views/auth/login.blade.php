@@ -72,12 +72,6 @@
                         <h5 class="text-center mb-4">Silakan Login</h5>
                         @include('components.auth-messages')
 
-                        @if ($errors->any())
-                            <div class="alert alert-danger py-2">
-                                <small>{{ $errors->first() }}</small>
-                            </div>
-                        @endif
-
                         <form action="/login" method="POST">
                             @csrf
                             <div class="mb-3">

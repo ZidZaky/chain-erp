@@ -11,12 +11,14 @@
                     <div>
                         <h4 class="mb-1">Selamat Datang kembali, {{ auth()->user()->name }}! 👋</h4>
                         <p class="mb-0 text-light">Kamu login sebagai <strong>{{ auth()->user()->role }}</strong>.
-                            @if (in_array(auth()->user()->role, ['Admin', 'Manager']))
-                                Berikut adalah ringkasan operasional dan pengadaan hari ini.
+                            @if (auth()->user()->role == 'Admin')
+                                Selamat Datang Admin Aplikasi, Silahkan pilih menu yang tersedia untuk manajemen aplikasi.
+                            @elseif (auth()->user()->role == 'Manager')
+                                Berikut adalah ringkasan operasional, pengadaan, dan sistem hari ini.
                             @elseif(auth()->user()->role == 'Staff Gudang')
                                 Berikut adalah pantauan stok dan operasional gudang hari ini.
                             @elseif(auth()->user()->role == 'Staff QC')
-                                Pastikan kualitas barang yang masuk di menu Inbound sesuai standar.
+                                Pantau dan pastikan barang yang masuk segera diinspeksi sesuai standar kualitas.
                             @endif
                         </p>
                     </div>
@@ -28,50 +30,37 @@
         </div>
     </div>
 
-    <div class="row mb-4">
-        <div class="col-md-{{ auth()->user()->role == 'Staff QC' ? '6' : '3' }} mb-3 mb-md-0">
-            <div class="card shadow-sm border-0 border-start border-4 border-info h-100">
-                <div class="card-body">
-                    <div class="d-flex justify-content-between align-items-center">
+    @if (auth()->user()->role == 'Admin')
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card shadow-sm border-0 bg-light">
+                    <div class="card-body py-2 d-flex align-items-center justify-content-between">
+                        <span class="fw-bold text-dark"><i class="bi bi-shield-lock me-2"></i> Akses Cepat
+                            Administrator:</span>
                         <div>
-                            <h6 class="text-muted mb-2">Total Bahan Baku (RM)</h6>
-                            <h3 class="mb-0 fw-bold">{{ $totalMaterials }}</h3>
-                        </div>
-                        <div class="bg-info bg-opacity-10 p-3 rounded-circle text-info">
-                            <i class="bi bi-box-seam fs-4"></i>
+                            <a href="{{ route('users.index') }}" class="btn btn-sm btn-dark shadow-sm me-2"><i
+                                    class="bi bi-people"></i> Kelola User</a>
+                            <a href="{{ route('templates.index') }}" class="btn btn-sm btn-outline-dark shadow-sm"><i
+                                    class="bi bi-file-earmark-text"></i> Template Dokumen</a>
                         </div>
                     </div>
                 </div>
             </div>
         </div>
+    @endif
 
-        <div class="col-md-{{ auth()->user()->role == 'Staff QC' ? '6' : '3' }} mb-3 mb-md-0">
-            <div class="card shadow-sm border-0 border-start border-4 border-success h-100">
-                <div class="card-body">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div>
-                            <h6 class="text-muted mb-2">Total Barang Jadi (FG)</h6>
-                            <h3 class="mb-0 fw-bold">{{ $totalFG }}</h3>
-                        </div>
-                        <div class="bg-success bg-opacity-10 p-3 rounded-circle text-success">
-                            <i class="bi bi-check-circle fs-4"></i>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        @if (in_array(auth()->user()->role, ['Admin', 'Manager', 'Staff Gudang']))
+    @if (auth()->user()->role != 'Admin')
+        <div class="row mb-4">
             <div class="col-md-3 mb-3 mb-md-0">
-                <div class="card shadow-sm border-0 border-start border-4 border-warning h-100">
+                <div class="card shadow-sm border-0 border-start border-4 border-info h-100">
                     <div class="card-body">
                         <div class="d-flex justify-content-between align-items-center">
                             <div>
-                                <h6 class="text-muted mb-2">Purchase Order Aktif</h6>
-                                <h3 class="mb-0 fw-bold">{{ $activePOs }}</h3>
+                                <h6 class="text-muted mb-2">Bahan Baku (RM)</h6>
+                                <h3 class="mb-0 fw-bold">{{ $totalMaterials ?? 0 }}</h3>
                             </div>
-                            <div class="bg-warning bg-opacity-10 p-3 rounded-circle text-warning">
-                                <i class="bi bi-cart3 fs-4"></i>
+                            <div class="bg-info bg-opacity-10 p-3 rounded-circle text-info">
+                                <i class="bi bi-box-seam fs-4"></i>
                             </div>
                         </div>
                     </div>
@@ -79,55 +68,167 @@
             </div>
 
             <div class="col-md-3 mb-3 mb-md-0">
-                <div class="card shadow-sm border-0 border-start border-4 border-danger h-100">
+                <div class="card shadow-sm border-0 border-start border-4 border-success h-100">
                     <div class="card-body">
                         <div class="d-flex justify-content-between align-items-center">
                             <div>
-                                <h6 class="text-muted mb-2">Krisis Stok (Butuh PO)</h6>
-                                <h3 class="mb-0 fw-bold text-danger">{{ $lowStockCount }}</h3>
+                                <h6 class="text-muted mb-2">Barang Jadi (FG)</h6>
+                                <h3 class="mb-0 fw-bold">{{ $totalFG ?? 0 }}</h3>
                             </div>
-                            <div class="bg-danger bg-opacity-10 p-3 rounded-circle text-danger">
-                                <i class="bi bi-exclamation-triangle fs-4"></i>
+                            <div class="bg-success bg-opacity-10 p-3 rounded-circle text-success">
+                                <i class="bi bi-check-circle fs-4"></i>
                             </div>
                         </div>
                     </div>
                 </div>
             </div>
-        @endif
-    </div>
 
-    @if (in_array(auth()->user()->role, ['Admin', 'Manager', 'Staff Gudang']))
+            @if (in_array(auth()->user()->role, ['Manager', 'Staff Gudang']))
+                <div class="col-md-3 mb-3 mb-md-0">
+                    <div class="card shadow-sm border-0 border-start border-4 border-warning h-100">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h6 class="text-muted mb-2">PO Aktif</h6>
+                                    <h3 class="mb-0 fw-bold">{{ $activePOs ?? 0 }}</h3>
+                                </div>
+                                <div class="bg-warning bg-opacity-10 p-3 rounded-circle text-warning">
+                                    <i class="bi bi-cart3 fs-4"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-3 mb-3 mb-md-0">
+                    <div class="card shadow-sm border-0 border-start border-4 border-danger h-100">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h6 class="text-muted mb-2">Krisis Stok</h6>
+                                    <h3 class="mb-0 fw-bold text-danger">{{ $lowStockCount ?? 0 }}</h3>
+                                </div>
+                                <div class="bg-danger bg-opacity-10 p-3 rounded-circle text-danger">
+                                    <i class="bi bi-exclamation-triangle fs-4"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            @endif
+
+            @if (auth()->user()->role == 'Staff QC')
+                <div class="col-md-6 mb-3 mb-md-0">
+                    <div
+                        class="card shadow-sm border-0 border-start border-4 border-warning h-100 bg-warning bg-opacity-10">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h6 class="text-dark mb-2 fw-bold">Dokumen Menunggu QC</h6>
+                                    <h3 class="mb-0 fw-bold text-dark">{{ $pendingInboundCount ?? 0 }} <span
+                                            class="fs-6 fw-normal">Antrean</span></h3>
+                                </div>
+                                <div class="bg-white shadow-sm p-3 rounded-circle text-warning">
+                                    <i class="bi bi-clipboard-check fs-4"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            @endif
+        </div>
+    @endif
+
+    @if (auth()->user()->role == 'Staff QC')
+        <div class="row">
+            <div class="col-12">
+                <div class="card shadow-sm border-0">
+                    <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
+                        <h6 class="mb-0 fw-bold text-warning text-dark"><i class="bi bi-truck-flatbed me-2"></i> Antrean
+                            Barang Tiba (Perlu Inspeksi)</h6>
+                        <a href="{{ route('inbound.index') }}" class="btn btn-sm btn-outline-dark">Buka Modul Inbound</a>
+                    </div>
+                    <div class="card-body p-0">
+                        @if (isset($pendingInbounds) && count($pendingInbounds) > 0)
+                            <div class="table-responsive">
+                                <table class="table table-hover align-middle mb-0">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th class="ps-4">No. Dokumen</th>
+                                            <th>Tipe Dokumen</th>
+                                            <th>Tanggal Masuk</th>
+                                            <th class="text-center">Status</th>
+                                            <th class="text-center pe-4">Aksi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach ($pendingInbounds as $inb)
+                                            <tr>
+                                                <td class="ps-4 fw-bold">{{ $inb->reference_number }}</td>
+                                                <td><span class="badge bg-secondary">{{ $inb->reference_type }}</span></td>
+                                                <td>{{ \Carbon\Carbon::parse($inb->received_date)->format('d M Y') }}</td>
+                                                <td class="text-center">
+                                                    <span class="badge bg-warning text-dark"><i
+                                                            class="bi bi-hourglass-split"></i> {{ $inb->status }}</span>
+                                                </td>
+                                                <td class="text-center pe-4">
+                                                    <a href="{{ route('inbound.show', $inb->id) }}"
+                                                        class="btn btn-sm btn-primary shadow-sm">
+                                                        <i class="bi bi-clipboard-check"></i> Proses QC
+                                                    </a>
+                                                </td>
+                                            </tr>
+                                        @endforeach
+                                    </tbody>
+                                </table>
+                            </div>
+                        @else
+                            <div class="text-center p-5 text-muted">
+                                <i class="bi bi-box-seam fs-1 text-success mb-2 d-block"></i>
+                                Tidak ada antrean kedatangan barang. Semua telah di-QC!
+                            </div>
+                        @endif
+                    </div>
+                </div>
+            </div>
+        </div>
+    @endif
+
+    @if (in_array(auth()->user()->role, ['Manager', 'Staff Gudang']))
         <div class="row mb-4">
             <div class="col-md-7 mb-3 mb-md-0">
                 <div class="card shadow-sm border-0 h-100">
                     <div class="card-header bg-white border-bottom d-flex justify-content-between align-items-center py-3">
                         <h6 class="mb-0 fw-bold text-danger"><i class="bi bi-bell-fill me-2"></i> Peringatan Stok Menipis
                         </h6>
-                        <a href="{{ route('products.index') }}" class="btn btn-sm btn-outline-secondary">Lihat Semua</a>
+                        <a href="{{ route('po.create') }}" class="btn btn-sm btn-outline-primary"><i
+                                class="bi bi-cart-plus"></i> Buat PO</a>
                     </div>
                     <div class="card-body p-0">
-                        @if (count($lowStockItems) > 0)
-                            <table class="table table-hover mb-0">
+                        @if (isset($lowStockItems) && count($lowStockItems) > 0)
+                            <table class="table table-hover mb-0 align-middle">
                                 <thead class="table-light">
                                     <tr>
-                                        <th>SKU</th>
-                                        <th>Nama Material</th>
-                                        <th class="text-end">Stok Saat Ini</th>
+                                        <th class="ps-3">SKU & Material</th>
+                                        <th class="text-end">Stok Tersisa</th>
                                         <th class="text-end">Min. Stok</th>
-                                        <th>Status</th>
+                                        <th class="pe-3 text-center">Status</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     @foreach ($lowStockItems as $item)
                                         <tr>
-                                            <td><span class="badge bg-secondary">{{ $item->sku }}</span></td>
-                                            <td>{{ $item->name }}</td>
+                                            <td class="ps-3">
+                                                <span class="badge bg-secondary mb-1">{{ $item->sku }}</span><br>
+                                                <span class="fw-bold">{{ $item->name }}</span>
+                                            </td>
                                             <td class="text-end fw-bold text-danger">
                                                 {{ number_format($item->stock_quantity, 2) }}
                                                 {{ $item->unit->symbol ?? '' }}
                                             </td>
                                             <td class="text-end">{{ number_format($item->min_stock, 2) }}</td>
-                                            <td><span class="badge bg-danger">Kritis</span></td>
+                                            <td class="pe-3 text-center"><span
+                                                    class="badge bg-danger rounded-pill">Kritis</span></td>
                                         </tr>
                                     @endforeach
                                 </tbody>
@@ -144,24 +245,27 @@
 
             <div class="col-md-5">
                 <div class="card shadow-sm border-0 h-100">
-                    <div class="card-header bg-white border-bottom py-3">
+                    <div class="card-header bg-white border-bottom d-flex justify-content-between align-items-center py-3">
                         <h6 class="mb-0 fw-bold text-primary"><i class="bi bi-calendar-check me-2"></i> Jadwal Produksi
                             Mendatang</h6>
+                        <a href="{{ route('mps.index') }}" class="btn btn-sm btn-outline-secondary">MPS <i
+                                class="bi bi-arrow-right"></i></a>
                     </div>
                     <div class="card-body p-0">
-                        @if (count($upcomingMPS) > 0)
+                        @if (isset($upcomingMPS) && count($upcomingMPS) > 0)
                             <ul class="list-group list-group-flush">
                                 @foreach ($upcomingMPS as $mps)
                                     <li class="list-group-item d-flex justify-content-between align-items-center py-3">
                                         <div>
-                                            <h6 class="mb-0 fw-bold">{{ $mps->product->name ?? 'Produk Dihapus' }}</h6>
-                                            <small class="text-muted">Target:
+                                            <h6 class="mb-1 fw-bold">{{ $mps->product->name ?? 'Produk Dihapus' }}</h6>
+                                            <small class="text-muted"><i class="bi bi-clock"></i> Target:
                                                 {{ \Carbon\Carbon::parse($mps->target_date)->format('d M Y') }}</small>
                                         </div>
                                         <div class="text-end">
-                                            <span class="badge bg-primary rounded-pill mb-1 d-block">{{ $mps->qty_plan }}
+                                            <span class="badge bg-primary rounded-pill mb-1">{{ $mps->qty_plan }}
                                                 {{ $mps->product->unit->symbol ?? 'Unit' }}</span>
-                                            <span class="badge bg-light text-dark border"
+                                            <br>
+                                            <span class="badge bg-light text-dark border border-secondary"
                                                 style="font-size: 0.7rem;">{{ $mps->status }}</span>
                                         </div>
                                     </li>
@@ -173,49 +277,46 @@
                             </div>
                         @endif
                     </div>
-                    <div class="card-footer bg-white text-center">
-                        <a href="{{ route('mps.index') }}" class="text-decoration-none small">Ke Halaman MPS <i
-                                class="bi bi-arrow-right"></i></a>
-                    </div>
                 </div>
             </div>
         </div>
-    @endif
 
-    @if (in_array(auth()->user()->role, ['Admin', 'Manager', 'Staff Gudang']))
         <div class="row">
             <div class="col-12">
                 <div class="card shadow-sm border-0">
-                    <div class="card-header bg-white border-bottom py-3">
-                        <h6 class="mb-0 fw-bold"><i class="bi bi-cart3 me-2"></i> Aktivitas Purchase Order (PO) Terbaru</h6>
+                    <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
+                        <h6 class="mb-0 fw-bold"><i class="bi bi-cart3 me-2"></i> Aktivitas Purchase Order (PO) Terbaru
+                        </h6>
+                        <a href="{{ route('po.index') }}" class="btn btn-sm btn-primary">Lihat Semua PO</a>
                     </div>
                     <div class="card-body p-0">
                         <div class="table-responsive">
-                            <table class="table table-hover mb-0">
+                            <table class="table table-hover align-middle mb-0">
                                 <thead class="table-light">
                                     <tr>
-                                        <th>No. PO</th>
+                                        <th class="ps-4">No. PO</th>
                                         <th>Tanggal</th>
                                         <th>Supplier</th>
-                                        @if (in_array(auth()->user()->role, ['Admin', 'Manager']))
-                                            <th>Total (Rp)</th>
+                                        @if (auth()->user()->role == 'Manager')
+                                            <th class="text-end">Total (Rp)</th>
                                         @endif
-                                        <th>Status</th>
-                                        <th>Aksi</th>
+                                        <th class="text-center">Status</th>
+                                        <th class="text-center pe-4">Aksi</th>
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    @forelse($recentPOs as $po)
+                                    @forelse($recentPOs ?? [] as $po)
                                         <tr>
-                                            <td class="fw-bold">{{ $po->po_number }}</td>
+                                            <td class="ps-4 fw-bold text-primary">{{ $po->po_number }}</td>
                                             <td>{{ \Carbon\Carbon::parse($po->order_date)->format('d M Y') }}</td>
                                             <td>{{ $po->supplier->name ?? '-' }}</td>
 
-                                            @if (in_array(auth()->user()->role, ['Admin', 'Manager']))
-                                                <td>{{ number_format($po->total_amount, 0, ',', '.') }}</td>
+                                            @if (auth()->user()->role == 'Manager')
+                                                <td class="text-end fw-bold">
+                                                    {{ number_format($po->total_amount, 0, ',', '.') }}</td>
                                             @endif
 
-                                            <td>
+                                            <td class="text-center">
                                                 @php
                                                     $badgeColor = 'secondary';
                                                     if ($po->status == 'Submitted') {
@@ -224,23 +325,32 @@
                                                     if ($po->status == 'Approved') {
                                                         $badgeColor = 'primary';
                                                     }
-                                                    if ($po->status == 'Rejected') {
+                                                    if (
+                                                        in_array($po->status, [
+                                                            'Need Revision',
+                                                            'Rejected',
+                                                            'Dibatalkan',
+                                                        ])
+                                                    ) {
                                                         $badgeColor = 'danger';
                                                     }
                                                     if ($po->status == 'Selesai') {
                                                         $badgeColor = 'success';
                                                     }
+                                                    if ($po->status == 'On Delivery') {
+                                                        $badgeColor = 'info text-dark';
+                                                    }
                                                 @endphp
                                                 <span class="badge bg-{{ $badgeColor }}">{{ $po->status }}</span>
                                             </td>
-                                            <td>
+                                            <td class="text-center pe-4">
                                                 <a href="{{ route('po.show', $po->id) }}"
-                                                    class="btn btn-sm btn-outline-info">Detail</a>
+                                                    class="btn btn-sm btn-outline-secondary">Detail</a>
                                             </td>
                                         </tr>
                                     @empty
                                         <tr>
-                                            <td colspan="{{ in_array(auth()->user()->role, ['Admin', 'Manager']) ? '6' : '5' }}"
+                                            <td colspan="{{ auth()->user()->role == 'Manager' ? '6' : '5' }}"
                                                 class="text-center py-4 text-muted">
                                                 Belum ada transaksi pengadaan / PO.
                                             </td>

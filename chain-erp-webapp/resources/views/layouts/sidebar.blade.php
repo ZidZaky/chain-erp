@@ -12,19 +12,20 @@
             <a href="{{ route('users.index') }}" class="nav-link {{ Request::is('users*') ? 'active' : '' }}">
                 <i class="bi bi-people"></i> <span>Manajemen User</span>
             </a>
+        @endif
+
+        @if (in_array(auth()->user()->role, ['Manager']))
+            <div class="sidebar-heading">Administrator</div>
             <a href="{{ route('templates.index') }}" class="nav-link {{ Request::is('templates*') ? 'active' : '' }}">
                 <i class="bi bi-file-earmark-text"></i> <span>Template Dokumen</span>
             </a>
             <div class="sidebar-heading">Reporting</div>
-        @endif
-
-        @if (auth()->user()->role == 'Admin' || auth()->user()->role == 'Manager')
             <a href="{{ route('reports.index') }}" class="nav-link {{ Request::is('reports*') ? 'active' : '' }}">
                 <i class="bi bi-file-earmark-bar-graph"></i> <span>Export Laporan</span>
             </a>
         @endif
 
-        @if (in_array(auth()->user()->role, ['Admin', 'Manager', 'Staff Gudang', 'Staff QC']))
+        @if (in_array(auth()->user()->role, ['Manager', 'Staff Gudang', 'Staff QC']))
             <div class="sidebar-heading">Master Data</div>
             <a href="{{ route('products.index') }}" class="nav-link {{ Request::is('products*') ? 'active' : '' }}">
                 <i class="bi bi-box-seam"></i> <span>Material & Produk</span>
@@ -40,9 +41,7 @@
             <a href="{{ route('inbound.index') }}" class="nav-link {{ Request::is('inbound*') ? 'active' : '' }}">
                 <i class="bi bi-box-arrow-in-down"></i> <span>Inbound & Quality Check</span>
             </a>
-        @endif
-
-        @if (in_array(auth()->user()->role, ['Admin', 'Manager', 'Staff Gudang']))
+            <div class="sidebar-heading">Inventory & Outbound</div>
             <a href="{{ route('rak.index') }}" class="nav-link {{ Request::is('rak*') ? 'active' : '' }}">
                 <i class="bi bi-grid-3x3"></i> <span>Manajemen Inventaris</span>
             </a>
@@ -75,8 +74,11 @@
                 <i class="bi bi-truck-flatbed"></i> <span>Surat Jalan (Manifest)</span>
             </a>
         @endif
+        <div class="sidebar-heading mt-3">Bantuan</div>
+        <a href="{{ route('tutorial') }}" class="nav-link {{ Request::is('tutorial') ? 'active' : '' }}">
+            <i class="bi bi-book"></i> <span>Panduan Penggunaan</span>
+        </a>
     </div>
-
     <div class="p-3 mt-auto w-100 flex-shrink-0" style="background-color: #1a252f;">
         <form action="{{ route('logout') }}" method="POST">
             @csrf

@@ -99,7 +99,21 @@ class ProductController extends Controller
 
     public function destroy(Product $product)
     {
-        $product->delete();
-        return redirect()->route('products.index')->with('success', 'Data berhasil dihapus!');
+        try {
+            // Coba hapus produk
+            $product->delete();
+            return redirect()->route('products.index')->with('success', 'Data berhasil dihapus!');
+        } catch (\Illuminate\Database\QueryException $e) {
+            // Tangkap error database (Error code 23000 adalah Integrity Constraint Violation)
+            if ($e->getCode() == 23000) {
+                return redirect()->route('products.index')->with('error', 'Gagal menghapus! Material/Produk ini tidak bisa dihapus karena masih digunakan di menu lain (seperti BOM, PO, atau Stok Rak).');
+            }
+
+            // Jika ada error database lain
+            return redirect()->route('products.index')->with('error', 'Terjadi kesalahan database: ' . $e->getMessage());
+        } catch (\Exception $e) {
+            // Tangkap error umum lainnya
+            return redirect()->route('products.index')->with('error', 'Gagal menghapus data: ' . $e->getMessage());
+        }
     }
 }

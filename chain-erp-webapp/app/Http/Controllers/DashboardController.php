@@ -38,6 +38,13 @@ class DashboardController extends Controller
         // 4. Pembelian Terakhir (PO Terakhir)
         $recentPOs = PurchaseOrder::with('supplier')->latest()->take(5)->get();
 
+        // 5. ANTREAN QC (KHUSUS STAFF QC)
+        $pendingInbounds = \App\Models\InboundDelivery::where('status', 'Pending QC')
+            ->orderBy('created_at', 'desc')
+            ->take(5)
+            ->get();
+        $pendingInboundCount = \App\Models\InboundDelivery::where('status', 'Pending QC')->count();
+
         return view('dashboard.index', compact(
             'totalMaterials',
             'totalFG',
@@ -45,7 +52,9 @@ class DashboardController extends Controller
             'lowStockCount',
             'lowStockItems',
             'upcomingMPS',
-            'recentPOs'
+            'recentPOs',
+            'pendingInbounds',
+            'pendingInboundCount'
         ));
     }
 }
