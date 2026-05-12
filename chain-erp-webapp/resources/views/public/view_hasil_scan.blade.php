@@ -81,7 +81,7 @@
 
     <div class="main-container">
         <div class="text-center mb-4 mt-3">
-            <h3 class="fw-bold text-dark"><i class="fas fa-boxes text-primary me-2"></i>FUBORU SYSTEM</h3>
+            <h3 class="fw-bold text-dark"><i class="fas fa-boxes text-primary me-2"></i>CHAIN ERP</h3>
             <p class="text-muted small text-uppercase fw-bold" style="letter-spacing: 1px;">Inventory Real-Time
                 Monitoring</p>
         </div>
