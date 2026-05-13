@@ -55,10 +55,21 @@ class UnitController extends Controller
     // Menghapus data
     public function destroy(Unit $unit)
     {
-        // Peringatan: Jika unit ini sudah dipakai oleh material, sebaiknya jangan langsung dihapus
-        // Tapi karena kamu sudah pasang onDelete('cascade') di migration, materialnya akan ikut terhapus.
-        $unit->delete();
+        try {
+            $unit->delete();
 
-        return redirect()->route('units.index')->with('success', 'Satuan (UoM) berhasil dihapus!');
+            return redirect()->route('units.index')->with('success', 'Satuan (UoM) berhasil dihapus!');
+        } catch (\Illuminate\Database\QueryException $e) {
+            // Kode 23000 adalah standard SQL untuk Integrity Constraint Violation (Data masih terikat)
+            if ($e->getCode() == '23000') {
+                return redirect()->route('units.index')->with('error', 'Gagal dihapus! Satuan (UoM) ini sedang digunakan oleh satu atau lebih Material/Produk.');
+            }
+
+            // Jika ada error database lain
+            return redirect()->route('units.index')->with('error', 'Terjadi kesalahan pada database: ' . $e->getMessage());
+        } catch (\Exception $e) {
+            // Tangkap error sistem umum
+            return redirect()->route('units.index')->with('error', 'Gagal menghapus satuan: ' . $e->getMessage());
+        }
     }
 }
