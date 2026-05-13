@@ -86,7 +86,10 @@
                                     placeholder="••••••••" required>
                             </div>
 
-                            <button type="submit" class="btn btn-primary w-100 fw-bold">Masuk Sekarang</button>
+                            <button type="submit" class="btn btn-primary w-100"
+                                onclick="this.disabled=true; this.innerHTML='Memproses...'; document.getElementById('loginForm').submit();">
+                                Login
+                            </button>
                         </form>
                     </div>
                 </div>
