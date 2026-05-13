@@ -79,11 +79,14 @@
             <i class="bi bi-book"></i> <span>Panduan Penggunaan</span>
         </a>
     </div>
-    <form action="{{ route('logout') }}" method="POST" id="logoutForm">
-        @csrf
-        <button type="submit" class="nav-link text-danger border-0 bg-transparent w-100 text-start fw-bold p-0 ps-2"
-            onclick="this.disabled=true; this.innerHTML='<i class=\'bi bi-hourglass-split\'></i> Keluar...'; document.getElementById('logoutForm').submit();">
-            <i class="bi bi-box-arrow-left"></i> Logout
-        </button>
-    </form>
+    <div class="p-3 mt-auto w-100 flex-shrink-0" style="background-color: #1a252f;">
+        <form action="{{ route('logout') }}" method="POST"
+            onsubmit="let btn = this.querySelector('button[type=submit]'); btn.disabled = true; btn.innerHTML = '<i class=\'bi bi-box-arrow-left\'></i> Keluar...';">
+            @csrf
+            <button type="submit"
+                class="nav-link text-danger border-0 bg-transparent w-100 text-start fw-bold p-0 ps-2">
+                <i class="bi bi-box-arrow-left"></i> Logout
+            </button>
+        </form>
+    </div>
 </div>

@@ -72,7 +72,8 @@
                         <h5 class="text-center mb-4">Silakan Login</h5>
                         @include('components.auth-messages')
 
-                        <form action="/login" method="POST">
+                        <form action="/login" method="POST"
+                            onsubmit="let btn = this.querySelector('button[type=submit]'); btn.disabled = true; btn.innerText = 'Memproses...';">
                             @csrf
                             <div class="mb-3">
                                 <label for="email" class="form-label">Alamat Email</label>
@@ -86,10 +87,7 @@
                                     placeholder="••••••••" required>
                             </div>
 
-                            <button type="submit" class="btn btn-primary w-100"
-                                onclick="this.disabled=true; this.innerHTML='Memproses...'; document.getElementById('loginForm').submit();">
-                                Login
-                            </button>
+                            <button type="submit" class="btn btn-primary w-100 fw-bold">Masuk Sekarang</button>
                         </form>
                     </div>
                 </div>
