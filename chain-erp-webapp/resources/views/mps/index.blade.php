@@ -55,6 +55,8 @@
                                     <span class="badge bg-secondary">Draft</span>
                                 @elseif($item->status == 'Calculated')
                                     <span class="badge bg-info text-dark">Terkalkulasi</span>
+                                @elseif($item->status == 'Canceled')
+                                    <span class="badge bg-danger">Dibatalkan</span>
                                 @else
                                     <span class="badge bg-success">{{ $item->status }}</span>
                                 @endif
