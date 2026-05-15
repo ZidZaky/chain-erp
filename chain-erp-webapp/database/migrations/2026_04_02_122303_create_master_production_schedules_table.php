@@ -21,7 +21,7 @@ return new class extends Migration
 
             $table->decimal('qty_plan', 15, 2); // Target produksi FG
             $table->date('target_date'); // Kapan mau diproduksi?
-            $table->enum('status', ['Draft', 'Calculated', 'Scheduled', 'In Progress', 'Completed'])->default('Draft');
+            $table->enum('status', ['Draft', 'Calculated', 'Scheduled', 'In Progress', 'Completed', 'Canceled'])->default('Draft');
             $table->text('notes')->nullable();
             $table->timestamps();
         });

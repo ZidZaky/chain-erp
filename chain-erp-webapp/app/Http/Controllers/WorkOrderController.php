@@ -81,7 +81,7 @@ class WorkOrderController extends Controller
     public function show($id)
     {
         $wo = WorkOrder::with(['product.unit', 'bom.bomDetails.material.unit', 'mps', 'progress.user', 'userStarted', 'userCompleted'])->findOrFail($id);
-        
+
         $raks = Rak::where('tipe_rak', 'Reguler')
             ->where('status', '!=', 'Penuh')
             ->get();
@@ -125,13 +125,13 @@ class WorkOrderController extends Controller
                 // Potong stok dari Rak yang dipilih user
                 foreach ($pickedQtys as $rakId => $qtyToDeduct) {
                     if ($qtyToDeduct <= 0) continue;
-                    
+
                     $stokRak = StokRak::where('product_id', $material->id)->where('rak_id', $rakId)->first();
-                    
+
                     if (!$stokRak || $stokRak->qty < $qtyToDeduct) {
                         throw new \Exception("Stok {$material->name} di rak yang dipilih tidak mencukupi atau tidak ditemukan.");
                     }
-                    
+
                     $stokRak->qty -= $qtyToDeduct;
                     $stokRak->save();
                 }
@@ -163,7 +163,7 @@ class WorkOrderController extends Controller
             $remaining = $wo->qty_target - $wo->qty_completed;
             if ($remaining > 0) {
                 $fg = $wo->product;
-                
+
                 // Cari rak default jika form dikirim tanpa pilihan rak, atau rak pertama
                 $rakId = $request->rak_id;
                 if (!$rakId) {
@@ -216,7 +216,7 @@ class WorkOrderController extends Controller
             // Kita harus KEMBALIKAN stoknya (Reverse Backflushing).
             if ($wo->status == 'On Process') {
                 $defaultRak = Rak::where('tipe_rak', 'Reguler')->where('status', '!=', 'Penuh')->first();
-                
+
                 if (!$defaultRak) {
                     throw new \Exception("Tidak ada rak tersedia untuk mengembalikan bahan baku.");
                 }
@@ -236,7 +236,7 @@ class WorkOrderController extends Controller
 
             // Kembalikan status MPS menjadi 'Calculated' agar bisa dijadwalkan ulang nantinya
             if ($wo->mps_id) {
-                MasterProductionSchedule::where('id', $wo->mps_id)->update(['status' => 'Calculated']);
+                MasterProductionSchedule::where('id', $wo->mps_id)->update(['status' => 'Canceled']);
             }
 
             DB::commit();
@@ -280,7 +280,7 @@ class WorkOrderController extends Controller
             return back()->with('error', 'Gagal mencatat progress: ' . $e->getMessage());
         }
     }
-    
+
     /**
      * Helper untuk menambah stok ke Rak tertentu
      */
