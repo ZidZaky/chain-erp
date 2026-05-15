@@ -73,44 +73,109 @@ class MpsController extends Controller
             return back()->with('info', 'Tidak ada rencana produksi pada tanggal tersebut.');
         }
 
-        $materialRequirements = []; // Array untuk menampung gabungan kebutuhan material
+        // 2. Kalkulasi "Reserved Stock" (Stok yang sudah dibooking oleh jadwal produksi sebelum target_date)
+        $reservedPlans = MasterProductionSchedule::where('target_date', '<', $targetDate)
+            ->whereIn('status', ['Calculated', 'Scheduled'])
+            ->orderBy('target_date', 'asc')
+            ->get();
 
-        // 2. Looping setiap rencana produksi untuk memecah resep (BOM Explosion)
-        foreach ($plans as $plan) {
-            foreach ($plan->bom->bomDetails as $detail) {
-                $materialId = $detail->material_id;
-                // Rumus: Kebutuhan BOM x Target Jumlah Produksi FG
-                $qtyNeeded = $detail->quantity * $plan->qty_plan;
-
-                if (!isset($materialRequirements[$materialId])) {
-                    $materialRequirements[$materialId] = [
-                        'material' => $detail->material,
-                        'total_gross_req' => 0, // Total Kebutuhan Kotor
-                        'current_stock' => $detail->material->stock_quantity,
+        $reservedRequirements = [];
+        $reservedDetails = []; // Untuk ditampilkan di view, dari mana reserved berasal
+        
+        foreach ($reservedPlans as $plan) {
+            // Jika Scheduled, pastikan WorkOrder-nya belum On Process
+            if ($plan->status == 'Scheduled') {
+                $wo = \App\Models\WorkOrder::where('mps_id', $plan->id)->first();
+                if ($wo && in_array($wo->status, ['On Process', 'Completed', 'Canceled'])) {
+                    continue; // Stok sudah dipotong fisik atau batal, jadi jangan dihitung sebagai booking
+                }
+            }
+            
+            $tempReq = [];
+            $this->explodeBom($plan->product_id, $plan->qty_plan, $tempReq);
+            
+            foreach($tempReq as $matId => $req) {
+                if(!isset($reservedRequirements[$matId])) {
+                    $reservedRequirements[$matId] = [
+                        'gross_req' => 0,
                     ];
                 }
-
-                // GABUNGKAN KEBUTUHAN (Ini kunci agar RM yang sama numpuk jumlahnya)
-                $materialRequirements[$materialId]['total_gross_req'] += $qtyNeeded;
+                $reservedRequirements[$matId]['gross_req'] += $req['gross_req'];
+                
+                if(!isset($reservedDetails[$matId])) {
+                     $reservedDetails[$matId] = [];
+                }
+                $reservedDetails[$matId][] = [
+                    'mps_code' => $plan->mps_code,
+                    'date' => $plan->target_date,
+                    'qty' => $req['gross_req']
+                ];
             }
         }
 
-        // 3. Bandingkan dengan Stok Gudang untuk mencari Shortage (Netting)
-        $shortageList = [];
-        foreach ($materialRequirements as $matId => $data) {
-            // Net Requirement = Total Kebutuhan - Stok Saat Ini
-            $shortage = $data['total_gross_req'] - $data['current_stock'];
+        // 3. Kalkulasi Kebutuhan Kotor (Gross Requirements) untuk target_date ini
+        $targetRequirements = [];
+        $targetDetails = []; // Untuk breakdown kebutuhan per plan di hari H
+        foreach ($plans as $plan) {
+            $tempReq = [];
+            $this->explodeBom($plan->product_id, $plan->qty_plan, $tempReq);
+            
+            foreach($tempReq as $matId => $req) {
+                if(!isset($targetRequirements[$matId])) {
+                    $targetRequirements[$matId] = [
+                        'material' => $req['material'],
+                        'gross_req' => 0,
+                    ];
+                }
+                $targetRequirements[$matId]['gross_req'] += $req['gross_req'];
+                
+                 if(!isset($targetDetails[$matId])) {
+                     $targetDetails[$matId] = [];
+                }
+                $targetDetails[$matId][] = [
+                    'mps_code' => $plan->mps_code,
+                    'product_name' => $plan->product->name,
+                    'qty' => $req['gross_req']
+                ];
+            }
+        }
 
-            // Jika hasilnya positif (Kekurangan material)
+        // 4. Bandingkan dengan Stok Gudang dan Reserved Stock (Netting dengan PAB)
+        $materialRequirements = [];
+        $shortageList = [];
+        
+        foreach ($targetRequirements as $matId => $req) {
+            $material = $req['material'];
+            $grossReq = $req['gross_req'];
+            
+            $currentStock = $material->stock_quantity;
+            $reservedStock = $reservedRequirements[$matId]['gross_req'] ?? 0;
+            
+            // PAB = Stok Aktual saat ini dikurangi stok yang sudah dipesan hari sebelumnya
+            $pab = $currentStock - $reservedStock;
+            
+            // Shortage dihitung jika kebutuhan lebih besar dari PAB
+            $shortage = $grossReq - $pab;
+
+            $materialRequirements[$matId] = [
+                'material' => $material,
+                'total_gross_req' => $grossReq,
+                'current_stock' => $currentStock,
+                'reserved_stock' => $reservedStock,
+                'pab' => $pab,
+                'target_details' => $targetDetails[$matId] ?? [],
+                'reserved_details' => $reservedDetails[$matId] ?? [],
+            ];
+
             if ($shortage > 0) {
                 $shortageList[] = [
                     'material_id' => $matId,
-                    'sku' => $data['material']->sku,
-                    'name' => $data['material']->name,
-                    'stock' => $data['current_stock'],
-                    'needed' => $data['total_gross_req'],
-                    'shortage' => $shortage, // INI YANG HARUS DI PO!
-                    'unit' => $data['material']->unit->symbol ?? ''
+                    'sku' => $material->sku,
+                    'name' => $material->name,
+                    'stock' => $currentStock,
+                    'needed' => $grossReq,
+                    'shortage' => $shortage,
+                    'unit' => $material->unit->symbol ?? ''
                 ];
             }
         }
@@ -121,6 +186,36 @@ class MpsController extends Controller
             ->update(['status' => 'Calculated']);
 
         // Kembalikan hasilnya ke view khusus hasil MRP
-        return view('mps.mrp_result', compact('targetDate', 'plans', 'shortageList', 'materialRequirements'));
+        return view('mps.mrp_result', compact('targetDate', 'plans', 'shortageList', 'materialRequirements', 'reservedPlans'));
+    }
+
+    /**
+     * Membongkar struktur BOM secara rekursif (Multi-tier BOM Explosion).
+     * Jika material tersebut ternyata punya BOM aktif, akan dibongkar lagi sampai ke akar.
+     */
+    private function explodeBom($productId, $qtyNeeded, &$requirements)
+    {
+        $bom = \App\Models\BomHeader::with('bomDetails.material.unit')
+            ->where('product_id', $productId)
+            ->where('is_active', true)
+            ->first();
+
+        if ($bom && $bom->bomDetails->count() > 0) {
+            // Ini adalah sub-assembly (memiliki BOM Aktif), telusuri ke bawah
+            foreach ($bom->bomDetails as $detail) {
+                $requiredQty = $detail->quantity * $qtyNeeded;
+                $this->explodeBom($detail->material_id, $requiredQty, $requirements);
+            }
+        } else {
+            // Ini adalah level paling bawah (Raw Material)
+            if (!isset($requirements[$productId])) {
+                $material = \App\Models\Product::with('unit')->find($productId);
+                $requirements[$productId] = [
+                    'material' => $material,
+                    'gross_req' => 0
+                ];
+            }
+            $requirements[$productId]['gross_req'] += $qtyNeeded;
+        }
     }
 }

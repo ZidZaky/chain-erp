@@ -22,7 +22,7 @@ class BomController extends Controller
     {
         $finishedGoods = Product::where('type', 'Finished Good')->get();
 
-        $materials = Product::where('type', 'Raw Material')->with('unit')->get();
+        $materials = Product::with('unit')->get();
 
         return view('bom.create', compact('finishedGoods', 'materials'));
     }
@@ -35,8 +35,15 @@ class BomController extends Controller
             'bom_code' => 'required|unique:bom_headers,bom_code',
             'product_id' => 'required|exists:products,id',
             'material_id' => 'required|array|min:1',
+            'material_id.*' => 'different:product_id',
             'quantity' => 'required|array|min:1',
+        ], [
+            'material_id.*.different' => 'Produk tidak boleh menjadi material untuk dirinya sendiri.'
         ]);
+
+        if ($this->checkCircularDependency($request->product_id, $request->material_id)) {
+            return back()->with('error', 'Terdapat Circular Dependency: Material yang dipilih pada akhirnya membutuhkan produk ini kembali.')->withInput();
+        }
 
         DB::beginTransaction();
         try {
@@ -82,7 +89,7 @@ class BomController extends Controller
     {
         $bom = BomHeader::with('bomDetails')->findOrFail($id);
         $finishedGoods = Product::where('type', 'Finished Good')->get();
-        $materials = Product::where('type', 'Raw Material')->with('unit')->get();
+        $materials = Product::with('unit')->get();
 
         return view('bom.edit', compact('bom', 'finishedGoods', 'materials'));
     }
@@ -90,14 +97,22 @@ class BomController extends Controller
     // FR11: Update Komposisi
     public function update(Request $request, $id)
     {
+        $bom = BomHeader::findOrFail($id);
+        $request->merge(['product_id' => $bom->product_id]);
+
         $request->validate([
             'bom_code' => 'required|unique:bom_headers,bom_code,' . $id,
             'is_active' => 'required|boolean',
             'material_id' => 'required|array|min:1',
+            'material_id.*' => 'different:product_id',
             'quantity' => 'required|array|min:1',
+        ], [
+            'material_id.*.different' => 'Produk tidak boleh menjadi material untuk dirinya sendiri.'
         ]);
 
-        $bom = BomHeader::findOrFail($id);
+        if ($this->checkCircularDependency($request->product_id, $request->material_id)) {
+            return back()->with('error', 'Terdapat Circular Dependency: Material yang dipilih pada akhirnya membutuhkan produk ini kembali.')->withInput();
+        }
 
         DB::beginTransaction();
         try {
@@ -200,5 +215,43 @@ class BomController extends Controller
     public function destroy($id)
     {
         return redirect()->route('bom.index')->with('error', 'Data resep tidak boleh dihapus untuk menjaga riwayat produksi. Silakan gunakan tombol Nonaktifkan.');
+    }
+
+    /**
+     * Mencegah Circular Dependency dalam resep (BOM).
+     * Contoh: Produk A butuh Produk B, lalu Produk B di set butuh Produk A (Ini tidak boleh).
+     */
+    private function checkCircularDependency($productId, $materialIds)
+    {
+        if (empty($materialIds)) return false;
+
+        $stack = $materialIds;
+        $visited = [];
+
+        while (!empty($stack)) {
+            $currentMaterialId = array_pop($stack);
+
+            if ($currentMaterialId == $productId) {
+                return true; // Ditemukan loop / circular dependency
+            }
+
+            if (in_array($currentMaterialId, $visited)) {
+                continue;
+            }
+            $visited[] = $currentMaterialId;
+
+            // Cari semua resep untuk material ini (mengantisipasi banyak resep)
+            $boms = BomHeader::where('product_id', $currentMaterialId)
+                ->with('bomDetails')
+                ->get();
+
+            foreach ($boms as $bom) {
+                foreach ($bom->bomDetails as $detail) {
+                    $stack[] = $detail->material_id;
+                }
+            }
+        }
+
+        return false;
     }
 }

@@ -10,7 +10,7 @@
 
     <div class="card shadow-sm border-0 mb-4">
         <div class="card-header bg-white border-bottom fw-bold">
-            Rencana Produksi yang Dijalankan
+            Rencana Produksi yang Dijalankan (Hari Ini)
         </div>
         <div class="card-body p-0">
             <table class="table table-borderless mb-0">
@@ -36,8 +36,27 @@
             </table>
         </div>
     </div>
+    
+    @if ($reservedPlans->count() > 0)
+    <div class="card shadow-sm border-0 mb-4 bg-light">
+        <div class="card-header bg-white border-bottom fw-bold text-warning">
+            Rencana Produksi Terdahulu (Mempengaruhi PAB)
+        </div>
+        <div class="card-body p-3">
+             <p class="mb-2 text-muted small">Daftar produksi sebelum tanggal {{ \Carbon\Carbon::parse($targetDate)->format('d F Y') }} yang sudah mengunci (booking) material di gudang.</p>
+             <div class="d-flex flex-wrap gap-2">
+                 @foreach($reservedPlans as $rp)
+                    <span class="badge border border-warning text-dark bg-white">
+                        <i class="bi bi-calendar-event text-warning"></i> {{ \Carbon\Carbon::parse($rp->target_date)->format('d M') }}: 
+                        {{ $rp->mps_code }} ({{ $rp->qty_plan }} {{ $rp->product->unit->symbol ?? 'Pcs' }})
+                    </span>
+                 @endforeach
+             </div>
+        </div>
+    </div>
+    @endif
 
-    <h4 class="mb-3 mt-5">Analisis Ketersediaan Bahan Baku</h4>
+    <h4 class="mb-3 mt-4">Analisis Ketersediaan Bahan Baku & PAB</h4>
 
     @if (count($shortageList) > 0)
         <div class="alert alert-danger shadow-sm">
@@ -52,40 +71,86 @@
 
     <div class="card shadow-sm border-0">
         <div class="card-body p-0">
-            <table class="table table-hover mb-0">
+            <table class="table table-hover mb-0 align-middle">
                 <thead class="table-dark">
                     <tr>
-                        <th>SKU</th>
-                        <th>Nama Material</th>
-                        <th class="text-end">Total Kebutuhan (Gross)</th>
-                        <th class="text-end">Stok Gudang Saat Ini</th>
-                        <th class="text-end">Kekurangan (Shortage)</th>
-                        <th class="text-center">Status</th>
+                        <th style="width: 30px;"></th>
+                        <th>Material</th>
+                        <th class="text-end">Kebutuhan Hari Ini</th>
+                        <th class="text-end">Stok Fisik Gudang</th>
+                        <th class="text-end">Booking (Reserved)</th>
+                        <th class="text-end">PAB (Tersedia)</th>
+                        <th class="text-end">Status</th>
                     </tr>
                 </thead>
                 <tbody>
                     @foreach ($materialRequirements as $matId => $data)
                         @php
-                            $shortage = $data['total_gross_req'] - $data['current_stock'];
+                            $shortage = $data['total_gross_req'] - $data['pab'];
                             $isShort = $shortage > 0;
+                            $unit = $data['material']->unit->symbol ?? '';
                         @endphp
-                        <tr class="{{ $isShort ? 'table-danger' : '' }}">
-                            <td>{{ $data['material']->sku }}</td>
-                            <td>{{ $data['material']->name }}</td>
-                            <td class="text-end fw-bold">{{ number_format($data['total_gross_req'], 2) }}
-                                {{ $data['material']->unit->symbol ?? '' }}</td>
-                            <td class="text-end">{{ number_format($data['current_stock'], 2) }}
-                                {{ $data['material']->unit->symbol ?? '' }}</td>
-                            <td class="text-end fw-bold {{ $isShort ? 'text-danger' : 'text-success' }}">
-                                {{ $isShort ? number_format($shortage, 2) : '0' }}
-                                {{ $data['material']->unit->symbol ?? '' }}
+                        {{-- MAIN ROW --}}
+                        <tr class="{{ $isShort ? 'table-danger' : '' }}" data-bs-toggle="collapse" data-bs-target="#collapse-{{ $matId }}" style="cursor: pointer;">
+                            <td class="text-center text-muted"><small>▼</small></td>
+                            <td>
+                                <div class="fw-bold">{{ $data['material']->sku }}</div>
+                                <div class="text-muted small">{{ $data['material']->name }}</div>
                             </td>
-                            <td class="text-center">
+                            <td class="text-end fw-bold">{{ number_format($data['total_gross_req'], 2) }} {{ $unit }}</td>
+                            <td class="text-end">{{ number_format($data['current_stock'], 2) }} {{ $unit }}</td>
+                            <td class="text-end text-warning">{{ number_format($data['reserved_stock'], 2) }} {{ $unit }}</td>
+                            <td class="text-end text-primary fw-bold">{{ number_format($data['pab'], 2) }} {{ $unit }}</td>
+                            <td class="text-end">
                                 @if ($isShort)
+                                    <div class="fw-bold text-danger">-{{ number_format($shortage, 2) }} {{ $unit }}</div>
                                     <span class="badge bg-danger">Butuh PO</span>
                                 @else
-                                    <span class="badge bg-success">Tercukupi</span>
+                                    <div class="fw-bold text-success">Cukup</div>
+                                    <span class="badge bg-success">Aman</span>
                                 @endif
+                            </td>
+                        </tr>
+                        
+                        {{-- COLLAPSE DETAILS ROW --}}
+                        <tr id="collapse-{{ $matId }}" class="collapse bg-light">
+                            <td></td>
+                            <td colspan="6" class="p-3">
+                                <div class="row">
+                                    {{-- Kebutuhan Hari Ini Breakdown --}}
+                                    <div class="col-md-6 border-end">
+                                        <h6 class="fw-bold text-secondary mb-2">Rincian Kebutuhan Hari Ini ({{ \Carbon\Carbon::parse($targetDate)->format('d M') }})</h6>
+                                        @if(count($data['target_details']) > 0)
+                                            <ul class="list-unstyled mb-0 small">
+                                                @foreach($data['target_details'] as $td)
+                                                    <li class="d-flex justify-content-between mb-1">
+                                                        <span><i class="bi bi-box-seam"></i> {{ $td['mps_code'] }} ({{ $td['product_name'] }})</span>
+                                                        <span class="fw-bold">{{ number_format($td['qty'], 2) }} {{ $unit }}</span>
+                                                    </li>
+                                                @endforeach
+                                            </ul>
+                                        @else
+                                            <span class="text-muted small">- Tidak ada -</span>
+                                        @endif
+                                    </div>
+                                    
+                                    {{-- Reserved Breakdown --}}
+                                    <div class="col-md-6">
+                                        <h6 class="fw-bold text-warning mb-2">Rincian Booking / Reserved Stock</h6>
+                                        @if(count($data['reserved_details']) > 0)
+                                            <ul class="list-unstyled mb-0 small">
+                                                @foreach($data['reserved_details'] as $rd)
+                                                    <li class="d-flex justify-content-between mb-1">
+                                                        <span><i class="bi bi-calendar-event"></i> {{ \Carbon\Carbon::parse($rd['date'])->format('d M') }} | {{ $rd['mps_code'] }}</span>
+                                                        <span class="text-warning fw-bold">{{ number_format($rd['qty'], 2) }} {{ $unit }}</span>
+                                                    </li>
+                                                @endforeach
+                                            </ul>
+                                        @else
+                                            <span class="text-muted small">- Tidak ada booking -</span>
+                                        @endif
+                                    </div>
+                                </div>
                             </td>
                         </tr>
                     @endforeach
@@ -100,7 +165,7 @@
                 $shortageMaterialIds = [];
                 $shortageQuantities = [];
                 foreach ($materialRequirements as $matId => $data) {
-                    $shortage = $data['total_gross_req'] - $data['current_stock'];
+                    $shortage = $data['total_gross_req'] - $data['pab'];
                     if ($shortage > 0) {
                         $shortageMaterialIds[] = $matId;
                         $shortageQuantities[] = $shortage;

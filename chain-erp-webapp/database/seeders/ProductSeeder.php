@@ -25,5 +25,9 @@ class ProductSeeder extends Seeder
         // Finished Goods
         Product::create(['sku' => 'FG-001', 'name' => 'Gasket Cylinder Head Vario', 'type' => 'Finished Good', 'unit_id' => $unitPcs, 'stock_quantity' => 0, 'min_stock' => 50, 'selling_price' => 35000]);
         Product::create(['sku' => 'FG-002', 'name' => 'Gasket Knalpot Supra X', 'type' => 'Finished Good', 'unit_id' => $unitPcs, 'stock_quantity' => 0, 'min_stock' => 50, 'selling_price' => 15000]);
+        
+        // Multi-tier BOM Testing Products
+        Product::create(['sku' => 'FG-003', 'name' => 'Gasket CVT Vario', 'type' => 'Finished Good', 'unit_id' => $unitPcs, 'stock_quantity' => 0, 'min_stock' => 50, 'selling_price' => 25000]);
+        Product::create(['sku' => 'FG-004', 'name' => 'Paket Gasket Vario Full Set', 'type' => 'Finished Good', 'unit_id' => $unitPcs, 'stock_quantity' => 0, 'min_stock' => 20, 'selling_price' => 70000]);
     }
 }
