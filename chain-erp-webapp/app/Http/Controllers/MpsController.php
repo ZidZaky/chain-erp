@@ -43,16 +43,22 @@ class MpsController extends Controller
             ->where('is_active', true)
             ->first();
 
-        MasterProductionSchedule::create([
-            'mps_code' => 'MPS-' . date('Ymd') . '-' . rand(100, 999),
-            'product_id' => $request->product_id,
-            'bom_header_id' => $activeBom->id,
-            'qty_plan' => $request->qty_plan,
-            'target_date' => $request->target_date,
-            'status' => 'Draft' // Masih draft, belum di-kalkulasi MRP
-        ]);
+        try {
+            MasterProductionSchedule::create([
+                'mps_code' => 'MPS-' . date('YmdHis') . '-' . rand(100, 999),
+                'product_id' => $request->product_id,
+                'bom_header_id' => $activeBom->id,
+                'qty_plan' => $request->qty_plan,
+                'target_date' => $request->target_date,
+                'status' => 'Draft' // Masih draft, belum di-kalkulasi MRP
+            ]);
 
-        return redirect()->route('mps.index')->with('success', 'Rencana produksi berhasil ditambahkan!');
+            return redirect()->route('mps.index')->with('success', 'Rencana produksi berhasil ditambahkan!');
+        } catch (\Illuminate\Database\QueryException $e) {
+            return back()->withInput()->with('error', 'Gagal menyimpan rencana produksi (Duplikat data atau kesalahan database). Silakan coba lagi.');
+        } catch (\Exception $e) {
+            return back()->withInput()->with('error', 'Terjadi kesalahan sistem: ' . $e->getMessage());
+        }
     }
 
     // ========================================================================
