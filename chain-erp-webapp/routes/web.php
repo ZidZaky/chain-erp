@@ -44,6 +44,9 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/tutorial', function () {
         return view('tutorial');
     })->name('tutorial');
+    Route::get('/uat', function () {
+        return view('uat');
+    })->name('uat');
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
     // ==========================================
