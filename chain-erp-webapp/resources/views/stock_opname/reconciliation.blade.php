@@ -2,23 +2,21 @@
 @section('title', 'Rekonsiliasi & Approval SO')
 
 @section('content')
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <div>
-            <h3 class="fw-bold text-dark mb-0">Laporan Rekonsiliasi Stok</h3>
-            <p class="text-muted small">Membandingkan Data Sistem vs Temuan Fisik</p>
-        </div>
-        <div class="d-flex gap-2">
-            @if($so->status === 'Need Approval')
-                <form action="{{ route('stock_opname.approve', $so->id) }}" method="POST">
-                    @csrf
-                    <button type="submit" class="btn btn-success shadow"
-                        onclick="return confirm('Sistem akan otomatis menyesuaikan stok di rak. Lanjutkan?')">
-                        <i class="fas fa-check-double"></i> Approve & Posting Stok
-                    </button>
-                </form>
-            @endif
-            <a href="{{ route('stock_opname.index') }}" class="btn btn-outline-secondary">Kembali</a>
-        </div>
+    <div class="d-flex gap-2">
+        @if($so->status === 'Need Approval')
+            <form action="{{ route('stock_opname.approve', $so->id) }}" method="POST">
+                @csrf
+                <button type="submit" class="btn btn-success shadow"
+                    onclick="return confirm('Sistem akan otomatis menyesuaikan stok di rak. Lanjutkan?')">
+                    <i class="fas fa-check-double"></i> Approve & Posting Stok
+                </button>
+            </form>
+
+            <button type="button" class="btn btn-danger shadow" data-bs-toggle="modal" data-bs-target="#rejectModal">
+                <i class="fas fa-times-circle"></i> Tolak Hasil Opname
+            </button>
+        @endif
+        <a href="{{ route('stock_opname.index') }}" class="btn btn-outline-secondary">Kembali</a>
     </div>
 
     <div class="row mb-4">
@@ -79,4 +77,38 @@
             </div>
         </div>
     </div>
+    @if($so->status === 'Need Approval')
+        <div class="modal fade" id="rejectModal" tabindex="-1" aria-labelledby="rejectModalLabel" aria-hidden="true">
+            <div class="modal-dialog">
+                <div class="modal-content border-0 shadow">
+                    <form action="{{ route('stock_opname.reject', $so->id) }}" method="POST">
+                        @csrf
+                        <div class="modal-header bg-danger text-white">
+                            <h5 class="modal-title fw-bold" id="rejectModalLabel"><i class="fas fa-exclamation-triangle"></i>
+                                Konfirmasi Penolakan SO</h5>
+                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
+                                aria-label="Close"></button>
+                        </div>
+                        <div class="modal-body">
+                            <p class="text-muted small">Berikan catatan instruksi atau alasan mengapa dokumen hasil hitung fisik
+                                <strong>{{ $so->document_number }}</strong> ini ditolak. Dokumen akan dikembalikan ke staf untuk
+                                dihitung ulang.</p>
+
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">Alasan Penolakan / Catatan Evaluasi <span
+                                        class="text-danger">*</span></label>
+                                <textarea name="rejection_notes" class="form-control" rows="4" required
+                                    placeholder="Contoh: Selisih terlalu ekstrem pada produk kran air, mohon hitung ulang fisik rak A-02..."></textarea>
+                            </div>
+                        </div>
+                        <div class="modal-footer bg-light">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                            <button type="submit" class="btn btn-danger fw-bold"><i class="fas fa-paper-plane"></i> Kirim
+                                Penolakan</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    @endif
 @endsection
