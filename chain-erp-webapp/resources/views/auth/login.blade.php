@@ -2,6 +2,31 @@
 <html lang="en">
 
 <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - ERP Chain</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            background-color: #f8f9fa;
+        }
+
+        .login-container {
+            margin-top: 100px;
+        }
+
+        .card {
+            border: none;
+            border-radius: 15px;
+        }
+
+        .btn-primary {
+            background-color: #0d6efd;
+            border: none;
+            border-radius: 8px;
+            padding: 10px;
+        }
+    </style>
     <script>
         (function(m, a, z, e) {
             var s, t, u, v;
@@ -30,31 +55,6 @@
             m.mazeUniversalSnippetApiKey = e;
         })(window, document, 'https://snippet.maze.co/maze-universal-loader.js', '3c399838-7f22-4b63-ad21-3754f8a791cf');
     </script>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login - ERP Chain</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <style>
-        body {
-            background-color: #f8f9fa;
-        }
-
-        .login-container {
-            margin-top: 100px;
-        }
-
-        .card {
-            border: none;
-            border-radius: 15px;
-        }
-
-        .btn-primary {
-            background-color: #0d6efd;
-            border: none;
-            border-radius: 8px;
-            padding: 10px;
-        }
-    </style>
 </head>
 
 <body>
