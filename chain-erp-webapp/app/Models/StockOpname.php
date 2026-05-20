@@ -12,7 +12,8 @@ class StockOpname extends Model
         'status',
         'created_by',
         'approved_by',
-        'notes'
+        'notes',
+        'rejection_notes',
     ];
 
     public function details()

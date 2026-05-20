@@ -143,8 +143,8 @@ class StockOpnameController extends Controller
             foreach ($so->details as $detail) {
                 if ($detail->variance != 0) {
                     $stokRak = StokRak::where('rak_id', $detail->rak_id)
-                                      ->where('product_id', $detail->product_id)
-                                      ->first();
+                        ->where('product_id', $detail->product_id)
+                        ->first();
 
                     if ($stokRak) {
                         $stokRak->update(['qty' => $detail->physical_qty]);
@@ -171,6 +171,35 @@ class StockOpnameController extends Controller
         } catch (\Exception $e) {
             DB::rollBack();
             return back()->with('error', 'Gagal memproses Approval: ' . $e->getMessage());
+        }
+    }
+
+    public function reject(Request $request, $id)
+    {
+        $request->validate([
+            'rejection_notes' => 'required|string|max:500'
+        ]);
+
+        DB::beginTransaction();
+        try {
+            $so = StockOpname::findOrFail($id);
+
+            if ($so->status !== 'Need Approval') {
+                throw new \Exception("Hanya dokumen berstatus 'Need Approval' yang bisa ditolak.");
+            }
+
+            $so->update([
+                'status' => 'Rejected',
+                'rejection_notes' => $request->rejection_notes,
+                'approved_by' => auth()->id() ?? 1
+            ]);
+
+            DB::commit();
+            return redirect()->route('stock_opname.index')->with('success', 'Dokumen Stock Opname berhasil DITOLAK dan dikembalikan ke staf gudang.');
+
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return back()->with('error', 'Gagal memproses penolakan: ' . $e->getMessage());
         }
     }
 }

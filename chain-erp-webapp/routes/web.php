@@ -97,6 +97,8 @@ Route::middleware(['auth'])->group(function () {
             Route::get('/{id}', [StockOpnameController::class, 'show'])->name('show');
             Route::post('/{id}/count', [StockOpnameController::class, 'storeCount'])->name('storeCount');
             Route::post('/{id}/approve', [StockOpnameController::class, 'approve'])->name('approve');
+            Route::post('/{id}/reject', [StockOpnameController::class, 'reject'])->name('reject');
+            route::resource('stock-opname', StockOpnameController::class)->names('stock_opname');
         });
 
         Route::post('outbound/{id}/confirm-picking', [OutboundController::class, 'confirmPicking'])->name('outbound.confirm-picking');
