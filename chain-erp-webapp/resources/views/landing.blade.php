@@ -33,7 +33,7 @@
             if (v) s.setAttribute('nonce', v);
             a.getElementsByTagName('head')[0].appendChild(s);
             m.mazeUniversalSnippetApiKey = e;
-        })(window, document, 'https://snippet.maze.co/maze-universal-loader.js', '4946b018-16dd-4f77-8ad5-c68bda98222e');
+        })(window, document, 'https://snippet.maze.co/maze-universal-loader.js', '3c399838-7f22-4b63-ad21-3754f8a791cf');
     </script>
     <style>
         body {

@@ -7,8 +7,6 @@
         <a href="{{ route('products.create') }}" class="btn btn-primary">+ Tambah Data</a>
     </div>
 
-    @include('components.auth-messages')
-
     <div class="card shadow-sm border-0">
         <div class="card-body p-4">
             <table id="productTable" class="table table-hover w-100">

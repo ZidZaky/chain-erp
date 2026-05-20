@@ -1,0 +1,479 @@
+%% FR01 Login
+sequenceDiagram
+    actor U as User/Admin
+    participant V@{ "type": "boundary" } as View (auth.login)
+    participant C@{ "type": "control" } as AuthController
+    participant M@{ "type": "entity" } as Model (User)
+    autonumber
+    U->>V: Mengakses Halaman Login
+    V-->>U: Menampilkan Form Login
+    U->>V: Menginput Email & Password
+    V->>C: POST /login -> authenticate(Request $request)
+    C->>M: Auth::attempt(['email' => $request->email, 'password' => $request->password])
+    M-->>C: boolean (true) & Session Token
+    C-->>V: redirect()->intended('/dashboard')
+    V-->>U: Menampilkan Halaman Dashboard
+
+%% FR02 Logout
+sequenceDiagram
+    actor U as User/Admin
+    participant V@{ "type": "boundary" } as View (layouts.app)
+    participant C@{ "type": "control" } as AuthController
+    autonumber
+    U->>V: Memilih Menu Logout
+    V->>C: POST /logout -> logout(Request $request)
+    C->>C: Auth::logout(), $request->session()->invalidate()
+    C-->>V: redirect('/')
+    V-->>U: Menampilkan Halaman Login
+
+%% FR03 Manajemen Role Access
+sequenceDiagram
+    actor U as Admin
+    participant V@{ "type": "boundary" } as View (users.index/roles)
+    participant C@{ "type": "control" } as UserController
+    participant M@{ "type": "entity" } as Model (User)
+    autonumber
+    U->>V: Mengakses Halaman Role
+    V->>C: GET /users/roles -> rolesIndex()
+    C->>M: Role::all()
+    M-->>C: Collection<Role>
+    C-->>V: view('users.roles', compact('roles'))
+    V-->>U: Menampilkan Tabel Role
+    U->>V: Mengubah Role Pengguna
+    V->>C: PUT /users/{id}/role -> updateRole(Request $request, $id)
+    C->>M: User::findOrFail($id)->syncRoles($request->role_id)
+    M-->>C: boolean (true)
+    C-->>V: redirect()->back()->with('success', 'Role updated')
+    V-->>U: Menampilkan Pesan Berhasil
+
+%% FR04 Manajemen Data Pengguna
+sequenceDiagram
+    actor U as Admin
+    participant V@{ "type": "boundary" } as View (users.index)
+    participant C@{ "type": "control" } as UserController
+    participant M@{ "type": "entity" } as Model (User)
+    autonumber
+    U->>V: Mengakses Halaman Daftar Pengguna
+    V->>C: GET /users -> index()
+    C->>M: User::with('roles')->get()
+    M-->>C: Collection<User>
+    C-->>V: view('users.index', compact('users'))
+    V-->>U: Menampilkan Tabel Pengguna
+    U->>V: Mengisi Form Tambah Pengguna
+    V->>C: POST /users -> store(UserRequest $request)
+    C->>M: User::create($request->validated())
+    M-->>C: User $newUser
+    C-->>V: redirect()->route('users.index')->with('success')
+    V-->>U: Menampilkan Notifikasi Tersimpan
+
+%% FR05 Dashboard Manufacture
+sequenceDiagram
+    actor U as User
+    participant V@{ "type": "boundary" } as View (dashboard.index)
+    participant C@{ "type": "control" } as DashboardController
+    participant M@{ "type": "entity" } as Model (Produksi, Stok, PO)
+    autonumber
+    U->>V: Mengakses Halaman Dashboard
+    V->>C: GET /dashboard -> index()
+    C->>M: count(), sum(), where() based on Auth::user()->role
+    M-->>C: Array $dashboardMetrics
+    C-->>V: view('dashboard.index', compact('dashboardMetrics'))
+    V-->>U: Menampilkan Grafik dan Data Ringkasan
+
+%% FR06 Manajemen Satuan (Unit of Measure)
+sequenceDiagram
+    actor U as Manager/Staff
+    participant V@{ "type": "boundary" } as View (units.index)
+    participant C@{ "type": "control" } as UnitController
+    participant M@{ "type": "entity" } as Model (Unit)
+    autonumber
+    U->>V: Mengakses Halaman Master Satuan
+    V->>C: GET /units -> index()
+    C->>M: Unit::all()
+    M-->>C: Collection<Unit>
+    C-->>V: view('units.index', compact('units'))
+    V-->>U: Menampilkan Tabel Satuan
+    U->>V: Menambahkan Satuan Baru
+    V->>C: POST /units -> store(Request $request)
+    C->>M: Unit::create($request->all())
+    M-->>C: Unit $newUnit
+    C-->>V: redirect()->back()->with('success')
+    V-->>U: Menampilkan Pesan Satuan Disimpan
+
+%% FR07 Tambah Data Material/Produk
+sequenceDiagram
+    actor U as Manager/Staff
+    participant V@{ "type": "boundary" } as View (products.create)
+    participant C@{ "type": "control" } as ProductController
+    participant M@{ "type": "entity" } as Model (Product)
+    autonumber
+    U->>V: Membuka Form Tambah Produk
+    V->>C: GET /products/create -> create()
+    C-->>V: view('products.create')
+    V-->>U: Menampilkan Form Tambah Produk
+    U->>V: Mengisi Data Produk dan Simpan
+    V->>C: POST /products -> store(ProductRequest $request)
+    C->>M: Product::create($request->validated())
+    M-->>C: Product $newProduct
+    C-->>V: redirect()->route('products.index')->with('success')
+    V-->>U: Menampilkan Pesan Berhasil
+
+%% FR08 Ubah/Hapus Data Material
+sequenceDiagram
+    actor U as Manager/Staff
+    participant V@{ "type": "boundary" } as View (products.index)
+    participant C@{ "type": "control" } as ProductController
+    participant M@{ "type": "entity" } as Model (Product)
+    autonumber
+    U->>V: Memilih Opsi Hapus pada Produk
+    V->>C: DELETE /products/{id} -> destroy($id)
+    C->>M: Product::findOrFail($id)->delete()
+    M-->>C: boolean (true)
+    C-->>V: redirect()->route('products.index')
+    V-->>U: Menampilkan Notifikasi Berhasil Dihapus
+
+%% FR09 Lihat Daftar Stok
+sequenceDiagram
+    actor U as Manager/Staff
+    participant V@{ "type": "boundary" } as View (products.index)
+    participant C@{ "type": "control" } as ProductController
+    participant M@{ "type": "entity" } as Model (Product)
+    autonumber
+    U->>V: Mengakses Halaman Daftar Stok
+    V->>C: GET /products -> index(Request $request)
+    C->>M: Product::with('unit')->get(['id', 'sku', 'name', 'stock', 'type'])
+    M-->>C: Collection<Product>
+    C-->>V: view('products.index', compact('products'))
+    V-->>U: Menampilkan Data Stok Dalam Tabel
+
+%% FR10 Buat Struktur Resep (Bill Of materials)
+sequenceDiagram
+    actor U as Manager/QC
+    participant V@{ "type": "boundary" } as View (bom.create)
+    participant C@{ "type": "control" } as BomController
+    participant MH@{ "type": "entity" } as Model (BomHeader)
+    participant MD@{ "type": "entity" } as Model (BomDetail)
+    autonumber
+    U->>V: Mengakses Form Pembuatan BOM
+    V->>C: GET /bom/create -> create()
+    C-->>V: view('bom.create')
+    V-->>U: Menampilkan Form Input BOM
+    U->>V: Mengisi Komposisi Material & Submit
+    V->>C: POST /bom -> store(Request $request)
+    C->>MH: DB::transaction -> BomHeader::create($request->headerData)
+    MH-->>C: BomHeader $bomHeader
+    C->>MD: BomDetail::insert($request->mappedDetailData)
+    MD-->>C: boolean (true)
+    C-->>V: redirect()->route('bom.index')->with('success')
+    V-->>U: Menampilkan Pesan Tersimpan
+
+%% FR11 Edit Komposisi Resep (Bill Of materials)
+sequenceDiagram
+    actor U as Manager/QC
+    participant V@{ "type": "boundary" } as View (bom.edit)
+    participant C@{ "type": "control" } as BomController
+    participant MH@{ "type": "entity" } as Model (BomHeader)
+    participant MD@{ "type": "entity" } as Model (BomDetail)
+    autonumber
+    U->>V: Mengakses Form Edit BOM
+    V->>C: GET /bom/{id}/edit -> edit($id)
+    C->>MH: BomHeader::with('bomDetails')->findOrFail($id)
+    MH-->>C: BomHeader $bomHeader
+    C-->>V: view('bom.edit', compact('bomHeader'))
+    V-->>U: Menampilkan Form Komposisi Saat Ini
+    U->>V: Menyimpan Perubahan Takaran Material
+    V->>C: PUT /bom/{id} -> update(Request $request, $id)
+    C->>MH: BomHeader::findOrFail($id)->update($request->headerData)
+    C->>MD: BomDetail::where('bom_header_id', $id)->delete()
+    C->>MD: BomDetail::insert($request->mappedDetailData)
+    MD-->>C: boolean (true)
+    C-->>V: redirect()->route('bom.show', $id)
+    V-->>U: Menampilkan Konfirmasi Pembaruan
+
+%% FR12 Lihat Detail Resep (Bill Of materials)
+sequenceDiagram
+    actor U as Manager/QC
+    participant V@{ "type": "boundary" } as View (bom.show)
+    participant C@{ "type": "control" } as BomController
+    participant MH@{ "type": "entity" } as Model (BomHeader)
+    autonumber
+    U->>V: Memilih Rincian BOM
+    V->>C: GET /bom/{id} -> show($id)
+    C->>MH: BomHeader::with('bomDetails.product')->findOrFail($id)
+    MH-->>C: BomHeader $bomHeader
+    C-->>V: view('bom.show', compact('bomHeader'))
+    V-->>U: Menampilkan Rincian Material Penyusun
+
+%% FR13 Duplikasi Resep (Bill Of materials)
+sequenceDiagram
+    actor U as Manager/QC
+    participant V@{ "type": "boundary" } as View (bom.index)
+    participant C@{ "type": "control" } as BomController
+    participant MH@{ "type": "entity" } as Model (BomHeader)
+    participant MD@{ "type": "entity" } as Model (BomDetail)
+    autonumber
+    U->>V: Mengklik Opsi Duplikat BOM
+    V->>C: POST /bom/{id}/duplicate -> duplicate($id)
+    C->>MH: $oldBom = BomHeader::findOrFail($id); $newBom = $oldBom->replicate(); $newBom->save()
+    MH-->>C: BomHeader $newBom
+    C->>MD: $oldBom->bomDetails->each(replicate -> set bom_header_id -> save())
+    MD-->>C: boolean (true)
+    C-->>V: redirect()->route('bom.edit', $newBom->id)
+    V-->>U: Menampilkan Form BOM Hasil Salinan
+
+%% FR14 Input Rencana Produksi (MPS)
+sequenceDiagram
+    actor U as Manager
+    participant V@{ "type": "boundary" } as View (mps.create)
+    participant C@{ "type": "control" } as MpsController
+    participant M@{ "type": "entity" } as Model (MasterProductionSchedule)
+    autonumber
+    U->>V: Membuka Form Rencana Produksi
+    V->>C: GET /mps/create -> create()
+    C-->>V: view('mps.create')
+    V-->>U: Menampilkan Form Input MPS
+    U->>V: Mengisi Target Produksi
+    V->>C: POST /mps -> store(Request $request)
+    C->>M: MasterProductionSchedule::create($request->all())
+    M-->>C: MasterProductionSchedule $mps
+    C-->>V: redirect()->route('mps.index')
+    V-->>U: Menampilkan Pesan Disimpan
+
+%% FR15 Jalankan Kalkulasi MRP
+sequenceDiagram
+    actor U as Manager/Staff
+    participant V@{ "type": "boundary" } as View (mps.index)
+    participant C@{ "type": "control" } as MpsController
+    participant M@{ "type": "entity" } as Model (MasterProductionSchedule)
+    autonumber
+    U->>V: Mengklik Hitung Kebutuhan Material
+    V->>C: POST /mps/{id}/calculate-mrp -> calculateMrp($id)
+    C->>M: $mps = MasterProductionSchedule::findOrFail($id)
+    C->>C: Service::calculateBomDeficit($mps->product_id, $mps->target_qty)
+    C->>M: $mps->update(['mrp_status' => 'Calculated', 'mrp_result' => $jsonResult])
+    M-->>C: boolean (true)
+    C-->>V: redirect()->route('mps.mrp_result', $id)
+    V-->>U: Menampilkan Konfirmasi Kalkulasi Selesai
+
+%% FR16 Lihat Hasil Kalkulasi Material
+sequenceDiagram
+    actor U as Manager/Staff
+    participant V@{ "type": "boundary" } as View (mps.mrp_result)
+    participant C@{ "type": "control" } as MpsController
+    participant M@{ "type": "entity" } as Model (MasterProductionSchedule)
+    autonumber
+    U->>V: Membuka Hasil Rekap Material
+    V->>C: GET /mps/{id}/mrp -> showMrp($id)
+    C->>M: MasterProductionSchedule::select('mrp_result')->findOrFail($id)
+    M-->>C: JSON $mrpResult
+    C-->>V: view('mps.mrp_result', compact('mrpResult'))
+    V-->>U: Menampilkan Daftar Kekurangan Bahan Baku
+
+%% FR17 Membuat Surat Perintah Kerja & Penjadwalan Produksi
+sequenceDiagram
+    actor U as Manager/Staff
+    participant V@{ "type": "boundary" } as View (work_orders.create)
+    participant C@{ "type": "control" } as WorkOrderController
+    participant M@{ "type": "entity" } as Model (WorkOrder)
+    autonumber
+    U->>V: Membuat SPK (Work Order) Baru
+    V->>C: POST /work-orders -> store(Request $request)
+    C->>M: WorkOrder::create([...$request->all(), 'status' => 'Scheduled'])
+    M-->>C: WorkOrder $wo
+    C-->>V: redirect()->route('work-orders.index')
+    V-->>U: Menampilkan Notifikasi SPK Terbuat
+
+%% FR18 Update Status Produksi
+sequenceDiagram
+    actor U as Manager/Staff
+    participant V@{ "type": "boundary" } as View (work_orders.show)
+    participant C@{ "type": "control" } as WorkOrderController
+    participant M@{ "type": "entity" } as Model (WorkOrder)
+    autonumber
+    U->>V: Memilih Status (Selesai/Mulai) pada SPK
+    V->>C: PUT /work-orders/{id}/status -> updateStatus(Request $request, $id)
+    C->>M: DB::transaction -> WorkOrder::findOrFail($id)->update(['status' => $request->status])
+    opt Jika status == 'Completed'
+        C->>M: Service::executeBackflush($wo->bom_id, $wo->qty)
+        C->>M: Product::where('id', $wo->product_id)->increment('stock', $wo->qty)
+    end
+    M-->>C: boolean (true)
+    C-->>V: redirect()->back()
+    V-->>U: Menampilkan Konfirmasi Status Berubah
+
+%% FR19 Monitoring Status SPK
+sequenceDiagram
+    actor U as Manager/Staff
+    participant V@{ "type": "boundary" } as View (work_orders.progress)
+    participant C@{ "type": "control" } as WorkOrderController
+    participant M@{ "type": "entity" } as Model (WorkOrderProgress)
+    autonumber
+    U->>V: Membuka Tab Progres SPK
+    V->>C: GET /work-orders/{id}/progress -> getProgress($id)
+    C->>M: WorkOrderProgress::where('work_order_id', $id)->orderBy('created_at', 'desc')->get()
+    M-->>C: Collection<WorkOrderProgress>
+    C-->>V: view('work_orders.progress', compact('progressLogs'))
+    V-->>U: Menampilkan Log Pengerjaan
+
+%% FR20 Lihat Riwayat Produksi
+sequenceDiagram
+    actor U as Manager/Staff
+    participant V@{ "type": "boundary" } as View (work_orders.history)
+    participant C@{ "type": "control" } as WorkOrderController
+    participant M@{ "type": "entity" } as Model (WorkOrder)
+    autonumber
+    U->>V: Mengakses Halaman Riwayat SPK
+    V->>C: GET /work-orders/history -> history(Request $request)
+    C->>M: WorkOrder::where('status', 'Completed')->paginate(15)
+    M-->>C: LengthAwarePaginator<WorkOrder>
+    C-->>V: view('work_orders.history', compact('workOrders'))
+    V-->>U: Menampilkan Tabel Riwayat Produksi Selesai
+
+%% FR21 Manajemen Data Supplier
+sequenceDiagram
+    actor U as Manager/Staff
+    participant V@{ "type": "boundary" } as View (suppliers.index)
+    participant C@{ "type": "control" } as SupplierController
+    participant M@{ "type": "entity" } as Model (Supplier)
+    autonumber
+    U->>V: Mengakses Halaman Supplier
+    V->>C: GET /suppliers -> index()
+    C->>M: Supplier::all()
+    M-->>C: Collection<Supplier>
+    C-->>V: view('suppliers.index', compact('suppliers'))
+    V-->>U: Menampilkan Daftar Vendor
+    U->>V: Mengisi Form Data Supplier
+    V->>C: POST /suppliers -> store(Request $request)
+    C->>M: Supplier::create($request->all())
+    M-->>C: Supplier $supplier
+    C-->>V: redirect()->back()
+    V-->>U: Menampilkan Notifikasi Supplier Tersimpan
+
+%% FR22 Buat Draft Purchase Order
+sequenceDiagram
+    actor U as Manager/Staff
+    participant V@{ "type": "boundary" } as View (po.create)
+    participant C@{ "type": "control" } as PurchaseOrderController
+    participant M@{ "type": "entity" } as Model (PurchaseOrder)
+    autonumber
+    U->>V: Mengisi Draf Pembelian
+    V->>C: POST /po -> store(Request $request)
+    C->>M: DB::transaction -> PurchaseOrder::create(['status' => 'Draft', ...])
+    C->>M: PurchaseOrderDetail::insert($request->items)
+    M-->>C: PurchaseOrder $po
+    C-->>V: redirect()->route('po.index')
+    V-->>U: Menampilkan Pesan Draf PO Disimpan
+
+%% FR23 Lihat Daftar Purchase Order
+sequenceDiagram
+    actor U as Manager/Staff
+    participant V@{ "type": "boundary" } as View (po.index)
+    participant C@{ "type": "control" } as PurchaseOrderController
+    participant M@{ "type": "entity" } as Model (PurchaseOrder)
+    autonumber
+    U->>V: Mengakses Halaman Daftar PO
+    V->>C: GET /po -> index()
+    C->>M: PurchaseOrder::with('supplier')->orderBy('created_at', 'desc')->get()
+    M-->>C: Collection<PurchaseOrder>
+    C-->>V: view('po.index', compact('purchaseOrders'))
+    V-->>U: Menampilkan Tabel Purchase Order
+
+%% FR24 Approval Purchase Order
+sequenceDiagram
+    actor U as Manager
+    participant V@{ "type": "boundary" } as View (po.show)
+    participant C@{ "type": "control" } as PurchaseOrderController
+    participant M@{ "type": "entity" } as Model (PurchaseOrder)
+    autonumber
+    U->>V: Mengklik Tombol Setujui PO
+    V->>C: PUT /po/{id}/approve -> approve($id)
+    C->>M: PurchaseOrder::findOrFail($id)->update(['status' => 'Approved'])
+    M-->>C: boolean (true)
+    C-->>V: redirect()->back()->with('success', 'PO Approved')
+    V-->>U: Menampilkan Pesan PO Disetujui
+
+%% FR25 Cetak/Export Purchase Order
+sequenceDiagram
+    actor U as Manager/Staff
+    participant V@{ "type": "boundary" } as View (po.show)
+    participant C@{ "type": "control" } as PurchaseOrderController
+    autonumber
+    U->>V: Memilih Opsi Ekspor PDF
+    V->>C: GET /po/{id}/export -> exportPdf($id)
+    C->>C: $pdf = PDF::loadView('po.pdf_template', $data)
+    C-->>V: return $pdf->download('PO-Document.pdf')
+    V-->>U: Memulai Unduhan Dokumen PO
+
+%% FR26 Update Status Purchase Order
+sequenceDiagram
+    actor U as Manager/Staff
+    participant V@{ "type": "boundary" } as View (po.show)
+    participant C@{ "type": "control" } as PurchaseOrderController
+    participant M@{ "type": "entity" } as Model (PurchaseOrder)
+    autonumber
+    U->>V: Memperbarui Status Pesanan Diterima
+    V->>C: PUT /po/{id}/status -> updateStatus(Request $request, $id)
+    C->>M: DB::transaction -> PurchaseOrder::findOrFail($id)->update(['status' => $request->status])
+    opt Jika status == 'Received'
+        C->>M: foreach($po->details as $item) -> Product::where('id', $item->product_id)->increment('stock', $item->qty)
+    end
+    M-->>C: boolean (true)
+    C-->>V: redirect()->back()
+    V-->>U: Menampilkan Status Barang Diterima
+
+%% FR27 Laporan Penggunaan Material
+sequenceDiagram
+    actor U as Manager/Staff
+    participant V@{ "type": "boundary" } as View (reports.material)
+    participant C@{ "type": "control" } as ReportController
+    participant M@{ "type": "entity" } as Model (WorkOrder)
+    autonumber
+    U->>V: Mengatur Filter Periode Laporan Material
+    V->>C: GET /reports/material -> materialReport(Request $request)
+    C->>M: query() -> whereBetween('created_at', [$req->start, $req->end]) -> get()
+    M-->>C: Collection<MaterialUsage>
+    C-->>V: view('reports.material', compact('data'))
+    V-->>U: Menampilkan Data Laporan Konsumsi
+
+%% FR28 Laporan Realisasi Produksi
+sequenceDiagram
+    actor U as Manager/Staff
+    participant V@{ "type": "boundary" } as View (reports.production)
+    participant C@{ "type": "control" } as ReportController
+    participant M@{ "type": "entity" } as Model (WorkOrder)
+    autonumber
+    U->>V: Mengakses Laporan Realisasi Produksi
+    V->>C: GET /reports/production -> productionReport(Request $request)
+    C->>M: WorkOrder::where('status', 'Completed')->whereBetween('updated_at', [$req->start, $req->end])->get()
+    M-->>C: Collection<WorkOrder>
+    C-->>V: view('reports.production', compact('data'))
+    V-->>U: Menampilkan Rekapitulasi Barang Jadi
+
+%% FR29 Laporan Pembelian
+sequenceDiagram
+    actor U as Manager/Staff
+    participant V@{ "type": "boundary" } as View (reports.purchase)
+    participant C@{ "type": "control" } as ReportController
+    participant M@{ "type": "entity" } as Model (PurchaseOrder)
+    autonumber
+    U->>V: Membuka Laporan Pembelian
+    V->>C: GET /reports/purchase -> purchaseReport(Request $request)
+    C->>M: PurchaseOrder::with('details')->whereBetween('created_at', [$req->start, $req->end])->get()
+    M-->>C: Collection<PurchaseOrder>
+    C-->>V: view('reports.purchase', compact('data'))
+    V-->>U: Menampilkan Laporan Riwayat Pengeluaran
+
+%% FR30 Buat Transaksi Produk
+sequenceDiagram
+    actor U as Manager/Staff
+    participant V@{ "type": "boundary" } as View (transactions.create)
+    participant C@{ "type": "control" } as OutboundController
+    participant M@{ "type": "entity" } as Model (Product)
+    autonumber
+    U->>V: Menyimpan Form Penyesuaian Stok
+    V->>C: POST /transactions -> store(Request $request)
+    C->>M: DB::transaction -> Outbound::create($request->all())
+    C->>M: Product::where('id', $request->product_id)->decrement('stock', $request->qty)
+    M-->>C: boolean (true)
+    C-->>V: redirect()->route('transactions.index')
+    V-->>U: Menampilkan Konfirmasi Transaksi Selesai

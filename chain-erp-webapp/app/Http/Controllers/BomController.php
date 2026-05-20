@@ -70,10 +70,10 @@ class BomController extends Controller
             }
 
             DB::commit();
-            return redirect()->route('bom.index')->with('success', 'BOM baru berhasil dibuat dan otomatis diaktifkan!');
+            return redirect()->route('bom.index')->with('success', 'Resep baru berhasil dibuat dan otomatis diaktifkan!');
         } catch (\Exception $e) {
             DB::rollBack();
-            return back()->with('error', 'Gagal menyimpan BOM: ' . $e->getMessage());
+            return back()->with('error', 'Gagal menyimpan Resep: ' . $e->getMessage());
         }
     }
 
@@ -141,10 +141,10 @@ class BomController extends Controller
             }
 
             DB::commit();
-            return redirect()->route('bom.index')->with('success', 'BOM berhasil diperbarui!');
+            return redirect()->route('bom.index')->with('success', 'Resep berhasil diperbarui!');
         } catch (\Exception $e) {
             DB::rollBack();
-            return back()->with('error', 'Gagal memperbarui BOM: ' . $e->getMessage());
+            return back()->with('error', 'Gagal memperbarui Resep: ' . $e->getMessage());
         }
     }
 
@@ -175,10 +175,10 @@ class BomController extends Controller
             }
 
             DB::commit();
-            return redirect()->route('bom.edit', $newBom->id)->with('success', 'BOM berhasil diduplikasi. Silakan sesuaikan resepnya.');
+            return redirect()->route('bom.edit', $newBom->id)->with('success', 'Resep berhasil diduplikasi. Silakan sesuaikan resepnya.');
         } catch (\Exception $e) {
             DB::rollBack();
-            return redirect()->route('bom.index')->with('error', 'Gagal menduplikasi BOM: ' . $e->getMessage()); // Tambahkan getMessage() biar kelihatan error aslinya kalau gagal
+            return redirect()->route('bom.index')->with('error', 'Gagal menduplikasi Resep: ' . $e->getMessage()); // Tambahkan getMessage() biar kelihatan error aslinya kalau gagal
         }
     }
 
