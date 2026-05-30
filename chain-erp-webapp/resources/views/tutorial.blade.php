@@ -11,6 +11,9 @@
 
     <div class="card shadow-sm border-0">
         <div class="card-body p-2 bg-light rounded">
+            <div class="mb-2 text-end">
+                <a href="https://heyzine.com/flip-book/bba08d1672.html" target="_blank" class="btn btn-sm btn-primary"><i class="bi bi-box-arrow-up-right"></i> Buka di Tab Baru</a>
+            </div>
             <iframe allowfullscreen="allowfullscreen" allow="clipboard-write" scrolling="no" class="fp-iframe rounded"
                 src="https://heyzine.com/flip-book/bba08d1672.html"
                 style="border: 1px solid lightgray; width: 100%; height: 80vh;">

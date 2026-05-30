@@ -25,7 +25,7 @@ class UnitController extends Controller
     {
         $request->validate([
             'name' => 'required|string|max:255',
-            'symbol' => 'required|string|max:10', // Maksimal 10 karakter untuk simbol (contoh: Pcs, Kg)
+            'symbol' => 'required|string|max:10|unique:units,symbol', // Maksimal 10 karakter untuk simbol (contoh: Pcs, Kg)
         ]);
 
         Unit::create($request->all());
@@ -44,7 +44,7 @@ class UnitController extends Controller
     {
         $request->validate([
             'name' => 'required|string|max:255',
-            'symbol' => 'required|string|max:10',
+            'symbol' => 'required|string|max:10|unique:units,symbol,' . $unit->id,
         ]);
 
         $unit->update($request->all());
