@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 
 namespace App\Http\Controllers;
 
@@ -104,8 +104,9 @@ class ProductController extends Controller
             $product->delete();
             return redirect()->route('products.index')->with('success', 'Data berhasil dihapus!');
         } catch (\Illuminate\Database\QueryException $e) {
+            $errorCode = $e->errorInfo[1] ?? $e->getCode();
             // Tangkap error database (Error code 23000 adalah Integrity Constraint Violation)
-            if ($e->getCode() == 23000) {
+            if ($errorCode == 1451 || $errorCode === '23000' || $e->getCode() == 23000 || str_contains($e->getMessage(), 'foreign key constraint')) {
                 return redirect()->route('products.index')->with('error', 'Gagal menghapus! Material/Produk ini tidak bisa dihapus karena masih digunakan di menu lain (seperti BOM, PO, atau Stok Rak).');
             }
 
