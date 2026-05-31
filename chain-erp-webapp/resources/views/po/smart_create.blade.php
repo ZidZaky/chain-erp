@@ -92,7 +92,7 @@
                                     <td>
                                         <div class="input-group input-group-sm">
                                             <input type="number" step="0.01" class="form-control qty-input"
-                                                name="po[{{ $sup->id }}][items][{{ $mat->id }}][qty]"
+                                                name="po[{{ $sup->id }}][items][{{ $mat->id }}][qty]" min="0.01"
                                                 value="{{ $item['qty_needed'] }}"
                                                 data-original-qty="{{ $item['qty_needed'] }}"
                                                 data-mat-name="{{ $mat->name }}" required>
@@ -101,7 +101,7 @@
                                         <small class="qty-warning mt-1 d-block" style="display: none;"></small>
                                     </td>
                                     <td>
-                                        <input type="number" class="form-control form-control-sm price-input"
+                                        <input type="number" step="any" class="form-control form-control-sm price-input" min="0"
                                             name="po[{{ $sup->id }}][items][{{ $mat->id }}][price]"
                                             value="{{ $mat->purchase_price }}" required>
                                     </td>
@@ -168,7 +168,7 @@
                                     <td>
                                         <div class="input-group input-group-sm">
                                             <input type="number" step="0.01"
-                                                class="form-control qty-input unassigned-qty"
+                                                class="form-control qty-input unassigned-qty" min="0.01"
                                                 name="unassigned[{{ $mat->id }}][qty]"
                                                 value="{{ $item['qty_needed'] }}"
                                                 data-original-qty="{{ $item['qty_needed'] }}"
@@ -178,7 +178,7 @@
                                         <small class="qty-warning mt-1 d-block" style="display: none;"></small>
                                     </td>
                                     <td>
-                                        <input type="number"
+                                        <input type="number" step="any"
                                             class="form-control form-control-sm price-input unassigned-price"
                                             name="unassigned[{{ $mat->id }}][price]"
                                             value="{{ $mat->purchase_price }}">

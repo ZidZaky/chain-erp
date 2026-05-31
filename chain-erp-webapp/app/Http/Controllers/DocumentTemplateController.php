@@ -53,6 +53,14 @@ class DocumentTemplateController extends Controller
     public function update(Request $request, $id)
     {
         $template = DocumentTemplate::findOrFail($id);
+
+        $request->validate([
+            'document_name' => 'required|string',
+            'company_name' => 'required|string',
+            'company_address' => 'required|string',
+            'company_contact' => 'required|string',
+        ]);
+
         $data = $request->all();
 
         if ($request->hasFile('kop_image')) {

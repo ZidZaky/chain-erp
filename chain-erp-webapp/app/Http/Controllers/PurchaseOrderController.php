@@ -62,9 +62,15 @@ class PurchaseOrderController extends Controller
             'supplier_id' => 'required|exists:suppliers,id',
             'order_date' => 'required|date',
             'payment_status' => 'required|in:Hutang,Lunas,Beli', // <-- Tambahkan validasi ini
-            'material_id' => 'required|array|min:1',
-            'qty_ordered' => 'required|array|min:1',
-            'price_per_unit' => 'required|array|min:1',
+            'material_id' => 'required|array',
+            'material_id.*' => 'required|exists:products,id',
+            'qty_ordered' => 'required|array',
+            'qty_ordered.*' => 'required|numeric|min:0.01',
+            'price_per_unit' => 'required|array',
+            'price_per_unit.*' => 'required|numeric|min:0',
+        ], [
+            'qty_ordered.*.min' => 'Kuantitas pesanan tidak boleh nol atau negatif.',
+            'price_per_unit.*.min' => 'Harga tidak boleh negatif.',
         ]);
 
         DB::beginTransaction();
@@ -193,7 +199,17 @@ class PurchaseOrderController extends Controller
     public function smartStore(Request $request)
     {
         $request->validate([
-            'order_date' => 'required|date'
+            'order_date' => 'required|date',
+            'po.*.items.*.qty' => 'sometimes|required|numeric|min:0.01',
+            'po.*.items.*.price' => 'sometimes|required|numeric|min:0',
+            'unassigned.*.qty' => 'sometimes|required|numeric|min:0.01',
+            'unassigned.*.price' => 'sometimes|required|numeric|min:0',
+            'unassigned.*.supplier_id' => 'nullable|exists:suppliers,id',
+        ], [
+            'po.*.items.*.qty.min' => 'Kuantitas item yang disarankan tidak boleh nol atau negatif.',
+            'po.*.items.*.price.min' => 'Harga item yang disarankan tidak boleh negatif.',
+            'unassigned.*.qty.min' => 'Kuantitas item manual tidak boleh nol atau negatif.',
+            'unassigned.*.price.min' => 'Harga item manual tidak boleh negatif.',
         ]);
 
         DB::beginTransaction();
@@ -302,6 +318,24 @@ class PurchaseOrderController extends Controller
         }
 
         $action = $request->input('action');
+
+        // VALIDASI BERDASARKAN AKSI
+        if ($action == 'reject' || $action == 'revise') {
+            $request->validate(['revision_note' => 'required|string|min:10'], [
+                'revision_note.required' => 'Catatan revisi/penolakan wajib diisi.',
+                'revision_note.min' => 'Catatan harus berisi minimal 10 karakter.',
+            ]);
+        }
+
+        if ($action == 'revise') {
+            $request->validate([
+                'qty_approved' => 'required|array',
+                'qty_approved.*' => 'required|numeric|min:0',
+            ], [
+                'qty_approved.*.min' => 'Kuantitas yang disetujui tidak boleh negatif.',
+            ]);
+        }
+
         $note = $request->input('revision_note'); // Tangkap catatan manager
 
         // 1. DITOLAK

@@ -79,13 +79,13 @@
                                     <td>
                                         <div class="input-group">
                                             <input type="number" step="0.01" name="qty_ordered[]"
-                                                class="form-control qty-input" value="{{ $autoMat['qty_needed'] }}"
+                                                class="form-control qty-input" value="{{ $autoMat['qty_needed'] }}" min="0.01"
                                                 required>
                                             <span class="input-group-text unit-label">{{ $autoMat['unit_symbol'] }}</span>
                                         </div>
                                     </td>
                                     <td>
-                                        <input type="number" name="price_per_unit[]" class="form-control price-input"
+                                        <input type="number" step="any" name="price_per_unit[]" class="form-control price-input" min="0"
                                             value="{{ $autoMat['purchase_price'] }}" required>
                                     </td>
                                     <td>
@@ -117,12 +117,12 @@
                                 <td>
                                     <div class="input-group">
                                         <input type="number" step="0.01" name="qty_ordered[]"
-                                            class="form-control qty-input" required disabled>
+                                            class="form-control qty-input" min="0.01" required disabled>
                                         <span class="input-group-text unit-label">UoM</span>
                                     </div>
                                 </td>
                                 <td>
-                                    <input type="number" name="price_per_unit[]" class="form-control price-input" required
+                                    <input type="number" step="any" name="price_per_unit[]" class="form-control price-input" min="0" required
                                         readonly>
                                 </td>
                                 <td>
@@ -237,11 +237,11 @@
                 <td><select name="material_id[]" class="form-select select-material" required>${options}</select></td>
                 <td>
                     <div class="input-group">
-                        <input type="number" step="0.01" name="qty_ordered[]" class="form-control qty-input" required>
+                        <input type="number" step="0.01" name="qty_ordered[]" class="form-control qty-input" min="0.01" required>
                         <span class="input-group-text unit-label">UoM</span>
                     </div>
                 </td>
-                <td><input type="number" name="price_per_unit[]" class="form-control price-input" required readonly></td>
+                <td><input type="number" step="any" name="price_per_unit[]" class="form-control price-input" min="0" required readonly></td>
                 <td><input type="text" class="form-control subtotal-display bg-light" readonly value="0"></td>
                 <td class="text-center"><button type="button" class="btn btn-sm btn-danger remove-row">Hapus</button></td>
             </tr>
