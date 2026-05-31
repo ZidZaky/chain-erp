@@ -34,16 +34,23 @@ class MpsController extends Controller
     {
         $request->validate([
             'product_id' => 'required|exists:products,id',
-            'qty_plan' => 'required|numeric|min:1',
-            'target_date' => 'required|date',
+            'qty_plan' => 'required|numeric|min:1|lt:10000000000000',
+            'target_date' => 'required|date|after_or_equal:today',
+        ], [
+            'qty_plan.lt' => 'Kuantitas rencana tidak boleh melebihi 14 digit.',
+            'target_date.after_or_equal' => 'Target tanggal produksi tidak boleh tanggal yang sudah lewat.',
         ]);
 
-        // Cari BOM yang aktif untuk produk ini
-        $activeBom = BomHeader::where('product_id', $request->product_id)
-            ->where('is_active', true)
-            ->first();
-
         try {
+            // Cari BOM yang aktif untuk produk ini
+            $activeBom = BomHeader::where('product_id', $request->product_id)
+                ->where('is_active', true)
+                ->first();
+
+            if (!$activeBom) {
+                return back()->withInput()->with('error', 'Produk yang dipilih tidak memiliki Resep (BOM) yang aktif. Aktifkan BOM terlebih dahulu.');
+            }
+
             MasterProductionSchedule::create([
                 'mps_code' => 'MPS-' . date('YmdHis') . '-' . rand(100, 999),
                 'product_id' => $request->product_id,
@@ -59,6 +66,75 @@ class MpsController extends Controller
         } catch (\Exception $e) {
             return back()->withInput()->with('error', 'Terjadi kesalahan sistem: ' . $e->getMessage());
         }
+    }
+
+    public function edit($id)
+    {
+        $mps = MasterProductionSchedule::findOrFail($id);
+
+        // Hanya MPS dengan status Draft yang bisa diedit
+        if ($mps->status !== 'Draft') {
+            return redirect()->route('mps.index')->with('error', 'Hanya rencana dengan status DRAFT yang bisa diubah.');
+        }
+
+        $finishedGoods = Product::where('type', 'Finished Good')
+            ->whereHas('boms', function ($query) {
+                $query->where('is_active', true);
+            })->get();
+
+        return view('mps.edit', compact('mps', 'finishedGoods'));
+    }
+
+    public function update(Request $request, $id)
+    {
+        $mps = MasterProductionSchedule::findOrFail($id);
+
+        if ($mps->status !== 'Draft') {
+            return redirect()->route('mps.index')->with('error', 'Hanya rencana dengan status DRAFT yang bisa diubah.');
+        }
+
+        $request->validate([
+            'product_id' => 'required|exists:products,id',
+            'qty_plan' => 'required|numeric|min:1|lt:10000000000000',
+            'target_date' => 'required|date|after_or_equal:today',
+        ], [
+            'qty_plan.lt' => 'Kuantitas rencana tidak boleh melebihi 14 digit.',
+            'target_date.after_or_equal' => 'Target tanggal produksi tidak boleh tanggal yang sudah lewat.',
+        ]);
+
+        try {
+            $activeBom = BomHeader::where('product_id', $request->product_id)
+                ->where('is_active', true)
+                ->first();
+
+            if (!$activeBom) {
+                return back()->withInput()->with('error', 'Produk yang dipilih tidak memiliki Resep (BOM) yang aktif. Aktifkan BOM terlebih dahulu.');
+            }
+
+            $mps->update([
+                'product_id' => $request->product_id,
+                'bom_header_id' => $activeBom->id,
+                'qty_plan' => $request->qty_plan,
+                'target_date' => $request->target_date,
+            ]);
+
+            return redirect()->route('mps.index')->with('success', 'Rencana produksi berhasil diperbarui!');
+        } catch (\Exception $e) {
+            return back()->withInput()->with('error', 'Terjadi kesalahan sistem: ' . $e->getMessage());
+        }
+    }
+
+    public function destroy($id)
+    {
+        $mps = MasterProductionSchedule::findOrFail($id);
+
+        if (in_array($mps->status, ['Scheduled', 'Completed'])) {
+            return back()->with('error', 'Rencana yang sudah dijadwalkan menjadi SPK atau Selesai tidak dapat dibatalkan.');
+        }
+
+        $mps->update(['status' => 'Canceled']);
+
+        return redirect()->route('mps.index')->with('success', 'Rencana produksi berhasil dibatalkan.');
     }
 
     // ========================================================================
@@ -87,7 +163,7 @@ class MpsController extends Controller
 
         $reservedRequirements = [];
         $reservedDetails = []; // Untuk ditampilkan di view, dari mana reserved berasal
-        
+
         foreach ($reservedPlans as $plan) {
             // Jika Scheduled, pastikan WorkOrder-nya belum On Process
             if ($plan->status == 'Scheduled') {
@@ -96,20 +172,20 @@ class MpsController extends Controller
                     continue; // Stok sudah dipotong fisik atau batal, jadi jangan dihitung sebagai booking
                 }
             }
-            
+
             $tempReq = [];
             $this->explodeBom($plan->product_id, $plan->qty_plan, $tempReq);
-            
-            foreach($tempReq as $matId => $req) {
-                if(!isset($reservedRequirements[$matId])) {
+
+            foreach ($tempReq as $matId => $req) {
+                if (!isset($reservedRequirements[$matId])) {
                     $reservedRequirements[$matId] = [
                         'gross_req' => 0,
                     ];
                 }
                 $reservedRequirements[$matId]['gross_req'] += $req['gross_req'];
-                
-                if(!isset($reservedDetails[$matId])) {
-                     $reservedDetails[$matId] = [];
+
+                if (!isset($reservedDetails[$matId])) {
+                    $reservedDetails[$matId] = [];
                 }
                 $reservedDetails[$matId][] = [
                     'mps_code' => $plan->mps_code,
@@ -125,18 +201,18 @@ class MpsController extends Controller
         foreach ($plans as $plan) {
             $tempReq = [];
             $this->explodeBom($plan->product_id, $plan->qty_plan, $tempReq);
-            
-            foreach($tempReq as $matId => $req) {
-                if(!isset($targetRequirements[$matId])) {
+
+            foreach ($tempReq as $matId => $req) {
+                if (!isset($targetRequirements[$matId])) {
                     $targetRequirements[$matId] = [
                         'material' => $req['material'],
                         'gross_req' => 0,
                     ];
                 }
                 $targetRequirements[$matId]['gross_req'] += $req['gross_req'];
-                
-                 if(!isset($targetDetails[$matId])) {
-                     $targetDetails[$matId] = [];
+
+                if (!isset($targetDetails[$matId])) {
+                    $targetDetails[$matId] = [];
                 }
                 $targetDetails[$matId][] = [
                     'mps_code' => $plan->mps_code,
@@ -149,17 +225,17 @@ class MpsController extends Controller
         // 4. Bandingkan dengan Stok Gudang dan Reserved Stock (Netting dengan PAB)
         $materialRequirements = [];
         $shortageList = [];
-        
+
         foreach ($targetRequirements as $matId => $req) {
             $material = $req['material'];
             $grossReq = $req['gross_req'];
-            
+
             $currentStock = $material->stock_quantity;
             $reservedStock = $reservedRequirements[$matId]['gross_req'] ?? 0;
-            
+
             // PAB = Stok Aktual saat ini dikurangi stok yang sudah dipesan hari sebelumnya
             $pab = $currentStock - $reservedStock;
-            
+
             // Shortage dihitung jika kebutuhan lebih besar dari PAB
             $shortage = $grossReq - $pab;
 

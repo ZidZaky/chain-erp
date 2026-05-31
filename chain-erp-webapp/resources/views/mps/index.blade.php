@@ -28,6 +28,7 @@
                         <th>Produk Jadi (FG)</th>
                         <th>Target Qty</th>
                         <th>Status</th>
+                        <th>Aksi</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -47,6 +48,22 @@
                                 @else
                                     <span class="badge bg-success">{{ $item->status }}</span>
                                 @endif
+                            </td>
+                            <td>
+                                <div class="d-flex">
+                                    @if ($item->status == 'Draft')
+                                        <a href="{{ route('mps.edit', $item->id) }}"
+                                            class="btn btn-sm btn-warning me-2">Edit</a>
+                                    @endif
+                                    @if (!in_array($item->status, ['Scheduled', 'Completed', 'Canceled']))
+                                        <form action="{{ route('mps.destroy', $item->id) }}" method="POST"
+                                            onsubmit="return confirm('Apakah Anda yakin ingin membatalkan rencana ini?');">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="btn btn-sm btn-danger">Batal</button>
+                                        </form>
+                                    @endif
+                                </div>
                             </td>
                         </tr>
                     @endforeach
