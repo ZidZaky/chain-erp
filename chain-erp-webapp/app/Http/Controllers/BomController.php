@@ -37,8 +37,13 @@ class BomController extends Controller
             'material_id' => 'required|array|min:1',
             'material_id.*' => 'different:product_id',
             'quantity' => 'required|array|min:1',
+            'quantity.*' => 'required|numeric|gt:0|lt:10000000000000',
         ], [
-            'material_id.*.different' => 'Produk tidak boleh menjadi material untuk dirinya sendiri.'
+            'material_id.*.different' => 'Produk tidak boleh menjadi material untuk dirinya sendiri.',
+            'quantity.*.required' => 'Kuantitas material wajib diisi.',
+            'quantity.*.numeric' => 'Kuantitas material harus berupa angka.',
+            'quantity.*.gt' => 'Kuantitas material harus lebih besar dari 0.',
+            'quantity.*.lt' => 'Nilai kuantitas material terlalu besar.',
         ]);
 
         if ($this->checkCircularDependency($request->product_id, $request->material_id)) {
@@ -106,8 +111,13 @@ class BomController extends Controller
             'material_id' => 'required|array|min:1',
             'material_id.*' => 'different:product_id',
             'quantity' => 'required|array|min:1',
+            'quantity.*' => 'required|numeric|gt:0|lt:10000000000000',
         ], [
-            'material_id.*.different' => 'Produk tidak boleh menjadi material untuk dirinya sendiri.'
+            'material_id.*.different' => 'Produk tidak boleh menjadi material untuk dirinya sendiri.',
+            'quantity.*.required' => 'Kuantitas material wajib diisi.',
+            'quantity.*.numeric' => 'Kuantitas material harus berupa angka.',
+            'quantity.*.gt' => 'Kuantitas material harus lebih besar dari 0.',
+            'quantity.*.lt' => 'Nilai kuantitas material terlalu besar.',
         ]);
 
         if ($this->checkCircularDependency($request->product_id, $request->material_id)) {

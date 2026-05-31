@@ -26,7 +26,7 @@
                     <div class="col-md-3 mb-3">
                         <label class="form-label fw-bold">Kode Resep</label>
                         <input type="text" name="bom_code" class="form-control"
-                            value="{{ old('bom_code', $bom->bom_code) }}" required>
+                            value="{{ old('bom_code', $bom->bom_code) }}" required readonly>
                     </div>
                     <div class="col-md-3 mb-3">
                         <label class="form-label fw-bold">Produk Jadi</label>
