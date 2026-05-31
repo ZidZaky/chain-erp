@@ -6,13 +6,7 @@
         <h3>Daftar Pengguna</h3>
         <a href="{{ route('users.create') }}" class="btn btn-primary">+ Tambah User</a>
     </div>
-
-    @if (session('success'))
-        <div class="alert alert-success alert-dismissible fade show" role="alert">
-            {{ session('success') }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-        </div>
-    @endif
+    @include('components.auth-messages')
 
     <div class="card shadow-sm border-0">
         <div class="card-body p-4">

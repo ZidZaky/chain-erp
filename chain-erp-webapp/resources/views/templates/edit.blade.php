@@ -5,6 +5,15 @@
     <div class="mb-4">
         <h3>Edit Format: {{ $template->document_name }}</h3>
     </div>
+    @if ($errors->any())
+        <div class="alert alert-danger">
+            <ul class="mb-0">
+                @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
 
     <div class="card shadow-sm border-0">
         <div class="card-body p-4">

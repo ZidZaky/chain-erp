@@ -6,19 +6,7 @@
         <h3>Purchase Order (PO) Material</h3>
         <a href="{{ route('po.create') }}" class="btn btn-primary">+ Buat Draft PO Baru</a>
     </div>
-
-    @if (session('success'))
-        <div class="alert alert-success alert-dismissible fade show fw-bold" role="alert">
-            {{ session('success') }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-        </div>
-    @endif
-    @if (session('error'))
-        <div class="alert alert-danger alert-dismissible fade show fw-bold" role="alert">
-            {{ session('error') }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-        </div>
-    @endif
+    @include('components.auth-messages')
 
     <!-- ACTION BAR (Sembunyi secara default, Muncul jika ada checkbox yang dicentang) -->
     <div id="bulkActions" class="card shadow-sm border-primary mb-3" style="display: none; background-color: #e8f4fd;">

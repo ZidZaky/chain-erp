@@ -11,13 +11,8 @@
             <i class="fas fa-plus-circle"></i> Buat Pengiriman Baru
         </a>
     </div>
+    @include('components.auth-messages')
 
-    @if(session('success'))
-        <div class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
-            <i class="fas fa-check-circle me-2"></i> {{ session('success') }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-        </div>
-    @endif
 
     <div class="card shadow-sm border-0">
         <div class="card-body p-4">
@@ -34,7 +29,7 @@
                         </tr>
                     </thead>
                     <tbody>
-                        @foreach($outbounds as $index => $item)
+                        @foreach ($outbounds as $index => $item)
                             <tr>
                                 <td class="text-center">{{ $index + 1 }}</td>
                                 <td>
@@ -61,7 +56,7 @@
                                             'Packing' => 'bg-primary',
                                             'Shipped' => 'bg-success',
                                             'Cancelled' => 'bg-danger',
-                                            default => 'bg-secondary'
+                                            default => 'bg-secondary',
                                         };
 
                                         $icon = match ($item->status) {
@@ -70,7 +65,7 @@
                                             'Packing' => 'fa-box',
                                             'Shipped' => 'fa-truck-fast',
                                             'Cancelled' => 'fa-times-circle',
-                                            default => 'fa-circle'
+                                            default => 'fa-circle',
                                         };
                                     @endphp
                                     <span class="badge {{ $badge }} px-3 py-2 shadow-sm">
@@ -83,7 +78,7 @@
                                             class="btn btn-sm btn-outline-info w-100">
                                             <i class="fas fa-eye"></i> Detail / Proses
                                         </a>
-                                        @if($item->status == 'Shipped')
+                                        @if ($item->status == 'Shipped')
                                             <a href="{{ route('outbound.print', $item->id) }}" target="_blank"
                                                 class="btn btn-sm btn-outline-danger w-100">
                                                 <i class="fas fa-print"></i> Cetak Surat Jalan
@@ -101,9 +96,11 @@
 
     @push('scripts')
         <script>
-            $(document).ready(function () {
+            $(document).ready(function() {
                 $('#outboundTable').DataTable({
-                    "order": [[0, "desc"]], // Urutkan dari yang terbaru
+                    "order": [
+                        [0, "desc"]
+                    ], // Urutkan dari yang terbaru
                     "language": {
                         "search": "Cari No. Outbound / Penerima:",
                         "lengthMenu": "Tampilkan _MENU_ data per halaman",

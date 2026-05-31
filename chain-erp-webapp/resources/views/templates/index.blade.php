@@ -9,10 +9,7 @@
         </div>
         <a href="{{ route('templates.create') }}" class="btn btn-primary">+ Buat Template Baru</a>
     </div>
-
-    @if (session('success'))
-        <div class="alert alert-success">{{ session('success') }}</div>
-    @endif
+    @include('components.auth-messages')
 
     <div class="row">
         @foreach ($templates as $item)
@@ -29,7 +26,8 @@
 
                         <p class="mb-1 small"><strong>Perusahaan:</strong> {{ $item->company_name }}</p>
                         <p class="mb-3 small"><strong>TTD Default:</strong> {{ $item->signatory_name }}
-                            ({{ $item->signatory_role }})</p>
+                            ({{ $item->signatory_role }})
+                        </p>
 
                         <div class="d-flex gap-2 mt-3">
                             <a href="{{ route('templates.edit', $item->id) }}"

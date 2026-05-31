@@ -8,7 +8,7 @@
 
     <div class="card shadow-sm border-0 col-md-8">
         <div class="card-body p-4">
-                        @if ($errors->any())
+            @if ($errors->any())
                 <div class="alert alert-danger">
                     <ul class="mb-0">
                         @foreach ($errors->all() as $error)
@@ -18,7 +18,7 @@
                 </div>
             @endif
 
-<form action="{{ route('users.update', $user->id) }}" method="POST">
+            <form action="{{ route('users.update', $user->id) }}" method="POST">
                 @csrf
                 @method('PUT')
                 <div class="row">
@@ -39,7 +39,8 @@
                     <div class="col-md-6 mb-3">
                         <label class="form-label">Role Akses</label>
                         <select name="role" class="form-select" required>
-                            <option value="Staff Gudang" {{ $user->role == 'Staff GVDang' ? 'selected' : '' }}>Staff Gudang</option>
+                            <option value="Staff Gudang" {{ $user->role == 'Staff GVDang' ? 'selected' : '' }}>Staff Gudang
+                            </option>
                             <option value="Staff QC" {{ $user->role == 'Staff QC' ? 'selected' : '' }}>Staff QC</option>
                             <option value="Manager" {{ $user->role == 'Manager' ? 'selected' : '' }}>Manager</option>
                             <option value="Admin" {{ $user->role == 'Admin' ? 'selected' : '' }}>Admin</option>

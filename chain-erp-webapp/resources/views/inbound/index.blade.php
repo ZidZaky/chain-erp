@@ -5,13 +5,7 @@
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h3>Penerimaan Barang (Inbound)</h3>
     </div>
-
-    @if (session('success'))
-        <div class="alert alert-success alert-dismissible fade show" role="alert">
-            {{ session('success') }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-        </div>
-    @endif
+    @include('components.auth-messages')
 
     <div class="card shadow-sm border-0 mb-4 bg-light">
         <div class="card-body">
@@ -69,9 +63,9 @@
                                 </span>
                             </td>
                             <td>
-                                @if($item->reference_type === 'Surat Jalan' && $item->surat_jalan)
+                                @if ($item->reference_type === 'Surat Jalan' && $item->surat_jalan)
                                     <div class="d-flex flex-column gap-1 mt-1">
-                                        @foreach($item->surat_jalan->purchaseOrders as $po)
+                                        @foreach ($item->surat_jalan->purchaseOrders as $po)
                                             <span class="badge border border-primary text-primary bg-light text-start"
                                                 style="width: fit-content;">
                                                 <i class="fas fa-file-invoice"></i> {{ $po->po_number }}
@@ -86,8 +80,9 @@
                                 @endif
                             </td>
                             <td class="text-center">
-                                @if($item->status == 'Pending QC')
-                                    <span class="badge bg-warning text-dark"><i class="fas fa-hourglass-half"></i> Pending QC</span>
+                                @if ($item->status == 'Pending QC')
+                                    <span class="badge bg-warning text-dark"><i class="fas fa-hourglass-half"></i> Pending
+                                        QC</span>
                                 @else
                                     <span class="badge bg-success"><i class="fas fa-check-circle"></i> Selesai</span>
                                 @endif
@@ -95,7 +90,8 @@
                             <td>
                                 <a href="{{ route('inbound.show', $item->id) }}"
                                     class="btn btn-sm {{ $item->status == 'Pending QC' ? 'btn-primary' : 'btn-outline-primary' }}">
-                                    <i class="fas {{ $item->status == 'Pending QC' ? 'fa-clipboard-check' : 'fa-eye' }}"></i>
+                                    <i
+                                        class="fas {{ $item->status == 'Pending QC' ? 'fa-clipboard-check' : 'fa-eye' }}"></i>
                                     {{ $item->status == 'Pending QC' ? 'Lakukan QC' : 'Lihat Hasil' }}
                                 </a>
                             </td>
@@ -109,14 +105,18 @@
 
 @push('scripts')
     <script>
-        $(document).ready(function () {
+        $(document).ready(function() {
             if ($.fn.dataTable.isDataTable('#inboundTable')) {
                 $('#inboundTable').DataTable().destroy();
             }
 
-            $('#inboundTable').DataTable({ "order": [[0, "desc"]] });
+            $('#inboundTable').DataTable({
+                "order": [
+                    [0, "desc"]
+                ]
+            });
 
-            $('#ref_type').on('change', function () {
+            $('#ref_type').on('change', function() {
                 let type = $(this).val();
                 let $sourceSelect = $('#source_id');
 
@@ -125,22 +125,27 @@
                 $.ajax({
                     url: "{{ route('inbound.getReference') }}",
                     type: "GET",
-                    data: { type: type },
-                    success: function (data) {
+                    data: {
+                        type: type
+                    },
+                    success: function(data) {
                         let options = '<option value="">-- Pilih Dokumen --</option>';
 
-                        data.forEach(function (item) {
+                        data.forEach(function(item) {
                             if (type === 'Surat Jalan') {
-                                options += `<option value="${item.id}">${item.sj_number} - Supir: ${item.driver_name} (${item.purchase_orders.length} PO)</option>`;
+                                options +=
+                                    `<option value="${item.id}">${item.sj_number} - Supir: ${item.driver_name} (${item.purchase_orders.length} PO)</option>`;
                             } else {
-                                let productName = item.product ? item.product.name : 'Unknown Product';
-                                options += `<option value="${item.id}">${item.wo_number} (${productName})</option>`;
+                                let productName = item.product ? item.product.name :
+                                    'Unknown Product';
+                                options +=
+                                    `<option value="${item.id}">${item.wo_number} (${productName})</option>`;
                             }
                         });
 
                         $sourceSelect.html(options);
                     },
-                    error: function (xhr) {
+                    error: function(xhr) {
                         $sourceSelect.html('<option value="">Gagal mengambil data</option>');
                     }
                 });

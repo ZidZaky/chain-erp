@@ -6,26 +6,13 @@
         <h3>Rencana Produksi (MPS)</h3>
         <a href="{{ route('mps.create') }}" class="btn btn-primary">+ Tambah Rencana Produksi</a>
     </div>
-
-    @if (session('success'))
-        <div class="alert alert-success alert-dismissible fade show" role="alert">
-            {{ session('success') }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-        </div>
-    @endif
-    @if (session('info'))
-        <div class="alert alert-info alert-dismissible fade show" role="alert">
-            {{ session('info') }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-        </div>
-    @endif
+    @include('components.auth-messages')
 
     <div class="card shadow-sm border-0 mb-4 bg-light">
         <div class="card-body">
             <form action="{{ route('mps.calculate') }}" method="GET" class="d-flex align-items-center">
                 <label class="fw-bold me-3">Kalkulasi Kebutuhan Material (MRP) untuk Tanggal:</label>
-                <input type="date" name="target_date" class="form-control w-25 me-3" value="{{ date('Y-m-d') }}"
-                    required>
+                <input type="date" name="target_date" class="form-control w-25 me-3" value="{{ date('Y-m-d') }}" required>
                 <button type="submit" class="btn btn-success fw-bold">Jalankan MRP Engine 🚀</button>
             </form>
         </div>

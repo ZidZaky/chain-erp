@@ -7,6 +7,15 @@
         <p class="text-muted">Sistem secara cerdas telah mengelompokkan bahan baku yang kurang ke Supplier yang paling
             optimal (menyediakan bahan terlengkap).</p>
     </div>
+    @if ($errors->any())
+        <div class="alert alert-danger">
+            <ul class="mb-0">
+                @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
 
     <form action="{{ route('po.smart_store') }}" method="POST">
         @csrf

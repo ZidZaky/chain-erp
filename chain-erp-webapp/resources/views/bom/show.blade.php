@@ -6,6 +6,7 @@
         <h3>Detail Bill of Materials</h3>
         <a href="{{ route('bom.index') }}" class="btn btn-secondary">Kembali</a>
     </div>
+    @include('components.auth-messages')
 
     <div class="row">
         <div class="col-md-4 mb-4">

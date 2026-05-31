@@ -78,9 +78,9 @@
         <a href="{{ route('tutorial') }}" class="nav-link {{ Request::is('tutorial') ? 'active' : '' }}">
             <i class="bi bi-book"></i> <span>Panduan Penggunaan</span>
         </a>
-        <a href="{{ route('uat') }}" class="nav-link {{ Request::is('uat') ? 'active' : '' }}">
+        {{-- <a href="{{ route('uat') }}" class="nav-link {{ Request::is('uat') ? 'active' : '' }}">
             <i class="bi bi-ui-checks"></i> <span>User Acceptance Test (UAT)</span>
-        </a>
+        </a> --}}
     </div>
     <div class="p-3 mt-auto w-100 flex-shrink-0" style="background-color: #1a252f;">
         <form action="{{ route('logout') }}" method="POST"

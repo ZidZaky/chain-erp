@@ -224,7 +224,6 @@
             </nav>
 
             <div class="container-fluid p-4">
-                @include('components.auth-messages')
                 @yield('content')
             </div>
         </div>

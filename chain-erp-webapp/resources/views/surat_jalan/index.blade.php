@@ -4,13 +4,7 @@
         <h3>Daftar Surat Jalan (Manifest Pengiriman)</h3>
         <a href="{{ route('surat_jalan.create') }}" class="btn btn-primary">+ Buat Surat Jalan Baru</a>
     </div>
-
-    @if (session('success'))
-        <div class="alert alert-success fw-bold">{{ session('success') }}</div>
-    @endif
-    @if (session('error'))
-        <div class="alert alert-danger fw-bold">{{ session('error') }}</div>
-    @endif
+    @include('components.auth-messages')
 
     <div class="card shadow-sm border-0">
         <div class="card-body p-4">

@@ -8,8 +8,14 @@
             Kembali</a>
     </div>
 
-    @if(session('error'))
-        <div class="alert alert-danger">{{ session('error') }}</div>
+    @if ($errors->any())
+        <div class="alert alert-danger">
+            <ul class="mb-0">
+                @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
     @endif
 
     <form action="{{ route('outbound.store') }}" method="POST">
@@ -25,7 +31,8 @@
                     </div>
                     <div class="col-md-3">
                         <label class="form-label">Tanggal Kirim <span class="text-danger">*</span></label>
-                        <input type="date" name="shipping_date" class="form-control" required value="{{ date('Y-m-d') }}">
+                        <input type="date" name="shipping_date" class="form-control" required
+                            value="{{ date('Y-m-d') }}">
                     </div>
                     <div class="col-md-3">
                         <label class="form-label">Nama Penerima <span class="text-danger">*</span></label>
@@ -43,7 +50,8 @@
                     </div>
                     <div class="col-md-12">
                         <label class="form-label">Catatan Tambahan (Opsional)</label>
-                        <input type="text" name="notes" class="form-control" placeholder="Instruksi khusus pengiriman...">
+                        <input type="text" name="notes" class="form-control"
+                            placeholder="Instruksi khusus pengiriman...">
                     </div>
                 </div>
             </div>
@@ -97,7 +105,8 @@
         </div>
 
         <div class="d-flex justify-content-end mb-5">
-            <button type="submit" class="btn btn-primary px-5 py-2 shadow"><i class="fas fa-save"></i> Simpan Draft & Lanjut
+            <button type="submit" class="btn btn-primary px-5 py-2 shadow"><i class="fas fa-save"></i> Simpan Draft &
+                Lanjut
                 Picking</button>
         </div>
     </form>
@@ -115,7 +124,8 @@
                         <div class="input-group">
                             <span class="input-group-text bg-white"><i class="fas fa-search"></i></span>
                             <input type="text" id="searchProductInput" class="form-control border-start-0"
-                                placeholder="Ketik SKU atau Nama Barang untuk mencari cepat..." onkeyup="filterProducts()">
+                                placeholder="Ketik SKU atau Nama Barang untuk mencari cepat..."
+                                onkeyup="filterProducts()">
                         </div>
                     </div>
                     <div class="table-responsive">
@@ -129,12 +139,13 @@
                                 </tr>
                             </thead>
                             <tbody>
-                                @foreach($products as $product)
+                                @foreach ($products as $product)
                                     <tr class="product-row">
                                         <td class="ps-3 sku-cell"><strong>{{ $product->sku }}</strong></td>
                                         <td class="name-cell">{{ $product->name }}</td>
                                         <td class="text-center"><span
-                                                class="badge bg-info text-dark fs-6">{{ $product->total_stock }}</span></td>
+                                                class="badge bg-info text-dark fs-6">{{ $product->total_stock }}</span>
+                                        </td>
                                         <td class="text-center pe-3">
                                             <button type="button" class="btn btn-sm btn-outline-success px-3"
                                                 onclick="selectProduct('{{ $product->id }}', '{{ $product->sku }}', '{{ $product->name }}', {{ $product->total_stock }})">

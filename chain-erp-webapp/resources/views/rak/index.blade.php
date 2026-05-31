@@ -6,13 +6,7 @@
         <h3>Manajemen Rak dan Inventaris</h3>
         <a href="{{ route('rak.create') }}" class="btn btn-primary">+ Tambah Rak Baru</a>
     </div>
-
-    @if (session('success'))
-        <div class="alert alert-success alert-dismissible fade show" role="alert">
-            {{ session('success') }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-        </div>
-    @endif
+    @include('components.auth-messages')
 
     <div class="card shadow-sm border-0">
         <div class="card-body p-4">
@@ -37,7 +31,7 @@
                                 <small class="text-muted">{{ $item->nama_rak }}</small>
                             </td>
                             <td>
-                                @if($item->tipe_rak == 'Karantina')
+                                @if ($item->tipe_rak == 'Karantina')
                                     <span class="badge bg-danger"><i class="bi bi-exclamation-triangle"></i> Karantina</span>
                                 @else
                                     <span class="badge bg-primary">Reguler</span>
@@ -47,10 +41,11 @@
                             <td style="width: 200px;">
                                 @php
                                     $color = 'success';
-                                    if ($item->persentase >= 100)
+                                    if ($item->persentase >= 100) {
                                         $color = 'danger';
-                                    elseif ($item->persentase >= 80)
+                                    } elseif ($item->persentase >= 80) {
                                         $color = 'warning';
+                                    }
                                 @endphp
                                 <div class="d-flex align-items-center">
                                     <div class="progress w-100 me-2" style="height: 10px;">
@@ -63,16 +58,15 @@
                                     {{ $item->kapasitas }}</small>
                             </td>
                             <td>
-                                @if($item->status == 'Maintenance')
+                                @if ($item->status == 'Maintenance')
                                     <span class="badge bg-secondary"><i class="bi bi-tools"></i> Maintenance</span>
-
                                 @else
                                     @php
                                         $totalIsi = $item->products->sum('pivot.qty');
-                                        $persen = ($item->kapasitas > 0) ? ($totalIsi / $item->kapasitas) * 100 : 0;
+                                        $persen = $item->kapasitas > 0 ? ($totalIsi / $item->kapasitas) * 100 : 0;
                                     @endphp
 
-                                    @if($persen >= 100)
+                                    @if ($persen >= 100)
                                         <span class="badge bg-danger">Penuh</span>
                                     @elseif($persen >= 80)
                                         <span class="badge bg-warning text-dark">Hampir Penuh</span>
@@ -83,8 +77,10 @@
                             </td>
                             <td>
                                 <div class="btn-group">
-                                    <a href="{{ route('rak.show', $item->id) }}" class="btn btn-sm btn-outline-info">Detail</a>
-                                    <a href="{{ route('rak.edit', $item->id) }}" class="btn btn-sm btn-outline-warning">Edit</a>
+                                    <a href="{{ route('rak.show', $item->id) }}"
+                                        class="btn btn-sm btn-outline-info">Detail</a>
+                                    <a href="{{ route('rak.edit', $item->id) }}"
+                                        class="btn btn-sm btn-outline-warning">Edit</a>
                                 </div>
                             </td>
                         </tr>
@@ -96,7 +92,7 @@
 
     @push('scripts')
         <script>
-            $(document).ready(function () {
+            $(document).ready(function() {
                 $('#rakTable').DataTable();
             });
         </script>

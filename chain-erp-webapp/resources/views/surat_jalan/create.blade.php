@@ -3,9 +3,13 @@
     <div class="card shadow-sm border-0">
         <div class="card-body p-4">
             <h4 class="mb-4">Buat Surat Jalan (Manifest Rute Pengiriman)</h4>
-            @if (session('error'))
-                <div class="alert alert-danger fw-bold shadow-sm">
-                    <i class="bi bi-exclamation-triangle-fill"></i> Gagal: {{ session('error') }}
+            @if ($errors->any())
+                <div class="alert alert-danger">
+                    <ul class="mb-0">
+                        @foreach ($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
                 </div>
             @endif
             <form action="{{ route('surat_jalan.store') }}" method="POST">
