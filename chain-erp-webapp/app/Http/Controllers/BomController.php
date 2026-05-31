@@ -39,11 +39,21 @@ class BomController extends Controller
             'quantity' => 'required|array|min:1',
             'quantity.*' => 'required|numeric|gt:0|lt:10000000000000',
         ], [
+            'bom_code.required' => 'Kode BOM wajib diisi.',
+            'bom_code.unique' => 'Kode BOM sudah digunakan.',
+            'product_id.required' => 'Produk jadi wajib dipilih.',
+            'product_id.exists' => 'Produk jadi tidak ditemukan.',
+            'material_id.required' => 'Material wajib dipilih.',
+            'material_id.array' => 'Format data material tidak valid.',
+            'material_id.min' => 'Resep minimal harus memiliki 1 material.',
             'material_id.*.different' => 'Produk tidak boleh menjadi material untuk dirinya sendiri.',
-            'quantity.*.required' => 'Kuantitas material wajib diisi.',
-            'quantity.*.numeric' => 'Kuantitas material harus berupa angka.',
-            'quantity.*.gt' => 'Kuantitas material harus lebih besar dari 0.',
-            'quantity.*.lt' => 'Nilai kuantitas material terlalu besar.',
+            'quantity.required' => 'Kuantitas wajib diisi.',
+            'quantity.array' => 'Format data kuantitas tidak valid.',
+            'quantity.min' => 'Minimal harus ada 1 kuantitas.',
+            'quantity.*.required' => 'Kuantitas penggunaan material wajib diisi.',
+            'quantity.*.numeric' => 'Kuantitas penggunaan material harus berupa angka.',
+            'quantity.*.gt' => 'Kuantitas penggunaan material harus lebih besar dari 0.',
+            'quantity.*.lt' => 'Kuantitas penggunaan material tidak masuk akal (terlalu besar).'
         ]);
 
         if ($this->checkCircularDependency($request->product_id, $request->material_id)) {
@@ -113,11 +123,21 @@ class BomController extends Controller
             'quantity' => 'required|array|min:1',
             'quantity.*' => 'required|numeric|gt:0|lt:10000000000000',
         ], [
+            'bom_code.required' => 'Kode BOM wajib diisi.',
+            'bom_code.unique' => 'Kode BOM sudah digunakan.',
+            'product_id.required' => 'Produk jadi wajib dipilih.',
+            'product_id.exists' => 'Produk jadi tidak ditemukan.',
+            'material_id.required' => 'Material wajib dipilih.',
+            'material_id.array' => 'Format data material tidak valid.',
+            'material_id.min' => 'Resep minimal harus memiliki 1 material.',
             'material_id.*.different' => 'Produk tidak boleh menjadi material untuk dirinya sendiri.',
-            'quantity.*.required' => 'Kuantitas material wajib diisi.',
-            'quantity.*.numeric' => 'Kuantitas material harus berupa angka.',
-            'quantity.*.gt' => 'Kuantitas material harus lebih besar dari 0.',
-            'quantity.*.lt' => 'Nilai kuantitas material terlalu besar.',
+            'quantity.required' => 'Kuantitas wajib diisi.',
+            'quantity.array' => 'Format data kuantitas tidak valid.',
+            'quantity.min' => 'Minimal harus ada 1 kuantitas.',
+            'quantity.*.required' => 'Kuantitas penggunaan material wajib diisi.',
+            'quantity.*.numeric' => 'Kuantitas penggunaan material harus berupa angka.',
+            'quantity.*.gt' => 'Kuantitas penggunaan material harus lebih besar dari 0.',
+            'quantity.*.lt' => 'Kuantitas penggunaan material tidak masuk akal (terlalu besar).'
         ]);
 
         if ($this->checkCircularDependency($request->product_id, $request->material_id)) {

@@ -38,6 +38,15 @@ class SupplierController extends Controller
             'contacts.*.phone' => 'required|string|max:20',
             'product_ids' => 'nullable|array', // Validasi array produk
             'product_ids.*' => 'exists:products,id'
+        ], [
+            'code.required' => 'Kode supplier wajib diisi.',
+            'code.unique' => 'Kode supplier sudah terdaftar.',
+            'name.required' => 'Nama supplier wajib diisi.',
+            'name.max' => 'Nama supplier maksimal 255 karakter.',
+            'contacts.*.contact_person.required' => 'Nama kontak person wajib diisi.',
+            'contacts.*.phone.required' => 'Nomor telepon kontak person wajib diisi.',
+            'product_ids.array' => 'Format pilihan produk tidak valid.',
+            'product_ids.*.exists' => 'Produk yang dipilih tidak ditemukan di sistem.'
         ]);
 
         DB::beginTransaction();

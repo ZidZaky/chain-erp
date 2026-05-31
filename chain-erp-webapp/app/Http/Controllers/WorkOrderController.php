@@ -44,6 +44,14 @@ class WorkOrderController extends Controller
             'mps_id' => 'required|exists:master_production_schedules,id',
             'start_date' => 'required|date',
             'end_date' => 'required|date|after_or_equal:start_date',
+        ], [
+            'mps_id.required' => 'Jadwal Produksi (MPS) wajib dipilih.',
+            'mps_id.exists' => 'Jadwal Produksi (MPS) tidak ditemukan.',
+            'start_date.required' => 'Tanggal mulai wajib diisi.',
+            'start_date.date' => 'Format tanggal mulai tidak valid.',
+            'end_date.required' => 'Tanggal selesai wajib diisi.',
+            'end_date.date' => 'Format tanggal selesai tidak valid.',
+            'end_date.after_or_equal' => 'Tanggal selesai tidak boleh sebelum tanggal mulai.',
         ]);
 
         // Tarik data MPS-nya
@@ -254,6 +262,12 @@ class WorkOrderController extends Controller
         $request->validate([
             'qty_today' => 'required|numeric|min:0.01',
             'rak_id' => 'required|exists:rak,id'
+        ], [
+            'qty_today.required' => 'Kuantitas selesai hari ini wajib diisi.',
+            'qty_today.numeric' => 'Kuantitas harus berupa angka.',
+            'qty_today.min' => 'Kuantitas minimal adalah 1.',
+            'rak_id.required' => 'Rak penyimpanan wajib dipilih.',
+            'rak_id.exists' => 'Rak penyimpanan yang dipilih tidak valid.'
         ]);
 
         DB::beginTransaction();

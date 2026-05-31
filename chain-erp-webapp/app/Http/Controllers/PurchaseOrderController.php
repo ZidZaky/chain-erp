@@ -69,7 +69,21 @@ class PurchaseOrderController extends Controller
             'price_per_unit' => 'required|array',
             'price_per_unit.*' => 'required|numeric|min:0',
         ], [
+            'supplier_id.required' => 'Supplier wajib dipilih.',
+            'supplier_id.exists' => 'Supplier tidak ditemukan di sistem.',
+            'order_date.required' => 'Tanggal pesanan wajib diisi.',
+            'order_date.date' => 'Format tanggal pesanan tidak valid.',
+            'payment_status.required' => 'Status pembayaran wajib dipilih.',
+            'payment_status.in' => 'Status pembayaran tidak valid.',
+            'material_id.required' => 'Material wajib dipilih.',
+            'material_id.*.exists' => 'Material tidak ditemukan di sistem.',
+            'qty_ordered.required' => 'Kuantitas pesanan wajib diisi.',
+            'qty_ordered.*.required' => 'Kuantitas pesanan wajib diisi.',
+            'qty_ordered.*.numeric' => 'Kuantitas pesanan harus berupa angka.',
             'qty_ordered.*.min' => 'Kuantitas pesanan tidak boleh nol atau negatif.',
+            'price_per_unit.required' => 'Harga per unit wajib diisi.',
+            'price_per_unit.*.required' => 'Harga per unit wajib diisi.',
+            'price_per_unit.*.numeric' => 'Harga per unit harus berupa angka.',
             'price_per_unit.*.min' => 'Harga tidak boleh negatif.',
         ]);
 
@@ -206,10 +220,21 @@ class PurchaseOrderController extends Controller
             'unassigned.*.price' => 'sometimes|required|numeric|min:0',
             'unassigned.*.supplier_id' => 'nullable|exists:suppliers,id',
         ], [
+            'order_date.required' => 'Tanggal pesanan wajib diisi.',
+            'order_date.date' => 'Format tanggal pesanan tidak valid.',
+            'po.*.items.*.qty.required' => 'Kuantitas item wajib diisi.',
+            'po.*.items.*.qty.numeric' => 'Kuantitas item harus berupa angka.',
             'po.*.items.*.qty.min' => 'Kuantitas item yang disarankan tidak boleh nol atau negatif.',
+            'po.*.items.*.price.required' => 'Harga item wajib diisi.',
+            'po.*.items.*.price.numeric' => 'Harga item harus berupa angka.',
             'po.*.items.*.price.min' => 'Harga item yang disarankan tidak boleh negatif.',
+            'unassigned.*.qty.required' => 'Kuantitas item manual wajib diisi.',
+            'unassigned.*.qty.numeric' => 'Kuantitas item manual harus berupa angka.',
             'unassigned.*.qty.min' => 'Kuantitas item manual tidak boleh nol atau negatif.',
+            'unassigned.*.price.required' => 'Harga item manual wajib diisi.',
+            'unassigned.*.price.numeric' => 'Harga item manual harus berupa angka.',
             'unassigned.*.price.min' => 'Harga item manual tidak boleh negatif.',
+            'unassigned.*.supplier_id.exists' => 'Supplier yang dipilih tidak ditemukan.',
         ]);
 
         DB::beginTransaction();
@@ -323,6 +348,7 @@ class PurchaseOrderController extends Controller
         if ($action == 'reject' || $action == 'revise') {
             $request->validate(['revision_note' => 'required|string|min:10'], [
                 'revision_note.required' => 'Catatan revisi/penolakan wajib diisi.',
+                'revision_note.string' => 'Catatan revisi/penolakan harus berupa teks.',
                 'revision_note.min' => 'Catatan harus berisi minimal 10 karakter.',
             ]);
         }
@@ -332,6 +358,10 @@ class PurchaseOrderController extends Controller
                 'qty_approved' => 'required|array',
                 'qty_approved.*' => 'required|numeric|min:0',
             ], [
+                'qty_approved.required' => 'Kuantitas yang disetujui wajib diisi.',
+                'qty_approved.array' => 'Format data kuantitas tidak valid.',
+                'qty_approved.*.required' => 'Kuantitas yang disetujui wajib diisi.',
+                'qty_approved.*.numeric' => 'Kuantitas yang disetujui harus berupa angka.',
                 'qty_approved.*.min' => 'Kuantitas yang disetujui tidak boleh negatif.',
             ]);
         }
@@ -455,6 +485,10 @@ class PurchaseOrderController extends Controller
     {
         $request->validate([
             'po_ids' => 'required|array|min:1'
+        ], [
+            'po_ids.required' => 'Minimal pilih 1 Purchase Order.',
+            'po_ids.array' => 'Format data Purchase Order tidak valid.',
+            'po_ids.min' => 'Minimal pilih 1 Purchase Order.'
         ]);
 
         DB::beginTransaction();

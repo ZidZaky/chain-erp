@@ -37,7 +37,14 @@ class MpsController extends Controller
             'qty_plan' => 'required|numeric|min:1|lt:10000000000000',
             'target_date' => 'required|date|after_or_equal:today',
         ], [
+            'product_id.required' => 'Produk wajib dipilih.',
+            'product_id.exists' => 'Produk tidak ditemukan.',
+            'qty_plan.required' => 'Kuantitas rencana wajib diisi.',
+            'qty_plan.numeric' => 'Kuantitas rencana harus berupa angka.',
+            'qty_plan.min' => 'Kuantitas rencana minimal adalah 1.',
             'qty_plan.lt' => 'Kuantitas rencana tidak boleh melebihi 14 digit.',
+            'target_date.required' => 'Target tanggal produksi wajib diisi.',
+            'target_date.date' => 'Format target tanggal produksi tidak valid.',
             'target_date.after_or_equal' => 'Target tanggal produksi tidak boleh tanggal yang sudah lewat.',
         ]);
 

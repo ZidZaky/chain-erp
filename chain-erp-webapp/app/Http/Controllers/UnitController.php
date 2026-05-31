@@ -26,6 +26,12 @@ class UnitController extends Controller
         $request->validate([
             'name' => 'required|string|max:255',
             'symbol' => 'required|string|max:10|unique:units,symbol', // Maksimal 10 karakter untuk simbol (contoh: Pcs, Kg)
+        ], [
+            'name.required' => 'Nama satuan wajib diisi.',
+            'name.max' => 'Nama satuan maksimal 255 karakter.',
+            'symbol.required' => 'Simbol satuan wajib diisi.',
+            'symbol.max' => 'Simbol satuan maksimal 10 karakter.',
+            'symbol.unique' => 'Simbol satuan sudah digunakan.'
         ]);
 
         Unit::create($request->all());
@@ -45,6 +51,12 @@ class UnitController extends Controller
         $request->validate([
             'name' => 'required|string|max:255',
             'symbol' => 'required|string|max:10|unique:units,symbol,' . $unit->id,
+        ], [
+            'name.required' => 'Nama satuan wajib diisi.',
+            'name.max' => 'Nama satuan maksimal 255 karakter.',
+            'symbol.required' => 'Simbol satuan wajib diisi.',
+            'symbol.max' => 'Simbol satuan maksimal 10 karakter.',
+            'symbol.unique' => 'Simbol satuan sudah digunakan.'
         ]);
 
         $unit->update($request->all());

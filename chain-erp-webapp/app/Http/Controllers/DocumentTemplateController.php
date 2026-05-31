@@ -26,6 +26,16 @@ class DocumentTemplateController extends Controller
             'document_name' => 'required|string',
             'kop_image' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
             'ttd_image' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
+        ], [
+            'document_code.required' => 'Kode dokumen wajib diisi.',
+            'document_code.unique' => 'Kode dokumen sudah terdaftar.',
+            'document_name.required' => 'Nama dokumen wajib diisi.',
+            'kop_image.image' => 'Kop surat harus berupa file gambar.',
+            'kop_image.mimes' => 'Format kop surat harus jpeg, png, atau jpg.',
+            'kop_image.max' => 'Ukuran file kop surat maksimal 2MB.',
+            'ttd_image.image' => 'Tanda tangan harus berupa file gambar.',
+            'ttd_image.mimes' => 'Format tanda tangan harus jpeg, png, atau jpg.',
+            'ttd_image.max' => 'Ukuran file tanda tangan maksimal 2MB.',
         ]);
 
         $data = $request->all();
@@ -59,6 +69,11 @@ class DocumentTemplateController extends Controller
             'company_name' => 'required|string',
             'company_address' => 'required|string',
             'company_contact' => 'required|string',
+        ], [
+            'document_name.required' => 'Nama dokumen wajib diisi.',
+            'company_name.required' => 'Nama perusahaan wajib diisi.',
+            'company_address.required' => 'Alamat perusahaan wajib diisi.',
+            'company_contact.required' => 'Kontak perusahaan wajib diisi.',
         ]);
 
         $data = $request->all();

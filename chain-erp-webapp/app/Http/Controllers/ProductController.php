@@ -42,6 +42,20 @@ class ProductController extends Controller
             'min_stock' => 'required|numeric|min:0',
             'supplier_ids' => 'nullable|array', // Validasi array supplier
             'supplier_ids.*' => 'exists:suppliers,id'
+        ], [
+            'sku.required' => 'SKU / Kode barang wajib diisi.',
+            'sku.unique' => 'SKU / Kode barang sudah terdaftar.',
+            'name.required' => 'Nama barang wajib diisi.',
+            'name.max' => 'Nama barang maksimal 255 karakter.',
+            'type.required' => 'Tipe barang wajib dipilih.',
+            'type.in' => 'Tipe barang tidak valid.',
+            'unit_id.required' => 'Satuan (UoM) wajib dipilih.',
+            'unit_id.exists' => 'Satuan (UoM) tidak ditemukan.',
+            'min_stock.required' => 'Batas minimal stok wajib diisi.',
+            'min_stock.numeric' => 'Batas minimal stok harus berupa angka.',
+            'min_stock.min' => 'Batas minimal stok tidak boleh kurang dari 0.',
+            'supplier_ids.array' => 'Format data supplier tidak valid.',
+            'supplier_ids.*.exists' => 'Supplier yang dipilih tidak ditemukan.'
         ]);
 
         DB::beginTransaction();
@@ -80,6 +94,20 @@ class ProductController extends Controller
             'min_stock' => 'required|numeric|min:0',
             'supplier_ids' => 'nullable|array',
             'supplier_ids.*' => 'exists:suppliers,id'
+        ], [
+            'sku.required' => 'SKU / Kode barang wajib diisi.',
+            'sku.unique' => 'SKU / Kode barang sudah terdaftar.',
+            'name.required' => 'Nama barang wajib diisi.',
+            'name.max' => 'Nama barang maksimal 255 karakter.',
+            'type.required' => 'Tipe barang wajib dipilih.',
+            'type.in' => 'Tipe barang tidak valid.',
+            'unit_id.required' => 'Satuan (UoM) wajib dipilih.',
+            'unit_id.exists' => 'Satuan (UoM) tidak ditemukan.',
+            'min_stock.required' => 'Batas minimal stok wajib diisi.',
+            'min_stock.numeric' => 'Batas minimal stok harus berupa angka.',
+            'min_stock.min' => 'Batas minimal stok tidak boleh kurang dari 0.',
+            'supplier_ids.array' => 'Format data supplier tidak valid.',
+            'supplier_ids.*.exists' => 'Supplier yang dipilih tidak ditemukan.'
         ]);
 
         DB::beginTransaction();

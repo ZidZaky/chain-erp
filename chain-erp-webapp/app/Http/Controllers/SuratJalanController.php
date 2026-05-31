@@ -35,6 +35,14 @@ class SuratJalanController extends Controller
             'license_plate' => 'required|string',
             'delivery_date' => 'required|date',
             'po_ids' => 'required|array|min:1'
+        ], [
+            'driver_name.required' => 'Nama pengemudi wajib diisi.',
+            'license_plate.required' => 'Plat nomor kendaraan wajib diisi.',
+            'delivery_date.required' => 'Tanggal pengiriman wajib diisi.',
+            'delivery_date.date' => 'Format tanggal tidak valid.',
+            'po_ids.required' => 'Minimal pilih 1 Purchase Order.',
+            'po_ids.array' => 'Data Purchase Order tidak valid.',
+            'po_ids.min' => 'Minimal pilih 1 Purchase Order.'
         ]);
 
         DB::beginTransaction();
