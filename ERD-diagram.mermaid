@@ -1,0 +1,292 @@
+﻿```mermaid
+erDiagram
+    users {
+        bigint id PK
+        string name
+        string email
+        string password
+        enum role
+        timestamp deleted_at
+    }
+
+    units {
+        bigint id PK
+        string name
+        string symbol
+    }
+
+    products {
+        bigint id PK
+        string sku
+        string qr_token
+        string name
+        enum type
+        bigint unit_id FK
+        text description
+        decimal stock_quantity
+        decimal min_stock
+        decimal purchase_price
+        decimal selling_price
+    }
+
+    rak {
+        bigint id PK
+        string kode_rak
+        string nama_rak
+        string lokasi
+        integer kapasitas
+        enum tipe_rak
+        enum status
+    }
+
+    stok_rak {
+        bigint id PK
+        bigint rak_id FK
+        bigint product_id FK
+        integer qty
+    }
+
+    bom_headers {
+        bigint id PK
+        string bom_code
+        bigint product_id FK
+        text notes
+        boolean is_active
+    }
+
+    bom_details {
+        bigint id PK
+        bigint bom_header_id FK
+        bigint material_id FK
+        decimal quantity
+    }
+
+    master_production_schedules {
+        bigint id PK
+        string mps_code
+        bigint product_id FK
+        bigint bom_header_id FK
+        decimal qty_plan
+        date target_date
+        enum status
+        text notes
+    }
+
+    suppliers {
+        bigint id PK
+        string code
+        string name
+        string contact_person
+        string phone
+        string email
+        text address
+        string city
+    }
+
+    supplier_contacts {
+        bigint id PK
+        bigint supplier_id FK
+        string contact_person
+        string phone
+        string email
+    }
+
+    product_supplier {
+        bigint id PK
+        bigint product_id FK
+        bigint supplier_id FK
+    }
+
+    purchase_orders {
+        bigint id PK
+        string po_number
+        bigint supplier_id FK
+        date order_date
+        date expected_delivery_date
+        enum status
+        enum payment_status
+        decimal total_amount
+        bigint user_request_id FK
+        bigint user_approved_id FK
+        text notes
+        text revision_note
+    }
+
+    purchase_order_details {
+        bigint id PK
+        bigint purchase_order_id FK
+        bigint material_id FK
+        decimal qty_ordered
+        decimal qty_approved
+        decimal price_per_unit
+        decimal total_price
+    }
+
+    document_templates {
+        bigint id PK
+        string document_code
+        string document_name
+        string company_name
+        text company_address
+        string company_contact
+        text opening_text
+        text closing_text
+        string signatory_name
+        string signatory_role
+        string kop_image
+        string ttd_image
+    }
+
+    work_orders {
+        bigint id PK
+        string wo_number
+        bigint mps_id FK
+        bigint product_id FK
+        bigint bom_id FK
+        decimal qty_target
+        decimal qty_completed
+        date start_date
+        date end_date
+        enum status
+        text notes
+    }
+
+    work_order_progress {
+        bigint id PK
+        bigint work_order_id FK
+        bigint user_id FK
+        decimal qty_reported
+        text notes
+    }
+
+    outbound_deliveries {
+        bigint id PK
+        string outbound_number
+        string recipient_name
+        text shipping_address
+        date shipping_date
+        string driver_name
+        enum status
+        bigint user_id FK
+        text notes
+    }
+
+    outbound_details {
+        bigint id PK
+        bigint outbound_delivery_id FK
+        bigint product_id FK
+        integer qty_requested
+        integer qty_picked
+    }
+
+    stock_opnames {
+        bigint id PK
+        string document_number
+        date opname_date
+        enum status
+        bigint created_by FK
+        bigint approved_by FK
+        text notes
+    }
+
+    stock_opname_details {
+        bigint id PK
+        bigint stock_opname_id FK
+        bigint rak_id FK
+        bigint product_id FK
+        integer system_qty
+        integer physical_qty
+        integer variance
+        text notes
+    }
+
+    surat_jalans {
+        bigint id PK
+        string sj_number
+        string driver_name
+        string license_plate
+        date delivery_date
+        enum status
+        string bukti_foto
+        text notes
+    }
+
+    po_surat_jalan {
+        bigint id PK
+        bigint surat_jalan_id FK
+        bigint purchase_order_id FK
+    }
+
+    inbound_deliveries {
+        bigint id PK
+        bigint surat_jalan_id FK
+        bigint work_order_id FK
+        string reference_number
+        enum reference_type
+        bigint product_id FK
+        integer expected_qty
+        enum status
+        date received_date
+    }
+
+    qc_inspections {
+        bigint id PK
+        bigint inbound_delivery_id FK
+        bigint product_id FK
+        bigint user_id FK
+        integer qty_pass
+        integer qty_reject
+        text notes
+    }
+
+    %% Relationships
+    users ||--o{ purchase_orders : "mengajukan"
+    users ||--o{ purchase_orders : "menyetujui"
+    users ||--o{ work_order_progress : "melaporkan"
+    users ||--o{ outbound_deliveries : "membuat"
+    users ||--o{ stock_opnames : "membuat"
+    users ||--o{ stock_opnames : "menyetujui"
+    users ||--o{ qc_inspections : "memeriksa"
+
+    units ||--o{ products : "mengukur"
+
+    products ||--o{ stok_rak : "disimpan_di"
+    products ||--o{ bom_headers : "hasil_dari"
+    products ||--o{ bom_details : "material_di"
+    products ||--o{ master_production_schedules : "dijadwalkan_pada"
+    products ||--o{ product_supplier : "disuplai_oleh"
+    products ||--o{ purchase_order_details : "dipesan_pada"
+    products ||--o{ work_orders : "diproduksi_pada"
+    products ||--o{ outbound_details : "dikirim_pada"
+    products ||--o{ stock_opname_details : "dihitung_pada"
+    products ||--o{ inbound_deliveries : "diterima_pada"
+    products ||--o{ qc_inspections : "diperiksa_pada"
+
+    rak ||--o{ stok_rak : "menyimpan"
+    rak ||--o{ stock_opname_details : "dihitung_pada"
+
+    bom_headers ||--o{ bom_details : "berisi"
+    bom_headers ||--o{ master_production_schedules : "digunakan_pada"
+    bom_headers ||--o{ work_orders : "digunakan_pada"
+
+    master_production_schedules ||--o{ work_orders : "menghasilkan"
+
+    suppliers ||--o{ purchase_orders : "menerima"
+    suppliers ||--o{ supplier_contacts : "memiliki"
+    suppliers ||--o{ product_supplier : "menyuplai"
+
+    purchase_orders ||--o{ purchase_order_details : "berisi"
+    purchase_orders ||--o{ po_surat_jalan : "memiliki"
+
+    surat_jalans ||--o{ po_surat_jalan : "berisi"
+    surat_jalans ||--o{ inbound_deliveries : "mengirimkan"
+
+    work_orders ||--o{ work_order_progress : "memiliki"
+    work_orders ||--o{ inbound_deliveries : "mengirimkan"
+
+    outbound_deliveries ||--o{ outbound_details : "berisi"
+
+    stock_opnames ||--o{ stock_opname_details : "berisi"
+
+    inbound_deliveries ||--o{ qc_inspections : "menjalani"
+```
