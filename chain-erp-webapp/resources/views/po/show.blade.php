@@ -6,10 +6,12 @@
         <h3>Detail PO: <span class="text-primary">{{ $po->po_number }}</span></h3>
         <div>
             <a href="{{ route('po.index') }}" class="btn btn-secondary me-2">Kembali</a>
+            @if (in_array($po->status, ['Approved', 'On Delivery', 'Selesai']))
+                <a href="{{ route('po.print', $po->id) }}" target="_blank" class="btn btn-outline-dark">
+                    <i class="bi bi-printer"></i> Cetak Dokumen
+                </a>
+            @endif
 
-            <a href="{{ route('po.print', $po->id) }}" target="_blank" class="btn btn-outline-dark">
-                <i class="bi bi-printer"></i> Cetak Dokumen
-            </a>
         </div>
     </div>
 
@@ -18,6 +20,16 @@
     @endif
     @if (session('error'))
         <div class="alert alert-danger">{{ session('error') }}</div>
+    @endif
+    @if ($errors->any())
+        <div class="alert alert-danger shadow-sm">
+            <h6 class="fw-bold mb-1"><i class="bi bi-exclamation-triangle-fill me-2"></i> Validasi Gagal!</h6>
+            <ul class="mb-0">
+                @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
     @endif
 
     <div class="row">

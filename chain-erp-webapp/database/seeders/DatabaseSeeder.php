@@ -18,6 +18,7 @@ class DatabaseSeeder extends Seeder
             MpsSeeder::class,             // TAMBAHAN BARU
             DocumentTemplateSeeder::class,
             RakSeeder::class,
+            OverdueWorkOrderSeeder::class,
         ]);
     }
 }

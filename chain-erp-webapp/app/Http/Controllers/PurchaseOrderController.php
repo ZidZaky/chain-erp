@@ -61,9 +61,10 @@ class PurchaseOrderController extends Controller
         $request->validate([
             'supplier_id' => 'required|exists:suppliers,id',
             'order_date' => 'required|date',
+            'expected_delivery_date' => 'nullable|date|after:order_date',
             'payment_status' => 'required|in:Hutang,Lunas,Beli', // <-- Tambahkan validasi ini
             'material_id' => 'required|array',
-            'material_id.*' => 'required|exists:products,id',
+            'material_id.*' => 'required|exists:products,id|distinct',
             'qty_ordered' => 'required|array',
             'qty_ordered.*' => 'required|numeric|min:0.01',
             'price_per_unit' => 'required|array',
@@ -73,10 +74,13 @@ class PurchaseOrderController extends Controller
             'supplier_id.exists' => 'Supplier tidak ditemukan di sistem.',
             'order_date.required' => 'Tanggal pesanan wajib diisi.',
             'order_date.date' => 'Format tanggal pesanan tidak valid.',
+            'expected_delivery_date.date' => 'Format tanggal estimasi tidak valid.',
+            'expected_delivery_date.after' => 'Tanggal estimasi kedatangan harus setelah tanggal pesanan.',
             'payment_status.required' => 'Status pembayaran wajib dipilih.',
             'payment_status.in' => 'Status pembayaran tidak valid.',
             'material_id.required' => 'Material wajib dipilih.',
             'material_id.*.exists' => 'Material tidak ditemukan di sistem.',
+            'material_id.*.distinct' => 'Terdapat duplikasi pada material yang dipilih. Silakan hapus baris yang ganda.',
             'qty_ordered.required' => 'Kuantitas pesanan wajib diisi.',
             'qty_ordered.*.required' => 'Kuantitas pesanan wajib diisi.',
             'qty_ordered.*.numeric' => 'Kuantitas pesanan harus berupa angka.',
@@ -214,6 +218,7 @@ class PurchaseOrderController extends Controller
     {
         $request->validate([
             'order_date' => 'required|date',
+            'po.*.expected_delivery_date' => 'nullable|date|after:order_date',
             'po.*.items.*.qty' => 'sometimes|required|numeric|min:0.01',
             'po.*.items.*.price' => 'sometimes|required|numeric|min:0',
             'unassigned.*.qty' => 'sometimes|required|numeric|min:0.01',
@@ -222,6 +227,8 @@ class PurchaseOrderController extends Controller
         ], [
             'order_date.required' => 'Tanggal pesanan wajib diisi.',
             'order_date.date' => 'Format tanggal pesanan tidak valid.',
+            'po.*.expected_delivery_date.date' => 'Format tanggal estimasi tidak valid.',
+            'po.*.expected_delivery_date.after' => 'Tanggal estimasi kedatangan harus setelah tanggal pesanan.',
             'po.*.items.*.qty.required' => 'Kuantitas item wajib diisi.',
             'po.*.items.*.qty.numeric' => 'Kuantitas item harus berupa angka.',
             'po.*.items.*.qty.min' => 'Kuantitas item yang disarankan tidak boleh nol atau negatif.',
@@ -356,13 +363,13 @@ class PurchaseOrderController extends Controller
         if ($action == 'revise') {
             $request->validate([
                 'qty_approved' => 'required|array',
-                'qty_approved.*' => 'required|numeric|min:0',
+                'qty_approved.*' => 'required|numeric|min:0.01',
             ], [
                 'qty_approved.required' => 'Kuantitas yang disetujui wajib diisi.',
                 'qty_approved.array' => 'Format data kuantitas tidak valid.',
                 'qty_approved.*.required' => 'Kuantitas yang disetujui wajib diisi.',
                 'qty_approved.*.numeric' => 'Kuantitas yang disetujui harus berupa angka.',
-                'qty_approved.*.min' => 'Kuantitas yang disetujui tidak boleh negatif.',
+                'qty_approved.*.min' => 'Kuantitas yang disetujui tidak boleh 0 atau negatif.',
             ]);
         }
 

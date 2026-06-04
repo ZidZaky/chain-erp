@@ -6,6 +6,16 @@
         <h3>Jadwalkan Surat Perintah Kerja (SPK)</h3>
         <p class="text-muted">Pembuatan SPK wajib mengacu pada Master Production Schedule (MPS) yang telah dikalkulasi.</p>
     </div>
+    @if ($errors->any())
+        <div class="alert alert-danger shadow-sm border-danger">
+            <h6 class="fw-bold mb-2"><i class="bi bi-exclamation-triangle-fill me-2"></i>Terdapat kesalahan pada input:</h6>
+            <ul class="mb-0">
+                @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
 
     <div class="card shadow-sm border-0 col-lg-8">
         <div class="card-body p-4">
@@ -13,7 +23,8 @@
                 @csrf
 
                 <div class="mb-4 p-3 bg-light border border-primary border-opacity-25 rounded">
-                    <label class="form-label fw-bold text-primary"><i class="bi bi-file-earmark-check me-2"></i>Pilih Dokumen
+                    <label class="form-label fw-bold text-primary"><i class="bi bi-file-earmark-check me-2"></i>Pilih
+                        Dokumen
                         MPS</label>
                     <select name="mps_id" id="mpsSelect" class="form-select border-primary" required>
                         <option value="">-- Pilih Rencana Produksi (MPS) --</option>
@@ -54,7 +65,8 @@
                 <div class="row">
                     <div class="col-md-6 mb-3">
                         <label class="form-label fw-bold">Tanggal Mulai (Start Date)</label>
-                        <input type="date" name="start_date" class="form-control" value="{{ date('Y-m-d') }}" readonly required>
+                        <input type="date" name="start_date" class="form-control" value="{{ date('Y-m-d') }}" readonly
+                            required>
                     </div>
                     <div class="col-md-6 mb-3">
                         <label class="form-label fw-bold">Target Selesai (End Date)</label>

@@ -79,13 +79,14 @@
                                     <td>
                                         <div class="input-group">
                                             <input type="number" step="0.01" name="qty_ordered[]"
-                                                class="form-control qty-input" value="{{ $autoMat['qty_needed'] }}" min="0.01"
-                                                required>
+                                                class="form-control qty-input" value="{{ $autoMat['qty_needed'] }}"
+                                                min="0.01" required>
                                             <span class="input-group-text unit-label">{{ $autoMat['unit_symbol'] }}</span>
                                         </div>
                                     </td>
                                     <td>
-                                        <input type="number" step="any" name="price_per_unit[]" class="form-control price-input" min="0"
+                                        <input type="number" step="any" name="price_per_unit[]"
+                                            class="form-control price-input" min="0"
                                             value="{{ $autoMat['purchase_price'] }}" required>
                                     </td>
                                     <td>
@@ -122,8 +123,8 @@
                                     </div>
                                 </td>
                                 <td>
-                                    <input type="number" step="any" name="price_per_unit[]" class="form-control price-input" min="0" required
-                                        readonly>
+                                    <input type="number" step="any" name="price_per_unit[]"
+                                        class="form-control price-input" min="0" required readonly>
                                 </td>
                                 <td>
                                     <input type="text" class="form-control subtotal-display bg-light" readonly
@@ -266,13 +267,37 @@
 
             $(document).on('input', '.qty-input, .price-input', calculateTotal);
 
-            // KETIKA MATERIAL DIPILIH, OTOMATIS ISI HARGA DAN SATUAN
+            // KETIKA MATERIAL DIPILIH, CEK DUPLIKAT LALU OTOMATIS ISI HARGA DAN SATUAN
             $(document).on('change', '.select-material', function() {
-                let unit = $(this).find(':selected').data('unit');
-                let price = $(this).find(':selected').data('price');
+                let currentSelect = $(this);
+                let currentVal = currentSelect.val();
+                let isDuplicate = false;
 
-                $(this).closest('tr').find('.unit-label').text(unit || 'UoM');
-                $(this).closest('tr').find('.price-input').val(price || 0);
+                // 1. Cek Duplikasi (Bandingkan dengan dropdown lain yang BUKAN dropdown ini)
+                if (currentVal && currentVal !== "") {
+                    $('.select-material').not(this).each(function() {
+                        if ($(this).val() === currentVal) {
+                            isDuplicate = true;
+                        }
+                    });
+                }
+
+                // 2. Jika Duplikat, tampilkan alert dan reset dropdown ini
+                if (isDuplicate) {
+                    alert('Material ini sudah dipilih di baris lain! Silakan pilih material yang berbeda.');
+                    currentSelect.val(''); // Kembalikan ke pilihan kosong
+                    currentSelect.closest('tr').find('.unit-label').text('UoM');
+                    currentSelect.closest('tr').find('.price-input').val(0);
+                    calculateTotal();
+                    return; // Hentikan fungsi di sini
+                }
+
+                // 3. Jika Tidak Duplikat, isi Harga dan UoM
+                let unit = currentSelect.find(':selected').data('unit');
+                let price = currentSelect.find(':selected').data('price');
+
+                currentSelect.closest('tr').find('.unit-label').text(unit || 'UoM');
+                currentSelect.closest('tr').find('.price-input').val(price || 0);
 
                 calculateTotal();
             });
