@@ -37,61 +37,53 @@
     </div>
 
     <div class="card shadow-sm border-0">
-        <div class="card-body p-4">
-            <table id="inboundTable" class="table table-hover align-middle w-100">
-                <thead class="table-dark">
+        <div class="card-body p-4 bg-white">
+            <table id="inboundTable" class="table table-hover align-middle w-100 bg-white" style="background-color: #ffffff !important;">
+                <thead class="bg-white border-bottom text-dark">
                     <tr>
-                        <th>No. Dokumen</th>
-                        <th>Tipe</th>
-                        <th>Rincian Isi (PO / Produk)</th>
-                        <th class="text-center">Status QC</th>
-                        <th>Aksi</th>
+                        <th class="bg-white text-dark">No. Dokumen</th>
+                        <th class="bg-white text-dark">Tipe</th>
+                        <th class="bg-white text-dark">Rincian Isi (PO / Produk)</th>
+                        <th class="text-center bg-white text-dark">Status QC</th>
+                        <th class="bg-white text-dark">Aksi</th>
                     </tr>
                 </thead>
-                <tbody>
+                <tbody class="bg-white">
                     @foreach ($inbounds as $item)
-                        <tr>
-                            <td>
+                        <tr class="bg-white">
+                            <td class="bg-white text-dark">
                                 <span class="fw-bold fs-6 text-primary">{{ $item->reference_number }}</span><br>
-                                <small
-                                    class="text-muted">{{ \Carbon\Carbon::parse($item->received_date)->format('d M Y') }}</small>
+                                <small class="text-muted">{{ \Carbon\Carbon::parse($item->received_date)->format('d M Y') }}</small>
                             </td>
-                            <td>
-                                <span
-                                    class="badge {{ $item->reference_type === 'Surat Jalan' ? 'bg-info text-dark' : 'bg-secondary' }}">
+                            <td class="bg-white">
+                                <span class="badge {{ $item->reference_type === 'Surat Jalan' ? 'bg-info text-dark' : 'bg-secondary' }}">
                                     {{ $item->reference_type }}
                                 </span>
                             </td>
-                            <td>
+                            <td class="bg-white text-dark">
                                 @if ($item->reference_type === 'Surat Jalan' && $item->surat_jalan)
                                     <div class="d-flex flex-column gap-1 mt-1">
                                         @foreach ($item->surat_jalan->purchaseOrders as $po)
-                                            <span class="badge border border-primary text-primary bg-light text-start"
-                                                style="width: fit-content;">
-                                                <i class="fas fa-file-invoice"></i> {{ $po->po_number }}
-                                                ({{ $po->details->sum('qty_ordered') }} Items)
+                                            <span class="badge border border-primary text-primary bg-light text-start" style="width: fit-content;">
+                                                <i class="fas fa-file-invoice"></i> {{ $po->po_number }} ({{ $po->details->sum('qty_ordered') }} Items)
                                             </span>
                                         @endforeach
                                     </div>
                                 @elseif($item->reference_type === 'Work Order' && $item->work_order)
                                     <strong>{{ $item->work_order->product->name ?? '-' }}</strong><br>
-                                    <small class="text-muted">Target: {{ number_format($item->work_order->qty_target, 0) }}
-                                        Unit</small>
+                                    <small class="text-muted">Target: {{ number_format($item->work_order->qty_target, 0) }} Unit</small>
                                 @endif
                             </td>
-                            <td class="text-center">
+                            <td class="text-center bg-white">
                                 @if ($item->status == 'Pending QC')
-                                    <span class="badge bg-warning text-dark"><i class="fas fa-hourglass-half"></i> Pending
-                                        QC</span>
+                                    <span class="badge bg-warning text-dark"><i class="fas fa-hourglass-half"></i> Pending QC</span>
                                 @else
                                     <span class="badge bg-success"><i class="fas fa-check-circle"></i> Selesai</span>
                                 @endif
                             </td>
-                            <td>
-                                <a href="{{ route('inbound.show', $item->id) }}"
-                                    class="btn btn-sm {{ $item->status == 'Pending QC' ? 'btn-primary' : 'btn-outline-primary' }}">
-                                    <i
-                                        class="fas {{ $item->status == 'Pending QC' ? 'fa-clipboard-check' : 'fa-eye' }}"></i>
+                            <td class="bg-white">
+                                <a href="{{ route('inbound.show', $item->id) }}" class="btn btn-sm {{ $item->status == 'Pending QC' ? 'btn-primary' : 'btn-outline-primary' }}">
+                                    <i class="fas {{ $item->status == 'Pending QC' ? 'fa-clipboard-check' : 'fa-eye' }}"></i>
                                     {{ $item->status == 'Pending QC' ? 'Lakukan QC' : 'Lihat Hasil' }}
                                 </a>
                             </td>
@@ -136,8 +128,7 @@
                                 options +=
                                     `<option value="${item.id}">${item.sj_number} - Supir: ${item.driver_name} (${item.purchase_orders.length} PO)</option>`;
                             } else {
-                                let productName = item.product ? item.product.name :
-                                    'Unknown Product';
+                                let productName = item.product ? item.product.name : 'Unknown Product';
                                 options +=
                                     `<option value="${item.id}">${item.wo_number} (${productName})</option>`;
                             }

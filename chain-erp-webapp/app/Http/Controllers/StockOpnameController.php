@@ -84,7 +84,7 @@ class StockOpnameController extends Controller
     {
         $so = StockOpname::with(['details.product', 'details.rak'])->findOrFail($id);
 
-        if ($so->status === 'Need Approval' || $so->status === 'Completed') {
+        if (in_array($so->status, ['Need Approval', 'Completed', 'Rejected'])) {
             return view('stock_opname.reconciliation', compact('so'));
         }
 
@@ -201,5 +201,11 @@ class StockOpnameController extends Controller
             DB::rollBack();
             return back()->with('error', 'Gagal memproses penolakan: ' . $e->getMessage());
         }
+    }
+    public function downloadPdf($id)
+    {
+        $so = StockOpname::with(['details.product', 'details.rak', 'creator', 'approver'])->findOrFail($id);
+
+        return view('stock_opname.print_report', compact('so'));
     }
 }

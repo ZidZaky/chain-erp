@@ -66,25 +66,25 @@
         <div class="card-header bg-white py-3">
             <h6 class="fw-bold mb-0">Daftar Barang untuk QC</h6>
         </div>
-        <div class="card-body p-0">
+        <div class="card-body p-0 bg-white">
             <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0">
-                    <thead class="table-light border-bottom">
+                <table class="table table-hover align-middle mb-0 bg-white" style="background-color: #ffffff !important;">
+                    <thead class="bg-white border-bottom">
                         <tr>
-                            <th class="ps-4">Nama Barang</th>
-                            <th class="text-center">Target Qty</th>
-                            <th class="text-center">Lolos (Pass)</th>
-                            <th class="text-center">Cacat (Reject)</th>
-                            <th class="text-center">Status Item</th>
-                            <th class="text-center">Pemeriksa</th>
-                            <th class="text-center pe-4">Aksi</th>
+                            <th class="ps-4 bg-white text-dark">Nama Barang</th>
+                            <th class="text-center bg-white text-dark">Target Qty</th>
+                            <th class="text-center bg-white text-dark">Lolos (Pass)</th>
+                            <th class="text-center bg-white text-dark">Cacat (Reject)</th>
+                            <th class="text-center bg-white text-dark">Status Item</th>
+                            <th class="text-center bg-white text-dark">Pemeriksa</th>
+                            <th class="text-center pe-4 bg-white text-dark">Aksi</th>
                         </tr>
                     </thead>
-                    <tbody>
+                    <tbody class="bg-white">
                         @if ($inbound->reference_type === 'Surat Jalan')
                             @foreach ($inbound->surat_jalan->purchaseOrders as $po)
-                                <tr class="bg-light">
-                                    <td colspan="7" class="ps-4 text-muted" style="font-size: 0.8rem;">
+                                <tr class="bg-white">
+                                    <td colspan="7" class="ps-4 text-muted bg-white text-dark border-bottom" style="font-size: 0.8rem; background-color: #ffffff !important;">
                                         <strong>PO: {{ $po->po_number }}</strong>
                                     </td>
                                 </tr>
@@ -96,24 +96,24 @@
                                                 return $item->product_id == $detail->material_id && $item->purchase_order_id == $po->id;
                                             })->first();
                                     @endphp
-                                    <tr>
-                                        <td class="ps-4 fw-bold">{{ $detail->material->name ?? '-' }}</td>
-                                        <td class="text-center">{{ $detail->qty_ordered }}</td>
-                                        <td class="text-center {{ $qc && $qc->qty_pass > 0 ? 'text-success fw-bold' : '' }}">
+                                    <tr class="bg-white">
+                                        <td class="ps-4 fw-bold bg-white text-dark">{{ $detail->material->name ?? '-' }}</td>
+                                        <td class="text-center bg-white text-dark">{{ $detail->qty_ordered }}</td>
+                                        <td class="text-center bg-white {{ $qc && $qc->qty_pass > 0 ? 'text-success fw-bold' : 'text-dark' }}">
                                             {{ $qc ? $qc->qty_pass : '-' }}
                                         </td>
-                                        <td class="text-center {{ $qc && $qc->qty_reject > 0 ? 'text-danger fw-bold' : '' }}">
+                                        <td class="text-center bg-white {{ $qc && $qc->qty_reject > 0 ? 'text-danger fw-bold' : 'text-dark' }}">
                                             {{ $qc ? $qc->qty_reject : '-' }}
                                         </td>
-                                        <td class="text-center">
+                                        <td class="text-center bg-white">
                                             @if ($qc)
                                                 <span class="badge bg-white text-success border border-success px-2 py-1">Selesai</span>
                                             @else
                                                 <span class="badge bg-light text-muted border px-2 py-1">Menunggu</span>
                                             @endif
                                         </td>
-                                        <td class="text-center">{{ $qc->user->name ?? '-' }}</td>
-                                        <td class="text-center pe-4">
+                                        <td class="text-center bg-white text-dark">{{ $qc->user->name ?? '-' }}</td>
+                                        <td class="text-center pe-4 bg-white">
                                             @if ($qc)
                                                 @if ($qc->qty_pass > 0)
                                                     <a href="{{ route('qr.print', $detail->material_id) }}" target="_blank"
@@ -197,24 +197,24 @@
                                 $targetQty = $inbound->expected_qty ?? ($inbound->work_order->qty_target ?? 0);
                                 $productId = $inbound->product_id ?? ($inbound->work_order->product_id ?? null);
                             @endphp
-                            <tr>
-                                <td class="ps-4 fw-bold">{{ $inbound->work_order->product->name ?? '-' }}</td>
-                                <td class="text-center">{{ $targetQty }}</td>
-                                <td class="text-center {{ $qc && $qc->qty_pass > 0 ? 'text-success fw-bold' : '' }}">
+                            <tr class="bg-white">
+                                <td class="ps-4 fw-bold bg-white text-dark">{{ $inbound->work_order->product->name ?? '-' }}</td>
+                                <td class="text-center bg-white text-dark">{{ $targetQty }}</td>
+                                <td class="text-center bg-white {{ $qc && $qc->qty_pass > 0 ? 'text-success fw-bold' : 'text-dark' }}">
                                     {{ $qc ? $qc->qty_pass : '-' }}
                                 </td>
-                                <td class="text-center {{ $qc && $qc->qty_reject > 0 ? 'text-danger fw-bold' : '' }}">
+                                <td class="text-center bg-white {{ $qc && $qc->qty_reject > 0 ? 'text-danger fw-bold' : 'text-dark' }}">
                                     {{ $qc ? $qc->qty_reject : '-' }}
                                 </td>
-                                <td class="text-center">
+                                <td class="text-center bg-white">
                                     @if ($qc)
                                         <span class="badge bg-white text-success border border-success px-2 py-1">Selesai</span>
                                     @else
                                         <span class="badge bg-light text-muted border px-2 py-1">Menunggu</span>
                                     @endif
                                 </td>
-                                <td class="text-center">{{ $qc->user->name ?? '-' }}</td>
-                                <td class="text-center pe-4">
+                                <td class="text-center bg-white text-dark">{{ $qc->user->name ?? '-' }}</td>
+                                <td class="text-center pe-4 bg-white">
                                     @if ($qc)
                                         @if ($qc->qty_pass > 0)
                                             <a href="{{ route('qr.print', $productId) }}" target="_blank"
@@ -241,8 +241,7 @@
                                                 @csrf
                                                 <div class="modal-header bg-primary text-white border-0">
                                                     <h5 class="modal-title">Pemeriksaan & Put Away</h5>
-                                                    <button type="button" class="btn-close btn-close-white"
-                                                        data-bs-dismiss="modal"></button>
+                                                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
                                                 </div>
                                                 <div class="modal-body p-4">
                                                     <input type="hidden" name="product_id" value="{{ $productId }}">

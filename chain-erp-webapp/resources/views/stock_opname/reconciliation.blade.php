@@ -21,6 +21,11 @@
                     <i class="fas fa-times-circle"></i> Tolak Hasil Opname
                 </button>
             @endif
+            @if(in_array($so->status, ['Completed', 'Rejected']))
+                <a href="{{ route('stock_opname.pdf', $so->id) }}" target="_blank" class="btn btn-danger shadow-sm">
+                    <i class="fas fa-file-pdf"></i> Download PDF
+                </a>
+            @endif
             <a href="{{ route('stock_opname.index') }}" class="btn btn-outline-secondary">Kembali</a>
         </div>
     </div>
@@ -44,7 +49,8 @@
             <div class="card border-0 shadow-sm border-start border-danger border-4">
                 <div class="card-body py-2">
                     <small class="text-muted">Total Selisih Minus</small>
-                    <h4 class="fw-bold mb-0 text-danger">{{ $so->details->where('variance', '<', 0)->sum('variance') }} Unit</h4>
+                    <h4 class="fw-bold mb-0 text-danger">{{ $so->details->where('variance', '<', 0)->sum('variance') }} Unit
+                    </h4>
                 </div>
             </div>
         </div>
@@ -52,7 +58,8 @@
             <div class="card border-0 shadow-sm border-start border-success border-4">
                 <div class="card-body py-2">
                     <small class="text-muted">Total Selisih Plus</small>
-                    <h4 class="fw-bold mb-0 text-success">+{{ $so->details->where('variance', '>', 0)->sum('variance') }} Unit</h4>
+                    <h4 class="fw-bold mb-0 text-success">+{{ $so->details->where('variance', '>', 0)->sum('variance') }}
+                        Unit</h4>
                 </div>
             </div>
         </div>
@@ -101,7 +108,8 @@
 
     <div class="card border-0 shadow-sm">
         <div class="card-header bg-white py-3">
-            <h5 class="fw-bold text-dark mb-0"><i class="fas fa-list text-muted me-2"></i>Rincian Selisih Fisik vs Sistem</h5>
+            <h5 class="fw-bold text-dark mb-0"><i class="fas fa-list text-muted me-2"></i>Rincian Selisih Fisik vs Sistem
+            </h5>
         </div>
         <div class="card-body p-0">
             <div class="table-responsive">
@@ -126,7 +134,8 @@
                                 </td>
                                 <td class="text-center fw-bold">{{ $item->system_qty }}</td>
                                 <td class="text-center fw-bold text-primary">{{ $item->physical_qty }}</td>
-                                <td class="text-center fw-bold {{ $item->variance < 0 ? 'text-danger' : ($item->variance > 0 ? 'text-success' : '') }}">
+                                <td
+                                    class="text-center fw-bold {{ $item->variance < 0 ? 'text-danger' : ($item->variance > 0 ? 'text-success' : '') }}">
                                     {{ $item->variance > 0 ? '+' : '' }}{{ $item->variance }}
                                 </td>
                                 <td><small class="text-muted">{{ $item->notes ?? '-' }}</small></td>
@@ -145,21 +154,28 @@
                     <form action="{{ route('stock_opname.reject', $so->id) }}" method="POST">
                         @csrf
                         <div class="modal-header bg-danger text-white">
-                            <h5 class="modal-title fw-bold" id="rejectModalLabel"><i class="fas fa-exclamation-triangle"></i> Konfirmasi Penolakan SO</h5>
-                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                            <h5 class="modal-title fw-bold" id="rejectModalLabel"><i class="fas fa-exclamation-triangle"></i>
+                                Konfirmasi Penolakan SO</h5>
+                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
+                                aria-label="Close"></button>
                         </div>
                         <div class="modal-body">
-                            <p class="text-muted small">Berikan catatan instruksi atau alasan mengapa dokumen hasil hitung fisik <strong>{{ $so->document_number }}</strong> ini ditolak. Dokumen akan dikembalikan ke staf untuk dihitung ulang.</p>
+                            <p class="text-muted small">Berikan catatan instruksi atau alasan mengapa dokumen hasil hitung fisik
+                                <strong>{{ $so->document_number }}</strong> ini ditolak. Dokumen akan dikembalikan ke staf untuk
+                                dihitung ulang.
+                            </p>
 
                             <div class="mb-3">
-                                <label class="form-label fw-bold">Alasan Penolakan / Catatan Evaluasi <span class="text-danger">*</span></label>
+                                <label class="form-label fw-bold">Alasan Penolakan / Catatan Evaluasi <span
+                                        class="text-danger">*</span></label>
                                 <textarea name="rejection_notes" class="form-control" rows="4" required
                                     placeholder="Contoh: Selisih terlalu ekstrem pada produk kran air, mohon hitung ulang fisik rak A-02..."></textarea>
                             </div>
                         </div>
                         <div class="modal-footer bg-light">
                             <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
-                            <button type="submit" class="btn btn-danger fw-bold"><i class="fas fa-paper-plane"></i> Kirim Penolakan</button>
+                            <button type="submit" class="btn btn-danger fw-bold"><i class="fas fa-paper-plane"></i> Kirim
+                                Penolakan</button>
                         </div>
                     </form>
                 </div>
