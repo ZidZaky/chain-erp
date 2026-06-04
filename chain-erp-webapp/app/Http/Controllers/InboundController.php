@@ -134,15 +134,16 @@ class InboundController extends Controller
     /**
      * FUNGSI UTAMA: Menangani alur request QC per Item
      */
-    public function processQc(Request $request, $id)
+        public function processQc(Request $request, $id)
     {
-        // 1. Validasi Input Dasar
+        // Validasi dasar, tidak perlu after hook yang rumit
         $request->validate([
             'product_id' => 'required',
-            'purchase_order_id' => 'nullable|exists:purchase_orders,id', // <-- Tambahan Validasi PO
+            'purchase_order_id' => 'nullable|exists:purchase_orders,id',
             'qty_pass' => 'required|numeric|min:0',
             'qty_reject' => 'required|numeric|min:0',
             'rak_id' => 'required|exists:rak,id',
+            'notes' => 'nullable|string',
         ]);
 
         DB::beginTransaction();
@@ -150,71 +151,63 @@ class InboundController extends Controller
             $inbound = InboundDelivery::with(['surat_jalan.purchaseOrders.details', 'work_order'])->findOrFail($id);
             $totalInput = $request->qty_pass + $request->qty_reject;
 
-            // 2. Cari Expected Qty sesuai Tipe Dokumen
+            if ($request->qty_reject > 0 && empty(trim($request->notes))) {
+                throw new \Exception("MAAF, INPUT BARANG CACAT WAJIB ADA NOTE! Anda harus mengisi Catatan QC untuk menjelaskan alasan penolakan.");
+            }
+
             if ($inbound->reference_type === 'Surat Jalan') {
-                // Pastikan PO ditemukan
                 $po = $inbound->surat_jalan->purchaseOrders->where('id', $request->purchase_order_id)->first();
-                if (!$po)
-                    throw new \Exception("Sistem Error: PO tidak ditemukan dalam Surat Jalan ini.");
+                if (!$po) throw new \Exception("Sistem Error: PO tidak ditemukan dalam Surat Jalan ini.");
 
                 $detail = $po->details->where('material_id', $request->product_id)->first();
-                if (!$detail)
-                    throw new \Exception("Sistem Error: Produk tidak ditemukan dalam detail PO ini.");
+                if (!$detail) throw new \Exception("Sistem Error: Produk tidak ditemukan dalam detail PO ini.");
 
                 $expected = $detail->qty_ordered;
             } else {
                 $expected = $inbound->expected_qty ?? ($inbound->work_order->qty_target ?? 0);
             }
 
-            // 3. Pengecekan Kuantitas & Double QC
-            if ($expected <= 0) {
-                throw new \Exception("Gagal! Target Qty untuk referensi ini tidak ditemukan di sistem.");
-            }
-
-            if ($totalInput != $expected) {
-                throw new \Exception("Gagal! Total Qty Lolos & Cacat ({$totalInput}) harus sama persis dengan Target Kedatangan ({$expected}).");
-            }
+            if ($expected <= 0) throw new \Exception("Gagal! Target Qty untuk referensi ini tidak ditemukan di sistem.");
+            if ($totalInput != $expected) throw new \Exception("Gagal! Total Qty Lolos & Cacat ({$totalInput}) harus sama persis dengan Target Kedatangan ({$expected}).");
 
             $alreadyQc = QcInspection::where('inbound_delivery_id', $inbound->id)
                 ->where('product_id', $request->product_id)
                 ->where('purchase_order_id', $request->purchase_order_id)
                 ->exists();
-            if ($alreadyQc) {
-                throw new \Exception("Ditolak! Barang dari PO ini sudah melalui proses QC sebelumnya.");
+            if ($alreadyQc) throw new \Exception("Ditolak! Barang dari PO ini sudah melalui proses QC sebelumnya.");
+
+            $produkData = \App\Models\Product::find($request->product_id);
+            if ($produkData && empty($produkData->qr_token)) {
+                $produkData->qr_token = 'FBR-' . Str::upper(Str::random(10)) . '-' . $produkData->id;
+                $produkData->save();
             }
 
-            // 4. Simpan Riwayat QC
-            $userId = auth()->id() ?? \App\Models\User::first()->id;
-
-            QcInspection::create([
-                'inbound_delivery_id' => $inbound->id,
-                'purchase_order_id' => $request->purchase_order_id, // <-- Simpan ID PO
-                'product_id' => $request->product_id,
-                'user_id' => $userId,
-                'qty_pass' => $request->qty_pass,
-                'qty_reject' => $request->qty_reject,
-                'notes' => $request->notes,
-            ]);
-
-            // 5. Distribusi Stok
             if ($request->qty_pass > 0) {
                 $errorKapasitas = $this->cekKapasitasRak($request->rak_id, $request->qty_pass);
-                if ($errorKapasitas)
-                    throw new \Exception($errorKapasitas);
+                if ($errorKapasitas) throw new \Exception($errorKapasitas);
 
                 $this->updateStokRak($request->rak_id, $request->product_id, $request->qty_pass);
-                app(QrController::class)->ensureProductHasToken($request->product_id);
             }
 
             if ($request->qty_reject > 0) {
                 $rakKarantina = Rak::where('tipe_rak', 'Karantina')->first();
-                if (!$rakKarantina)
-                    throw new \Exception('Rak Karantina belum dikonfigurasi di sistem!');
+                if (!$rakKarantina) throw new \Exception('Rak Karantina belum dikonfigurasi di sistem!');
 
                 $this->updateStokRak($rakKarantina->id, $request->product_id, $request->qty_reject);
             }
 
-            // 6. Update Status
+            $userId = auth()->id() ?? \App\Models\User::first()->id;
+
+            $qcInspection = new QcInspection();
+            $qcInspection->inbound_delivery_id = $inbound->id;
+            $qcInspection->purchase_order_id = $request->purchase_order_id;
+            $qcInspection->product_id = $request->product_id;
+            $qcInspection->user_id = $userId;
+            $qcInspection->qty_pass = $request->qty_pass;
+            $qcInspection->qty_reject = $request->qty_reject;
+            $qcInspection->notes = $request->notes;
+            $qcInspection->save();
+
             $this->updateInboundStatus($inbound);
 
             DB::commit();
@@ -284,7 +277,6 @@ class InboundController extends Controller
     {
         DB::beginTransaction();
         try {
-            // Simpan history QC
             QcInspection::create([
                 'inbound_delivery_id' => $inbound->id,
                 'qty_pass' => $request->qty_pass,
@@ -292,10 +284,8 @@ class InboundController extends Controller
                 'notes' => $request->notes,
             ]);
 
-            // Ubah status Inbound
             $inbound->update(['status' => 'Completed']);
 
-            // Tambahkan stok ke rak jika ada barang lolos
             if ($request->qty_pass > 0) {
                 app(QrController::class)->ensureProductHasToken($inbound->product_id);
                 $this->updateStokRak($request->rak_id, $inbound->product_id, $request->qty_pass);

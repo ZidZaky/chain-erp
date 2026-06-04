@@ -92,25 +92,22 @@
                                 @foreach ($po->details as $detail)
                                     @php
                                         $qc = $inbound->qc_inspections
-                                            ->where('product_id', $detail->material_id)
-                                            ->where('purchase_order_id', $po->id)
-                                            ->first();
+                                            ->filter(function($item) use ($detail, $po) {
+                                                return $item->product_id == $detail->material_id && $item->purchase_order_id == $po->id;
+                                            })->first();
                                     @endphp
                                     <tr>
                                         <td class="ps-4 fw-bold">{{ $detail->material->name ?? '-' }}</td>
                                         <td class="text-center">{{ $detail->qty_ordered }}</td>
-                                        <td
-                                            class="text-center {{ $qc && $qc->qty_pass > 0 ? 'text-success fw-bold' : '' }}">
+                                        <td class="text-center {{ $qc && $qc->qty_pass > 0 ? 'text-success fw-bold' : '' }}">
                                             {{ $qc ? $qc->qty_pass : '-' }}
                                         </td>
-                                        <td
-                                            class="text-center {{ $qc && $qc->qty_reject > 0 ? 'text-danger fw-bold' : '' }}">
+                                        <td class="text-center {{ $qc && $qc->qty_reject > 0 ? 'text-danger fw-bold' : '' }}">
                                             {{ $qc ? $qc->qty_reject : '-' }}
                                         </td>
                                         <td class="text-center">
                                             @if ($qc)
-                                                <span
-                                                    class="badge bg-white text-success border border-success px-2 py-1">Selesai</span>
+                                                <span class="badge bg-white text-success border border-success px-2 py-1">Selesai</span>
                                             @else
                                                 <span class="badge bg-light text-muted border px-2 py-1">Menunggu</span>
                                             @endif
@@ -136,8 +133,7 @@
                                     </tr>
 
                                     @if (!$qc)
-                                        <div class="modal fade"
-                                            id="qcModal-{{ $po->id }}-{{ $detail->material_id }}" tabindex="-1">
+                                        <div class="modal fade" id="qcModal-{{ $po->id }}-{{ $detail->material_id }}" tabindex="-1">
                                             <div class="modal-dialog">
                                                 <div class="modal-content border-0">
                                                     <form action="{{ route('inbound.qc', $inbound->id) }}" method="POST">
@@ -148,62 +144,45 @@
                                                                 data-bs-dismiss="modal"></button>
                                                         </div>
                                                         <div class="modal-body p-4">
-                                                            <input type="hidden" name="purchase_order_id"
-                                                                value="{{ $po->id }}">
-                                                            <input type="hidden" name="product_id"
-                                                                value="{{ $detail->material_id }}">
+                                                            <input type="hidden" name="purchase_order_id" value="{{ $po->id }}">
+                                                            <input type="hidden" name="product_id" value="{{ $detail->material_id }}">
 
                                                             <div class="mb-4">
                                                                 <small class="text-muted d-block mb-1">Nama Barang</small>
-                                                                <h5 class="fw-bold text-primary mb-0">
-                                                                    {{ $detail->material->name ?? '-' }}</h5>
+                                                                <h5 class="fw-bold text-primary mb-0">{{ $detail->material->name ?? '-' }}</h5>
                                                             </div>
 
                                                             <div class="row mb-4">
                                                                 <div class="col-6">
-                                                                    <label class="form-label text-success fw-bold">Qty Lolos
-                                                                        (Pass)
-                                                                    </label>
-                                                                    <input type="number" name="qty_pass"
-                                                                        class="form-control border-success" required
-                                                                        min="0" value="{{ $detail->qty_ordered }}">
+                                                                    <label class="form-label text-success fw-bold">Qty Lolos (Pass)</label>
+                                                                    <input type="number" name="qty_pass" class="form-control border-success" required min="0" value="{{ $detail->qty_ordered }}">
                                                                 </div>
                                                                 <div class="col-6">
-                                                                    <label class="form-label text-danger fw-bold">Qty Cacat
-                                                                        (Reject)
-                                                                    </label>
-                                                                    <input type="number" name="qty_reject"
-                                                                        class="form-control border-danger" required
-                                                                        min="0" value="0">
+                                                                    <label class="form-label text-danger fw-bold">Qty Cacat (Reject)</label>
+                                                                    <input type="number" name="qty_reject" class="form-control border-danger qty-reject" required min="0" value="0">
                                                                 </div>
                                                             </div>
 
                                                             <div class="mb-4">
-                                                                <label class="form-label fw-bold">Pilih Rak Penyimpanan
-                                                                    (Barang Lolos)</label>
+                                                                <label class="form-label fw-bold">Pilih Rak Penyimpanan</label>
                                                                 <select name="rak_id" class="form-select" required>
-                                                                    <option value="">-- Pilih Rak Tersedia --
-                                                                    </option>
+                                                                    <option value="">-- Pilih Rak Tersedia --</option>
                                                                     @foreach ($raks as $rak)
                                                                         <option value="{{ $rak->id }}">
-                                                                            {{ $rak->kode_rak }} - {{ $rak->nama_rak }}
-                                                                            (Sisa: {{ $rak->kapasitas - $rak->total_qty }})
+                                                                            {{ $rak->kode_rak }} - {{ $rak->nama_rak }} (Sisa: {{ $rak->kapasitas - $rak->total_qty }})
                                                                         </option>
                                                                     @endforeach
                                                                 </select>
                                                             </div>
 
                                                             <div class="mb-2">
-                                                                <label class="form-label fw-bold">Catatan QC
-                                                                    (Opsional)</label>
-                                                                <textarea name="notes" class="form-control" rows="3" placeholder="Tulis alasan jika ada reject..."></textarea>
+                                                                <label class="form-label fw-bold qc-notes-label">Catatan QC (Opsional)</label>
+                                                                <textarea name="notes" class="form-control qc-notes" rows="3" placeholder="Tulis alasan jika ada reject..."></textarea>
                                                             </div>
                                                         </div>
                                                         <div class="modal-footer bg-light border-0">
-                                                            <button type="button" class="btn btn-secondary px-4"
-                                                                data-bs-dismiss="modal">Batal</button>
-                                                            <button type="submit" class="btn btn-primary px-4">Simpan
-                                                                Hasil QC</button>
+                                                            <button type="button" class="btn btn-secondary px-4" data-bs-dismiss="modal">Batal</button>
+                                                            <button type="submit" class="btn btn-primary px-4">Simpan Hasil QC</button>
                                                         </div>
                                                     </form>
                                                 </div>
@@ -229,8 +208,7 @@
                                 </td>
                                 <td class="text-center">
                                     @if ($qc)
-                                        <span
-                                            class="badge bg-white text-success border border-success px-2 py-1">Selesai</span>
+                                        <span class="badge bg-white text-success border border-success px-2 py-1">Selesai</span>
                                     @else
                                         <span class="badge bg-light text-muted border px-2 py-1">Menunggu</span>
                                     @endif
@@ -272,24 +250,17 @@
 
                                                     <div class="mb-4">
                                                         <small class="text-muted d-block mb-1">Nama Barang</small>
-                                                        <h5 class="fw-bold text-primary mb-0">
-                                                            {{ $inbound->work_order->product->name ?? '-' }}</h5>
+                                                        <h5 class="fw-bold text-primary mb-0">{{ $inbound->work_order->product->name ?? '-' }}</h5>
                                                     </div>
 
                                                     <div class="row mb-4">
                                                         <div class="col-6">
-                                                            <label class="form-label text-success fw-bold">Qty Lolos
-                                                                (Pass)</label>
-                                                            <input type="number" name="qty_pass"
-                                                                class="form-control border-success" required
-                                                                min="0" value="{{ $targetQty }}">
+                                                            <label class="form-label text-success fw-bold">Qty Lolos (Pass)</label>
+                                                            <input type="number" name="qty_pass" class="form-control border-success" required min="0" value="{{ $targetQty }}">
                                                         </div>
                                                         <div class="col-6">
-                                                            <label class="form-label text-danger fw-bold">Qty Cacat
-                                                                (Reject)</label>
-                                                            <input type="number" name="qty_reject"
-                                                                class="form-control border-danger" required min="0"
-                                                                value="0">
+                                                            <label class="form-label text-danger fw-bold">Qty Cacat (Reject)</label>
+                                                            <input type="number" name="qty_reject" class="form-control border-danger qty-reject" required min="0" value="0">
                                                         </div>
                                                     </div>
 
@@ -298,23 +269,19 @@
                                                         <select name="rak_id" class="form-select" required>
                                                             <option value="">-- Pilih Rak Tersedia --</option>
                                                             @foreach ($raks as $rak)
-                                                                <option value="{{ $rak->id }}">{{ $rak->kode_rak }}
-                                                                    - {{ $rak->nama_rak }} (Sisa:
-                                                                    {{ $rak->kapasitas - $rak->total_qty }})</option>
+                                                                <option value="{{ $rak->id }}">{{ $rak->kode_rak }} - {{ $rak->nama_rak }} (Sisa: {{ $rak->kapasitas - $rak->total_qty }})</option>
                                                             @endforeach
                                                         </select>
                                                     </div>
 
                                                     <div class="mb-2">
-                                                        <label class="form-label fw-bold">Catatan QC (Opsional)</label>
-                                                        <textarea name="notes" class="form-control" rows="3" placeholder="Tulis alasan jika ada reject..."></textarea>
+                                                        <label class="form-label fw-bold qc-notes-label">Catatan QC (Opsional)</label>
+                                                        <textarea name="notes" class="form-control qc-notes" rows="3" placeholder="Tulis alasan jika ada reject..."></textarea>
                                                     </div>
                                                 </div>
                                                 <div class="modal-footer bg-light border-0">
-                                                    <button type="button" class="btn btn-secondary px-4"
-                                                        data-bs-dismiss="modal">Batal</button>
-                                                    <button type="submit" class="btn btn-primary px-4">Simpan Hasil
-                                                        QC</button>
+                                                    <button type="button" class="btn btn-secondary px-4" data-bs-dismiss="modal">Batal</button>
+                                                    <button type="submit" class="btn btn-primary px-4">Simpan Hasil QC</button>
                                                 </div>
                                             </form>
                                         </div>
@@ -327,4 +294,29 @@
             </div>
         </div>
     </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const rejectInputs = document.querySelectorAll('.qty-reject');
+
+            rejectInputs.forEach(rejectInput => {
+                const form = rejectInput.closest('form');
+                if (form) {
+                    const notesInput = form.querySelector('.qc-notes');
+                    const notesLabel = form.querySelector('.qc-notes-label');
+
+                    rejectInput.addEventListener('input', function() {
+                        const rejectVal = parseInt(this.value) || 0;
+                        if (rejectVal > 0) {
+                            notesInput.classList.add('border-danger');
+                            notesLabel.innerHTML = 'Catatan QC <span class="text-danger fw-bold">* (Wajib diisi karena ada barang reject)</span>';
+                        } else {
+                            notesInput.classList.remove('border-danger');
+                            notesLabel.innerHTML = 'Catatan QC (Opsional)';
+                        }
+                    });
+                }
+            });
+        });
+    </script>
 @endsection

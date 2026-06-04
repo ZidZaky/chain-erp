@@ -9,11 +9,11 @@ return new class extends Migration
 {
     public function up(): void
     {
-        DB::statement("ALTER TABLE stock_opnames MODIFY COLUMN status ENUM('Need Approval', 'Completed', 'Rejected') NOT NULL DEFAULT 'Need Approval'");
+        DB::statement("ALTER TABLE stock_opnames MODIFY COLUMN status ENUM('Draft', 'Counting', 'Need Approval', 'Completed', 'Rejected', 'Cancelled') NOT NULL DEFAULT 'Draft'");
     }
 
     public function down(): void
     {
-        DB::statement("ALTER TABLE stock_opnames MODIFY COLUMN status ENUM('Need Approval', 'Completed') NOT NULL DEFAULT 'Need Approval'");
+        DB::statement("ALTER TABLE stock_opnames MODIFY COLUMN status ENUM('Draft', 'Counting', 'Need Approval', 'Completed', 'Cancelled') NOT NULL DEFAULT 'Draft'");
     }
 };

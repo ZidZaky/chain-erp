@@ -41,36 +41,47 @@
                 <div class="row">
                     <div class="col-md-6 mb-3">
                         <label class="form-label fw-bold">Lokasi / Zona</label>
-                        <input type="text" name="lokasi" class="form-control" value="{{ old('lokasi', $rak->lokasi) }}"
+                        <select name="lokasi" id="lokasi-select" class="form-select @error('lokasi') is-invalid @enderror"
                             required>
+                            <option value="">-- Pilih Lokasi --</option>
+                            <option value="Zona A (Raw Material)" {{ old('lokasi', $rak->lokasi) == 'Zona A (Raw Material)' ? 'selected' : '' }}>Zona A (Raw Material)</option>
+                            <option value="Zona B (Finished Goods)" {{ old('lokasi', $rak->lokasi) == 'Zona B (Finished Goods)' ? 'selected' : '' }}>Zona B (Finished Goods)</option>
+                            <option value="Zona C (Karantina / QC)" {{ old('lokasi', $rak->lokasi) == 'Zona C (Karantina / QC)' ? 'selected' : '' }}>Zona C (Karantina / QC)</option>
+                        </select>
                     </div>
                     <div class="col-md-6 mb-3">
-                        <label class="form-label fw-bold">Kapasitas Maksimal</label>
-                        <input type="number" name="kapasitas" class="form-control"
-                            value="{{ old('kapasitas', $rak->kapasitas) }}" required>
+                        <label class="form-label fw-bold">Kapasitas Maksimal (Pcs/Unit)</label>
+                        <input type="number" name="kapasitas" class="form-control @error('kapasitas') is-invalid @enderror"
+                            value="{{ old('kapasitas', $rak->kapasitas) }}" min="1" max="1000000" required>
                     </div>
                 </div>
 
                 <div class="row">
                     <div class="col-md-6 mb-3">
                         <label class="form-label fw-bold">Tipe Rak</label>
-                        <select name="tipe_rak" class="form-select" required>
+                        <select name="tipe_rak" id="tipe-rak-select"
+                            class="form-select @error('tipe_rak') is-invalid @enderror" required>
                             <option value="Reguler" {{ old('tipe_rak', $rak->tipe_rak) == 'Reguler' ? 'selected' : '' }}>
-                                Reguler (Penyimpanan Umum)</option>
+                                Reguler</option>
                             <option value="Karantina" {{ old('tipe_rak', $rak->tipe_rak) == 'Karantina' ? 'selected' : '' }}>
-                                Karantina (Barang Cacat)</option>
+                                Karantina (QC Reject Only)</option>
                         </select>
+
+                        @error('tipe_rak')
+                            <div class="invalid-feedback d-block">
+                                <strong>{{ $message }}</strong>
+                            </div>
+                        @enderror
                     </div>
                     <div class="col-md-6 mb-3">
-                        <label class="form-label fw-bold">Status Operasional</label>
-                        <select name="status" class="form-select @error('status') is-invalid @enderror" required>
+                        <label class="form-label fw-bold">Status Operational</label>
+                        <select name="status" class="form-select" required>
                             <option value="Tersedia" {{ old('status', $rak->status) == 'Tersedia' ? 'selected' : '' }}>Aktif /
                                 Tersedia</option>
                             <option value="Maintenance" {{ old('status', $rak->status) == 'Maintenance' ? 'selected' : '' }}>
                                 Maintenance (Perbaikan)</option>
                         </select>
 
-                        {{-- Tampilkan Pesan Error Spesifik --}}
                         @error('status')
                             <div class="invalid-feedback d-block">
                                 <strong>{{ $message }}</strong>
@@ -80,8 +91,9 @@
                         <div class="mt-2 p-2 bg-light rounded border">
                             <small class="text-danger">
                                 <i class="bi bi-info-circle-fill"></i>
-                                <strong>Penting:</strong> Status <strong>Maintenance</strong> hanya bisa dipilih jika rak
-                                dalam keadaan kosong (0 barang).
+                                <strong>Penting:</strong> Perubahan tipe rak (Reguler <-> Karantina) serta status
+                                    <strong>Maintenance</strong> hanya diizinkan jika kondisi fisik rak sedang kosong (0
+                                    barang).
                             </small>
                         </div>
                     </div>
@@ -96,4 +108,19 @@
             </form>
         </div>
     </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const lokasiSelect = document.getElementById('lokasi-select');
+            const tipeRakSelect = document.getElementById('tipe-rak-select');
+
+            lokasiSelect.addEventListener('change', function () {
+                if (lokasiSelect.value === 'Zona C (Karantina / QC)') {
+                    tipeRakSelect.value = 'Karantina';
+                } else if (lokasiSelect.value === 'Zona A (Raw Material)' || lokasiSelect.value === 'Zona B (Finished Goods)') {
+                    tipeRakSelect.value = 'Reguler';
+                }
+            });
+        });
+    </script>
 @endsection
