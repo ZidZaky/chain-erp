@@ -89,7 +89,6 @@
         </div>
     </div>
 @endsection
-
 @push('scripts')
     <script>
         $(document).ready(function() {
@@ -133,21 +132,43 @@
                 updateRemoveButtons();
             });
 
-            // Update tulisan UoM otomatis saat pilih dropdown material
+            // [MODIFIKASI] Update UoM & Cek Duplikasi saat material dipilih
             $(document).on('change', '.select-material', function() {
-                let unit = $(this).find(':selected').data('unit');
-                $(this).closest('tr').find('.unit-label').text(unit || 'UoM');
+                let currentSelect = $(this);
+                let currentVal = currentSelect.val();
+                let isDuplicate = false;
+
+                // 1. Cek Duplikasi (Bandingkan dengan dropdown lain yang BUKAN dropdown ini)
+                if (currentVal && currentVal !== "") {
+                    $('.select-material').not(this).each(function() {
+                        if ($(this).val() === currentVal) {
+                            isDuplicate = true;
+                        }
+                    });
+                }
+
+                // 2. Jika Duplikat, tampilkan alert dan reset dropdown ini
+                if (isDuplicate) {
+                    alert('Material ini sudah dipilih di baris lain! Silakan pilih material yang berbeda.');
+                    currentSelect.val(''); // Kembalikan ke pilihan kosong
+                    currentSelect.closest('tr').find('.unit-label').text('UoM');
+                    return; // Hentikan fungsi di sini
+                }
+
+                // 3. Jika Tidak Duplikat, isi UoM
+                let unit = currentSelect.find(':selected').data('unit');
+                currentSelect.closest('tr').find('.unit-label').text(unit || 'UoM');
             });
+
 
             // Cek agar baris terakhir gak bisa dihapus
             function updateRemoveButtons() {
                 let rowCount = $('#bomDetailsTable tbody tr').length;
-                if (rowCount === 1) {
-                    $('.remove-row').prop('disabled', true);
-                } else {
-                    $('.remove-row').prop('disabled', false);
-                }
+                $('.remove-row').prop('disabled', rowCount === 1);
             }
+
+            // Panggil sekali di awal untuk set state tombol hapus
+            updateRemoveButtons();
         });
     </script>
 @endpush

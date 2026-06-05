@@ -162,8 +162,9 @@ class MpsController extends Controller
             return back()->with('info', 'Tidak ada rencana produksi pada tanggal tersebut.');
         }
 
-        // 2. Kalkulasi "Reserved Stock" (Stok yang sudah dibooking oleh jadwal produksi sebelum target_date)
-        $reservedPlans = MasterProductionSchedule::where('target_date', '<', $targetDate)
+        // 2. Kalkulasi "Reserved Stock" (Stok yang sudah dibooking oleh jadwal produksi antara hari ini dan sebelum target_date)
+        $reservedPlans = MasterProductionSchedule::where('target_date', '>=', now()->toDateString())
+            ->where('target_date', '<', $targetDate)
             ->whereIn('status', ['Calculated', 'Scheduled'])
             ->orderBy('target_date', 'asc')
             ->get();
