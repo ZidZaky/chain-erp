@@ -37,10 +37,13 @@
         })(window, document, 'https://snippet.maze.co/maze-universal-loader.js', '3c399838-7f22-4b63-ad21-3754f8a791cf');
     </script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
     <style>
+        /* --- GLOBAL STYLING --- */
         body {
             font-family: 'Inter', sans-serif;
             background-color: #f8fafc;
+            overflow-x: hidden;
         }
 
         .card {
@@ -77,43 +80,9 @@
             padding: 0.5em 0.7em;
         }
 
-        /* Sidebar Styling Enhancement */
-        #sidebar-wrapper {
-            background-color: #ffffff;
-            border-right: 1px solid #e2e8f0;
-        }
-
-        .sidebar-menu .nav-link {
-            border-radius: 8px;
-            margin: 0 12px 6px;
-            color: #c0cde4;
-            font-weight: 500;
-            transition: all 0.2s ease;
-        }
-
-        .sidebar-menu .nav-link:hover,
-        .sidebar-menu .nav-link.active {
-            background-color: #e0f2fe;
-            color: #1ea8ec;
-            transform: translateX(4px);
-        }
-
-        .brand-logo {
-            color: #ffffff;
-            font-weight: 800;
-            letter-spacing: 1px;
-        }
-    </style>
-    <style>
-        body {
-            overflow-x: hidden;
-            background-color: #f4f6f9;
-        }
-
-        /* --- DESKTOP SIDEBAR STYLING --- */
+        /* --- DESKTOP SIDEBAR & LAYOUT STYLING --- */
         #sidebar-wrapper {
             height: 100vh;
-            /* UBAH: Gunakan height kaku 100vh agar tidak melebihi layar */
             width: 260px;
             position: fixed;
             top: 0;
@@ -123,6 +92,9 @@
             transition: all 0.3s ease-in-out;
             box-shadow: 2px 0 5px rgba(0, 0, 0, 0.1);
             z-index: 1050;
+            display: flex;
+            flex-direction: column;
+            /* Wajib agar flex-grow berfungsi */
         }
 
         #page-content-wrapper {
@@ -130,7 +102,93 @@
             width: calc(100% - 260px);
             transition: all 0.3s ease-in-out;
             overflow-x: hidden;
-            /* Mencegah konten utama slide ke samping */
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* --- STYLING ISI SIDEBAR --- */
+        .brand-logo {
+            color: #ffffff;
+            font-weight: 800;
+            letter-spacing: 2px;
+            background-color: #1a252f;
+        }
+
+        .sidebar-menu {
+            overflow-y: auto;
+            overflow-x: hidden;
+            flex-grow: 1;
+            /* Mengisi seluruh ruang kosong di tengah */
+            height: 0;
+            /* Trik agar menu bisa di-scroll tanpa mendorong tombol logout ke bawah layar */
+            padding-bottom: 20px;
+        }
+
+        .sidebar-heading {
+            padding: 15px 20px 5px 20px;
+            font-size: 0.7rem;
+            color: #7f8c8d;
+            text-transform: uppercase;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+
+        .sidebar-menu .nav-link {
+            color: #bdc3c7;
+            padding: 12px 20px;
+            display: flex;
+            align-items: center;
+            text-decoration: none;
+            width: 100%;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            /* Titik-titik jika teks kepanjangan */
+            margin-bottom: 2px;
+            font-weight: 500;
+            transition: all 0.2s ease;
+        }
+
+        .sidebar-menu .nav-link i {
+            margin-right: 12px;
+            font-size: 1.1rem;
+            width: 20px;
+            text-align: center;
+            flex-shrink: 0;
+        }
+
+        .sidebar-menu .nav-link:hover {
+            color: #ffffff;
+            background: rgba(255, 255, 255, 0.05);
+            border-left: 4px solid #3498db;
+            padding-left: 16px;
+        }
+
+        .sidebar-menu .nav-link.active {
+            color: #ffffff;
+            background: #3498db;
+            border-left: 4px solid #2980b9;
+            padding-left: 16px;
+            font-weight: 600;
+        }
+
+        /* Custom Scrollbar untuk Sidebar */
+        .sidebar-menu::-webkit-scrollbar {
+            width: 5px;
+        }
+
+        .sidebar-menu::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .sidebar-menu::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+        }
+
+        .sidebar-menu::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.4);
         }
 
         /* --- MOBILE RESPONSIVE STYLING --- */
@@ -147,6 +205,7 @@
             bottom: 0;
             background: rgba(0, 0, 0, 0.5);
             z-index: 1040;
+            backdrop-filter: blur(2px);
         }
 
         @media (max-width: 768px) {
@@ -185,79 +244,6 @@
                 display: block;
             }
         }
-
-        /* Styling Kategori Menu */
-        .sidebar-heading {
-            padding: 15px 20px 5px 20px;
-            font-size: 0.7rem;
-            color: #7f8c8d;
-            text-transform: uppercase;
-        }
-
-        .nav-link {
-            color: #bdc3c7;
-            padding: 12px 20px;
-            display: flex;
-            align-items: center;
-            text-decoration: none;
-            width: 100%;
-            white-space: nowrap;
-            overflow: hidden;
-            /* UBAH: Sembunyikan teks yang luber */
-            text-overflow: ellipsis;
-            /* UBAH: Tambahkan titik-titik jika teks terlalu panjang */
-        }
-
-        .sidebar-menu .nav-link {
-            margin-bottom: 2px;
-        }
-
-        .nav-link i {
-            margin-right: 12px;
-            font-size: 1.1rem;
-            width: 20px;
-            text-align: center;
-            flex-shrink: 0;
-            /* Pastikan icon tidak menyusut */
-        }
-
-        .nav-link:hover {
-            color: #ffffff;
-            background: rgba(255, 255, 255, 0.05);
-            border-left: 4px solid #3498db;
-            padding-left: 16px;
-        }
-
-        .nav-link.active {
-            color: #ffffff;
-            background: #3498db;
-            border-left: 4px solid #2980b9;
-            padding-left: 16px;
-            font-weight: 500;
-        }
-
-        .brand-logo {
-            letter-spacing: 2px;
-            background-color: #1a252f;
-        }
-
-        /* UBAH: Percantik Scrollbar di Sidebar agar terlihat rapi */
-        .sidebar-menu::-webkit-scrollbar {
-            width: 5px;
-        }
-
-        .sidebar-menu::-webkit-scrollbar-track {
-            background: transparent;
-        }
-
-        .sidebar-menu::-webkit-scrollbar-thumb {
-            background: rgba(255, 255, 255, 0.2);
-            border-radius: 10px;
-        }
-
-        .sidebar-menu::-webkit-scrollbar-thumb:hover {
-            background: rgba(255, 255, 255, 0.4);
-        }
     </style>
 </head>
 
@@ -280,8 +266,8 @@
                 <div class="container-fluid d-flex justify-content-end">
                     <div class="d-flex align-items-center">
                         <div class="bg-primary text-white rounded-circle d-flex justify-content-center align-items-center me-2"
-                            style="width: 35px; height: 35px;">
-                            {{ substr(auth()->user()->name ?? 'U', 0, 1) }}
+                            style="width: 35px; height: 35px; font-weight: bold;">
+                            {{ strtoupper(substr(auth()->user()->name ?? 'U', 0, 1)) }}
                         </div>
                         <span class="navbar-text me-3">
                             <strong>{{ auth()->user()->name ?? 'User' }}</strong>
