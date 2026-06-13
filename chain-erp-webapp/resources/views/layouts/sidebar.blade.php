@@ -1,8 +1,9 @@
-<div id="sidebar-wrapper" class="d-flex flex-column">
-    <div class="p-4 fs-4 fw-bold text-center brand-logo flex-shrink-0">ERP CHAIN</div>
+<div id="sidebar-wrapper">
+    <div class="p-4 fs-4 fw-bold text-center brand-logo flex-shrink-0">
+        ERP CHAIN
+    </div>
 
-    <div class="sidebar-menu mt-3 mb-2 overflow-y-auto overflow-x-hidden w-100 flex-grow-1">
-
+    <div class="sidebar-menu w-100 mt-2">
         <a href="/dashboard" class="nav-link {{ Request::is('dashboard') ? 'active' : '' }}">
             <i class="bi bi-speedometer2"></i> <span>Dashboard</span>
         </a>
@@ -39,7 +40,7 @@
 
             <div class="sidebar-heading">Warehouse & QC</div>
             <a href="{{ route('inbound.index') }}" class="nav-link {{ Request::is('inbound*') ? 'active' : '' }}">
-                <i class="bi bi-box-arrow-in-down"></i> <span>Inbound & Quality Check</span>
+                <i class="bi bi-box-arrow-in-down"></i> <span>Inbound & QC</span>
             </a>
             <div class="sidebar-heading">Inventory & Outbound</div>
             <a href="{{ route('rak.index') }}" class="nav-link {{ Request::is('rak*') ? 'active' : '' }}">
@@ -50,15 +51,15 @@
                 <i class="bi bi-clipboard-check"></i> <span>Stock Opname (SO)</span>
             </a>
             <a href="{{ route('outbound.index') }}" class="nav-link {{ Request::is('outbound*') ? 'active' : '' }}">
-                <i class="bi bi-box-arrow-up"></i> <span>Outbound (Pengiriman)</span>
+                <i class="bi bi-box-arrow-up"></i> <span>Outbound (Kirim)</span>
             </a>
 
             <div class="sidebar-heading">Engineering & Plan</div>
             <a href="{{ route('bom.index') }}" class="nav-link {{ Request::is('bom*') ? 'active' : '' }}">
-                <i class="bi bi-diagram-3"></i> <span>Bill Of Materials (Resep)</span>
+                <i class="bi bi-diagram-3"></i> <span>Bill Of Materials</span>
             </a>
             <a href="{{ route('mps.index') }}" class="nav-link {{ Request::is('mps*') ? 'active' : '' }}">
-                <i class="bi bi-calendar-check"></i> <span>Jadwal Produksi (MPS)</span>
+                <i class="bi bi-calendar-check"></i> <span>Jadwal Produksi</span>
             </a>
             <a href="{{ route('work-orders.index') }}"
                 class="nav-link {{ Request::is('work-orders*') ? 'active' : '' }}">
@@ -71,24 +72,23 @@
             </a>
             <a href="{{ route('surat_jalan.index') }}"
                 class="nav-link {{ Request::is('surat-jalan*') ? 'active' : '' }}">
-                <i class="bi bi-truck-flatbed"></i> <span>Surat Jalan (Manifest)</span>
+                <i class="bi bi-truck-flatbed"></i> <span>Surat Jalan</span>
             </a>
         @endif
+
         <div class="sidebar-heading mt-3">Bantuan</div>
         <a href="{{ route('tutorial') }}" class="nav-link {{ Request::is('tutorial') ? 'active' : '' }}">
             <i class="bi bi-book"></i> <span>Panduan Penggunaan</span>
         </a>
-        {{-- <a href="{{ route('uat') }}" class="nav-link {{ Request::is('uat') ? 'active' : '' }}">
-            <i class="bi bi-ui-checks"></i> <span>User Acceptance Test (UAT)</span>
-        </a> --}}
     </div>
-    <div class="p-3 mt-auto w-100 flex-shrink-0" style="background-color: #1a252f;">
+
+    <div class="p-3 w-100 flex-shrink-0" style="background-color: #1a252f; border-top: 1px solid #34495e;">
         <form action="{{ route('logout') }}" method="POST"
             onsubmit="let btn = this.querySelector('button[type=submit]'); btn.disabled = true; btn.innerHTML = '<i class=\'bi bi-box-arrow-left\'></i> Keluar...';">
             @csrf
-            <button type="submit"
-                class="nav-link text-danger border-0 bg-transparent w-100 text-start fw-bold p-0 ps-2">
-                <i class="bi bi-box-arrow-left"></i> Logout
+            <button type="submit" class="btn btn-outline-danger border-0 w-100 text-start fw-bold p-2 text-white"
+                style="transition: 0.2s;">
+                <i class="bi bi-power fs-5 me-2"></i> Keluar Sistem
             </button>
         </form>
     </div>

@@ -12,7 +12,7 @@
         <div class="card-body">
             <form action="{{ route('mps.calculate') }}" method="GET" class="d-flex align-items-center">
                 <label class="fw-bold me-3">Kalkulasi Kebutuhan Material (MRP) untuk Tanggal:</label>
-                <input type="date" name="target_date" class="form-control w-25 me-3" value="{{ date('Y-m-d') }}" required>
+                <input type="date" name="target_date" class="form-control w-25 me-3" value="{{ date('Y-m-d') }}" min="{{ date('Y-m-d') }}" required>
                 <button type="submit" class="btn btn-success fw-bold">Jalankan MRP Engine 🚀</button>
             </form>
         </div>

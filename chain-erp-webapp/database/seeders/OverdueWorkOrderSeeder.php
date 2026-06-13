@@ -12,14 +12,21 @@ class OverdueWorkOrderSeeder extends Seeder
 {
     public function run(): void
     {
-        $bom = BomHeader::first();
-        
+        // Menggunakan BOM spesifik untuk konsistensi data demo
+        $bom = BomHeader::where('bom_code', 'BOM-SUPRA-01')->first();
+
         if (!$bom) {
-            $this->command->error("BOM belum ada, silakan jalankan seeder dasar (misal: BomSeeder) terlebih dahulu.");
+            $this->command->error("BOM dengan kode 'BOM-SUPRA-01' tidak ditemukan. Pastikan BomSeeder sudah dijalankan.");
             return;
         }
 
-        $user = User::first(); 
+        // Menggunakan user spesifik (misal: Manager) untuk konsistensi
+        $user = User::where('role', 'Manager')->first();
+
+        if (!$user) {
+            $this->command->error("User dengan role 'Manager' tidak ditemukan. Pastikan UserSeeder sudah dijalankan.");
+            return;
+        }
 
         $workOrder = WorkOrder::create([
             "wo_number" => "SPK-OVD-" . date("Ymd") . "-" . rand(1000, 9999),
@@ -31,10 +38,9 @@ class OverdueWorkOrderSeeder extends Seeder
             "end_date" => Carbon::now()->subDays(2)->format("Y-m-d"),
             "status" => "On Process",
             "user_started_id" => $user ? $user->id : null,
-            "notes" => "Seeder dummy data untuk testing fitur FR20 (Overdue Alert)"
+            "notes" => "Seeder: Dummy data untuk testing fitur FR20 (Overdue Alert)"
         ]);
 
         $this->command->info("Work Order Overdue berhasil dibuat: {$workOrder->wo_number} dengan tenggat " . $workOrder->end_date);
     }
 }
-

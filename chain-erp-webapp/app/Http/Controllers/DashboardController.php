@@ -45,6 +45,22 @@ class DashboardController extends Controller
             ->get();
         $pendingInboundCount = \App\Models\InboundDelivery::where('status', 'Pending QC')->count();
 
+        // 6. CEK PO OVERDUE (Terlambat Tiba)
+        $overduePOs = PurchaseOrder::with('supplier')
+            ->whereIn('status', ['Submitted', 'Approved', 'On Delivery'])
+            ->whereNotNull('expected_delivery_date')
+            ->whereRaw('DATE(expected_delivery_date) < CURDATE()')
+            ->get();
+
+        // 7. CEK SPK OVERDUE (Terlambat Selesai) - TAMBAHKAN KODE INI
+        $overdueSPKs = \App\Models\WorkOrder::with('product')
+            ->whereNotIn('status', ['Completed', 'Cancelled']) // Cari yang belum selesai / belum dibatalkan
+            ->whereNotNull('end_date')
+            ->whereRaw('DATE(end_date) < CURDATE()')
+            ->get();
+
+        $recentSPKs = \App\Models\WorkOrder::with('product')->latest()->take(5)->get();
+
         return view('dashboard.index', compact(
             'totalMaterials',
             'totalFG',
@@ -54,7 +70,10 @@ class DashboardController extends Controller
             'upcomingMPS',
             'recentPOs',
             'pendingInbounds',
-            'pendingInboundCount'
+            'pendingInboundCount',
+            'overduePOs',
+            'overdueSPKs',
+            'recentSPKs',
         ));
     }
 }

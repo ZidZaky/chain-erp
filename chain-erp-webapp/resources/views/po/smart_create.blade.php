@@ -27,7 +27,7 @@
                         <label class="form-label fw-bold mb-0">Tanggal Order Global</label>
                     </div>
                     <div class="col-md-4">
-                        <input type="date" name="order_date" class="form-control" value="{{ date('Y-m-d') }}" required>
+                        <input type="date" name="order_date" class="form-control" value="{{ date('Y-m-d') }}" min="{{ date('Y-m-d') }}" required>
                     </div>
                 </div>
             </div>
@@ -48,8 +48,8 @@
                         <div class="col-md-3">
                             <label class="form-label fw-bold small text-primary mb-1"><i
                                     class="bi bi-calendar-check me-1"></i>Estimasi Tiba (Opsional)</label>
-                            <input type="date" name="po[{{ $sup->id }}][expected_delivery_date]"
-                                class="form-control form-control-sm">
+                            <input type="date" name="expected_delivery_date" class="form-control"
+                                min="{{ date('Y-m-d') }}">
                         </div>
                         <div class="col-md-3">
                             <label class="form-label fw-bold small text-primary mb-1"><i class="bi bi-wallet2 me-1"></i>Tipe
@@ -92,8 +92,8 @@
                                     <td>
                                         <div class="input-group input-group-sm">
                                             <input type="number" step="0.01" class="form-control qty-input"
-                                                name="po[{{ $sup->id }}][items][{{ $mat->id }}][qty]" min="0.01"
-                                                value="{{ $item['qty_needed'] }}"
+                                                name="po[{{ $sup->id }}][items][{{ $mat->id }}][qty]"
+                                                min="0.01" value="{{ $item['qty_needed'] }}"
                                                 data-original-qty="{{ $item['qty_needed'] }}"
                                                 data-mat-name="{{ $mat->name }}" required>
                                             <span class="input-group-text">{{ $mat->unit->symbol ?? '' }}</span>
@@ -101,7 +101,8 @@
                                         <small class="qty-warning mt-1 d-block" style="display: none;"></small>
                                     </td>
                                     <td>
-                                        <input type="number" step="any" class="form-control form-control-sm price-input" min="0"
+                                        <input type="number" step="any"
+                                            class="form-control form-control-sm price-input" min="0"
                                             name="po[{{ $sup->id }}][items][{{ $mat->id }}][price]"
                                             value="{{ $mat->purchase_price }}" required>
                                     </td>
