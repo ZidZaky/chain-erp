@@ -4,9 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\Product;
 use App\Models\Unit;
-use App\Models\Supplier; // Tambahkan ini
+use App\Models\Supplier;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage; // PERBAIKAN: Wajib untuk upload file
 
 class ProductController extends Controller
 {
@@ -16,19 +17,16 @@ class ProductController extends Controller
         return view('products.index', compact('products'));
     }
 
-    // TAMPILKAN DETAIL PRODUK BESERTA SUPPLIERNYA
     public function show(Product $product)
     {
-        // Load relasi unit dan suppliers
         $product->load(['unit', 'suppliers']);
-        // Kita menggunakan nama file show.blade.php karena ini standar Laravel Resource
         return view('products.show', compact('product'));
     }
 
     public function create()
     {
         $units = Unit::all();
-        $suppliers = Supplier::all(); // Ambil data supplier
+        $suppliers = Supplier::all();
         return view('products.create', compact('units', 'suppliers'));
     }
 
@@ -40,8 +38,11 @@ class ProductController extends Controller
             'type' => 'required|in:Raw Material,Finished Good',
             'unit_id' => 'required|exists:units,id',
             'min_stock' => 'required|numeric|min:0',
-            'supplier_ids' => 'nullable|array', // Validasi array supplier
-            'supplier_ids.*' => 'exists:suppliers,id'
+            'supplier_ids' => 'nullable|array',
+            'supplier_ids.*' => 'exists:suppliers,id',
+            'qc_image_primary' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
+            'qc_image_secondary' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
+            'qc_checklist_items' => 'nullable|array'
         ], [
             'sku.required' => 'SKU / Kode barang wajib diisi.',
             'sku.unique' => 'SKU / Kode barang sudah terdaftar.',
@@ -55,21 +56,40 @@ class ProductController extends Controller
             'min_stock.numeric' => 'Batas minimal stok harus berupa angka.',
             'min_stock.min' => 'Batas minimal stok tidak boleh kurang dari 0.',
             'supplier_ids.array' => 'Format data supplier tidak valid.',
-            'supplier_ids.*.exists' => 'Supplier yang dipilih tidak ditemukan.'
+            'supplier_ids.*.exists' => 'Supplier yang dipilih tidak ditemukan.',
+            'qc_image_primary.image' => 'File gambar utama tidak valid.',
+            'qc_image_primary.max' => 'Ukuran gambar maksimal 2MB.',
         ]);
 
         DB::beginTransaction();
         try {
-            // Simpan produk
-            $product = Product::create($request->except('supplier_ids'));
+            $data = $request->except(['supplier_ids', 'qc_checklist_items']);
 
-            // Simpan relasi supplier ke pivot table
+            // PERBAIKAN: Proses Upload File Gambar QC
+            if ($request->hasFile('qc_image_primary')) {
+                $data['qc_image_primary'] = $request->file('qc_image_primary')->store('qc_images', 'public');
+            }
+            if ($request->hasFile('qc_image_secondary')) {
+                $data['qc_image_secondary'] = $request->file('qc_image_secondary')->store('qc_images', 'public');
+            }
+
+            // PERBAIKAN: Proses Array Kriteria Kelulusan menjadi JSON
+            if ($request->has('qc_checklist_items')) {
+                $checklists = array_filter($request->qc_checklist_items, function ($val) {
+                    return !is_null($val) && trim($val) !== '';
+                });
+                $data['qc_checklist'] = json_encode(array_values($checklists));
+            }
+
+            // Simpan produk
+            $product = Product::create($data);
+
             if ($request->has('supplier_ids')) {
                 $product->suppliers()->attach($request->supplier_ids);
             }
 
             DB::commit();
-            return redirect()->route('products.index')->with('success', 'Produk/Material berhasil ditambahkan!');
+            return redirect()->route('products.index')->with('success', 'Produk/Material dan Standar QC berhasil ditambahkan!');
         } catch (\Exception $e) {
             DB::rollBack();
             return back()->with('error', 'Gagal menyimpan data: ' . $e->getMessage());
@@ -78,7 +98,7 @@ class ProductController extends Controller
 
     public function edit(Product $product)
     {
-        $product->load('suppliers'); // Load supplier yang sudah dipilih
+        $product->load('suppliers');
         $units = Unit::all();
         $suppliers = Supplier::all();
         return view('products.edit', compact('product', 'units', 'suppliers'));
@@ -93,7 +113,10 @@ class ProductController extends Controller
             'unit_id' => 'required|exists:units,id',
             'min_stock' => 'required|numeric|min:0',
             'supplier_ids' => 'nullable|array',
-            'supplier_ids.*' => 'exists:suppliers,id'
+            'supplier_ids.*' => 'exists:suppliers,id',
+            'qc_image_primary' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
+            'qc_image_secondary' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
+            'qc_checklist_items' => 'nullable|array'
         ], [
             'sku.required' => 'SKU / Kode barang wajib diisi.',
             'sku.unique' => 'SKU / Kode barang sudah terdaftar.',
@@ -107,18 +130,44 @@ class ProductController extends Controller
             'min_stock.numeric' => 'Batas minimal stok harus berupa angka.',
             'min_stock.min' => 'Batas minimal stok tidak boleh kurang dari 0.',
             'supplier_ids.array' => 'Format data supplier tidak valid.',
-            'supplier_ids.*.exists' => 'Supplier yang dipilih tidak ditemukan.'
+            'supplier_ids.*.exists' => 'Supplier yang dipilih tidak ditemukan.',
+            'qc_image_primary.image' => 'File gambar utama tidak valid.',
+            'qc_image_primary.max' => 'Ukuran gambar maksimal 2MB.',
         ]);
 
         DB::beginTransaction();
         try {
-            $product->update($request->except('supplier_ids'));
+            $data = $request->except(['supplier_ids', 'qc_checklist_items']);
 
-            // Sync otomatis menghapus relasi lama dan mengganti dengan yang baru
+            // PERBAIKAN: Update File Gambar (Hapus file lama dari storage jika diganti)
+            if ($request->hasFile('qc_image_primary')) {
+                if ($product->qc_image_primary) {
+                    Storage::disk('public')->delete($product->qc_image_primary);
+                }
+                $data['qc_image_primary'] = $request->file('qc_image_primary')->store('qc_images', 'public');
+            }
+            if ($request->hasFile('qc_image_secondary')) {
+                if ($product->qc_image_secondary) {
+                    Storage::disk('public')->delete($product->qc_image_secondary);
+                }
+                $data['qc_image_secondary'] = $request->file('qc_image_secondary')->store('qc_images', 'public');
+            }
+
+            // PERBAIKAN: Update Checklist Kriteria
+            if ($request->has('qc_checklist_items')) {
+                $checklists = array_filter($request->qc_checklist_items, function ($val) {
+                    return !is_null($val) && trim($val) !== '';
+                });
+                $data['qc_checklist'] = json_encode(array_values($checklists));
+            } else {
+                $data['qc_checklist'] = json_encode([]); // Kosongkan jika dihapus semua
+            }
+
+            $product->update($data);
             $product->suppliers()->sync($request->supplier_ids ?? []);
 
             DB::commit();
-            return redirect()->route('products.index')->with('success', 'Data berhasil diperbarui!');
+            return redirect()->route('products.index')->with('success', 'Data produk dan Standar Mutu QC berhasil diperbarui!');
         } catch (\Exception $e) {
             DB::rollBack();
             return back()->with('error', 'Gagal memperbarui data: ' . $e->getMessage());
@@ -128,20 +177,23 @@ class ProductController extends Controller
     public function destroy(Product $product)
     {
         try {
-            // Coba hapus produk
+            // PERBAIKAN: Hapus file foto dari folder penyimpanan secara otomatis jika produk dihapus
+            if ($product->qc_image_primary) {
+                Storage::disk('public')->delete($product->qc_image_primary);
+            }
+            if ($product->qc_image_secondary) {
+                Storage::disk('public')->delete($product->qc_image_secondary);
+            }
+
             $product->delete();
             return redirect()->route('products.index')->with('success', 'Data berhasil dihapus!');
         } catch (\Illuminate\Database\QueryException $e) {
             $errorCode = $e->errorInfo[1] ?? $e->getCode();
-            // Tangkap error database (Error code 23000 adalah Integrity Constraint Violation)
             if ($errorCode == 1451 || $errorCode === '23000' || $e->getCode() == 23000 || str_contains($e->getMessage(), 'foreign key constraint')) {
                 return redirect()->route('products.index')->with('error', 'Gagal menghapus! Material/Produk ini tidak bisa dihapus karena masih digunakan di menu lain (seperti BOM, PO, atau Stok Rak).');
             }
-
-            // Jika ada error database lain
             return redirect()->route('products.index')->with('error', 'Terjadi kesalahan database: ' . $e->getMessage());
         } catch (\Exception $e) {
-            // Tangkap error umum lainnya
             return redirect()->route('products.index')->with('error', 'Gagal menghapus data: ' . $e->getMessage());
         }
     }

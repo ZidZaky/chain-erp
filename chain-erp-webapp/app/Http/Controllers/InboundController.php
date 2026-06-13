@@ -134,9 +134,8 @@ class InboundController extends Controller
     /**
      * FUNGSI UTAMA: Menangani alur request QC per Item
      */
-        public function processQc(Request $request, $id)
+    public function processQc(Request $request, $id)
     {
-        // Validasi dasar, tidak perlu after hook yang rumit
         $request->validate([
             'product_id' => 'required',
             'purchase_order_id' => 'nullable|exists:purchase_orders,id',
@@ -144,6 +143,7 @@ class InboundController extends Controller
             'qty_reject' => 'required|numeric|min:0',
             'rak_id' => 'required|exists:rak,id',
             'notes' => 'nullable|string',
+            'defect_tallies' => 'nullable|array'
         ]);
 
         DB::beginTransaction();
@@ -157,24 +157,57 @@ class InboundController extends Controller
 
             if ($inbound->reference_type === 'Surat Jalan') {
                 $po = $inbound->surat_jalan->purchaseOrders->where('id', $request->purchase_order_id)->first();
-                if (!$po) throw new \Exception("Sistem Error: PO tidak ditemukan dalam Surat Jalan ini.");
+                if (!$po)
+                    throw new \Exception("Sistem Error: PO tidak ditemukan dalam Surat Jalan ini.");
 
                 $detail = $po->details->where('material_id', $request->product_id)->first();
-                if (!$detail) throw new \Exception("Sistem Error: Produk tidak ditemukan dalam detail PO ini.");
+                if (!$detail)
+                    throw new \Exception("Sistem Error: Produk tidak ditemukan dalam detail PO ini.");
 
                 $expected = $detail->qty_ordered;
             } else {
                 $expected = $inbound->expected_qty ?? ($inbound->work_order->qty_target ?? 0);
             }
 
-            if ($expected <= 0) throw new \Exception("Gagal! Target Qty untuk referensi ini tidak ditemukan di sistem.");
-            if ($totalInput != $expected) throw new \Exception("Gagal! Total Qty Lolos & Cacat ({$totalInput}) harus sama persis dengan Target Kedatangan ({$expected}).");
+            if ($expected <= 0)
+                throw new \Exception("Gagal! Target Qty untuk referensi ini tidak ditemukan di sistem.");
+            if ($totalInput != $expected)
+                throw new \Exception("Gagal! Total Qty Lolos & Cacat ({$totalInput}) harus sama persis dengan Target Kedatangan ({$expected}).");
 
             $alreadyQc = QcInspection::where('inbound_delivery_id', $inbound->id)
                 ->where('product_id', $request->product_id)
                 ->where('purchase_order_id', $request->purchase_order_id)
                 ->exists();
-            if ($alreadyQc) throw new \Exception("Ditolak! Barang dari PO ini sudah melalui proses QC sebelumnya.");
+            if ($alreadyQc)
+                throw new \Exception("Ditolak! Barang dari PO ini sudah melalui proses QC sebelumnya.");
+
+            // ==========================================
+            // LOGIKA BARU: FILTER & VALIDASI TALLY SHEET
+            // ==========================================
+            $tallies = [];
+            $totalTallyCount = 0; // Variabel penyimpan total turus
+
+            if ($request->has('defect_tallies')) {
+                foreach ($request->defect_tallies as $kriteria => $jumlah) {
+                    if ($jumlah > 0) {
+                        $tallies[$kriteria] = (int) $jumlah;
+                        $totalTallyCount += (int) $jumlah;
+                    }
+                }
+            }
+
+            // Validasi ketat jika ada barang reject
+            if ($request->qty_reject > 0) {
+                // Aturan 1: Tidak boleh kosong
+                if (empty($tallies)) {
+                    throw new \Exception("Gagal Simpan! Karena terdapat {$request->qty_reject} barang cacat, Anda wajib mengisi rincian di Tally Sheet.");
+                }
+                // Aturan 2: Total turus >= Jumlah fisik reject
+                if ($totalTallyCount < $request->qty_reject) {
+                    throw new \Exception("Gagal Simpan! Total rincian cacat di Tally Sheet ({$totalTallyCount}) tidak boleh kurang dari jumlah fisik barang yang ditolak ({$request->qty_reject}).");
+                }
+            }
+            // ==========================================
 
             $produkData = \App\Models\Product::find($request->product_id);
             if ($produkData && empty($produkData->qr_token)) {
@@ -184,14 +217,16 @@ class InboundController extends Controller
 
             if ($request->qty_pass > 0) {
                 $errorKapasitas = $this->cekKapasitasRak($request->rak_id, $request->qty_pass);
-                if ($errorKapasitas) throw new \Exception($errorKapasitas);
+                if ($errorKapasitas)
+                    throw new \Exception($errorKapasitas);
 
                 $this->updateStokRak($request->rak_id, $request->product_id, $request->qty_pass);
             }
 
             if ($request->qty_reject > 0) {
-                $rakKarantina = Rak::where('tipe_rak', 'Karantina')->first();
-                if (!$rakKarantina) throw new \Exception('Rak Karantina belum dikonfigurasi di sistem!');
+                $rakKarantina = \App\Models\Rak::where('tipe_rak', 'Karantina')->first();
+                if (!$rakKarantina)
+                    throw new \Exception('Rak Karantina belum dikonfigurasi di sistem!');
 
                 $this->updateStokRak($rakKarantina->id, $request->product_id, $request->qty_reject);
             }
@@ -206,6 +241,7 @@ class InboundController extends Controller
             $qcInspection->qty_pass = $request->qty_pass;
             $qcInspection->qty_reject = $request->qty_reject;
             $qcInspection->notes = $request->notes;
+            $qcInspection->defect_tallies = empty($tallies) ? null : json_encode($tallies);
             $qcInspection->save();
 
             $this->updateInboundStatus($inbound);

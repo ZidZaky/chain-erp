@@ -48,10 +48,18 @@
             padding: 10px;
             text-align: left;
             font-size: 12px;
+            vertical-align: top;
         }
 
         .main-table th {
             background-color: #f2f2f2;
+        }
+
+        .tally-list {
+            margin: 0;
+            padding-left: 15px;
+            color: #d32f2f;
+            margin-bottom: 8px;
         }
 
         .footer {
@@ -118,13 +126,13 @@
         <table class="main-table">
             <thead>
                 <tr>
-                    <th>No</th>
-                    <th>Nama Barang / SKU</th>
-                    <th>Waktu QC</th>
-                    <th>Qty Lolos</th>
-                    <th>Qty Cacat</th>
-                    <th>Catatan Kerusakan</th>
-                    <th>Pemeriksa (Inspector)</th>
+                    <th width="5%">No</th>
+                    <th width="20%">Nama Barang / SKU</th>
+                    <th width="10%">Waktu QC</th>
+                    <th width="10%">Qty Lolos</th>
+                    <th width="10%">Qty Cacat</th>
+                    <th width="30%">Rincian Cacat & Catatan Tambahan</th>
+                    <th width="15%">Pemeriksa</th>
                 </tr>
             </thead>
             <tbody>
@@ -133,9 +141,34 @@
                         <td>{{ $index + 1 }}</td>
                         <td><strong>{{ $qc->product->sku }}</strong><br>{{ $qc->product->name }}</td>
                         <td>{{ $qc->created_at->format('H:i') }} WIB</td>
-                        <td style="color: green; font-weight: bold;">{{ number_format($qc->qty_pass, 0) }}</td>
-                        <td style="color: red;">{{ number_format($qc->qty_reject, 0) }}</td>
-                        <td>{{ $qc->notes ?? '-' }}</td>
+                        <td style="color: green; font-weight: bold; text-align: center;">{{ number_format($qc->qty_pass, 0) }}</td>
+                        <td style="color: red; font-weight: bold; text-align: center;">{{ number_format($qc->qty_reject, 0) }}</td>
+                        <td>
+                            @php
+                                // Decode JSON Tally Sheet menjadi Array
+                                $tallies = json_decode($qc->defect_tallies, true) ?? [];
+                            @endphp
+
+                            {{-- Menampilkan Rincian Tally Sheet --}}
+                            @if(count($tallies) > 0)
+                                <div><strong>Rincian Kegagalan Standar:</strong></div>
+                                <ul class="tally-list">
+                                    @foreach($tallies as $kriteria => $jumlah)
+                                        <li>{{ $kriteria }} (<strong>{{ $jumlah }} unit</strong>)</li>
+                                    @endforeach
+                                </ul>
+                            @endif
+
+                            {{-- Menampilkan Catatan Tambahan --}}
+                            @if($qc->notes)
+                                <div>
+                                    <strong>Catatan Staf:</strong><br>
+                                    <span style="font-style: italic;">"{{ $qc->notes }}"</span>
+                                </div>
+                            @elseif(count($tallies) == 0)
+                                -
+                            @endif
+                        </td>
                         <td>{{ $qc->user->name }}</td>
                     </tr>
                 @endforeach

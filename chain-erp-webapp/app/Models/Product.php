@@ -7,7 +7,20 @@ use Illuminate\Database\Eloquent\Model;
 
 class Product extends Model
 {
-    protected $fillable = ['sku', 'qr_token', 'name', 'type', 'unit_id', 'description', 'stock_quantity', 'min_stock'];
+    // PERBAIKAN: Menambahkan kolom qc ke dalam fillable
+    protected $fillable = [
+        'sku',
+        'qr_token',
+        'name',
+        'type',
+        'unit_id',
+        'description',
+        'stock_quantity',
+        'min_stock',
+        'qc_image_primary',
+        'qc_image_secondary',
+        'qc_checklist'
+    ];
 
     public function unit()
     {
@@ -23,6 +36,7 @@ class Product extends Model
     {
         return $this->hasMany(BomHeader::class, 'product_id');
     }
+
     public function raks()
     {
         return $this->belongsToMany(Rak::class, 'stok_rak', 'product_id', 'rak_id')
