@@ -32,7 +32,7 @@
                     <div class="col-md-3">
                         <label class="form-label">Tanggal Kirim <span class="text-danger">*</span></label>
                         <input type="date" name="shipping_date" class="form-control" required
-                            value="{{ date('Y-m-d') }}">
+                            value="{{ date('Y-m-d') }}" min="{{ date('Y-m-d') }}">
                     </div>
                     <div class="col-md-3">
                         <label class="form-label">Nama Penerima <span class="text-danger">*</span></label>

@@ -33,11 +33,12 @@
                     </div>
                     <div class="col-md-3 mb-3">
                         <label class="form-label fw-bold">Tanggal Order</label>
-                        <input type="date" name="order_date" class="form-control" value="{{ date('Y-m-d') }}" required>
+                        <input type="date" name="order_date" class="form-control" value="{{ date('Y-m-d') }}"
+                            min="{{ date('Y-m-d') }}" required>
                     </div>
                     <div class="col-md-3 mb-3">
                         <label class="form-label fw-bold">Estimasi Tiba (Opsional)</label>
-                        <input type="date" name="expected_delivery_date" class="form-control">
+                        <input type="date" name="expected_delivery_date" min="{{ date('Y-m-d') }}" class="form-control">
                     </div>
                     <div class="col-md-3 mb-3">
                         <label class="form-label fw-bold">Tipe Pembayaran</label>

@@ -9,10 +9,10 @@ class UnitSeeder extends Seeder
 {
     public function run(): void
     {
-        Unit::create(['name' => 'Pieces', 'symbol' => 'Pcs']);
-        Unit::create(['name' => 'Kilogram', 'symbol' => 'Kg']);
-        Unit::create(['name' => 'Lembar', 'symbol' => 'Lbr']);
-        Unit::create(['name' => 'Liter', 'symbol' => 'Ltr']);
-        Unit::create(['name' => 'Box', 'symbol' => 'Box']);
+        Unit::updateOrCreate(['symbol' => 'Pcs'], ['name' => 'Pieces']);
+        Unit::updateOrCreate(['symbol' => 'Kg'], ['name' => 'Kilogram']);
+        Unit::updateOrCreate(['symbol' => 'Lbr'], ['name' => 'Lembar']);
+        Unit::updateOrCreate(['symbol' => 'Ltr'], ['name' => 'Liter']);
+        Unit::updateOrCreate(['symbol' => 'Box'], ['name' => 'Box']);
     }
 }

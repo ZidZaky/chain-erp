@@ -57,7 +57,7 @@
                     <div class="col-md-4 mb-3">
                         <label class="form-label">Tanggal Terima</label>
                         <input type="date" name="received_date" class="form-control"
-                            value="{{ old('received_date', date('Y-m-d')) }}" required>
+                            value="{{ old('received_date', date('Y-m-d')) }}" min="{{ date('Y-m-d') }}" required>
                     </div>
                 </div>
 

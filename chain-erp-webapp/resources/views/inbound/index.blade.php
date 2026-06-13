@@ -26,7 +26,7 @@
                     </select>
                 </div>
                 <div class="col-md-2">
-                    <input type="date" name="received_date" class="form-control" value="{{ date('Y-m-d') }}" required>
+                    <input type="date" name="received_date" class="form-control" value="{{ date('Y-m-d') }}" min="{{ date('Y-m-d') }}" required>
                 </div>
                 <div class="col-auto">
                     <button type="submit" class="btn btn-success fw-bold"><i class="fas fa-box-open"></i> Terima

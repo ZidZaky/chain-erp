@@ -186,13 +186,26 @@
                     @endif
 
                     @if ($po->status == 'Approved')
-                        {{-- <form action="{{ route('po.completed', $po->id) }}" method="POST" class="m-0">
-                            @csrf
-                            <button class="btn btn-success"
-                                onclick="return confirm('Pastikan barang sudah diterima di gudang & QC.')">
-                                <i class="bi bi-box-seam"></i> Tandai Selesai (Diterima)
-                            </button>
-                        </form> --}}
+                        <div class="d-flex">
+                            {{-- Tombol Batal Paksa --}}
+                            <form action="{{ route('po.bulk_cancel') }}" method="POST" class="m-0 me-2">
+                                @csrf
+                                <input type="hidden" name="po_ids[]" value="{{ $po->id }}">
+                                <button type="submit" class="btn btn-outline-danger fw-bold"
+                                    onclick="return confirm('Yakin ingin membatalkan PO ini secara paksa?')">
+                                    <i class="bi bi-x-circle"></i> Batalkan PO
+                                </button>
+                            </form>
+
+                            {{-- Tombol Tandai Selesai --}}
+                            <form action="{{ route('po.completed', $po->id) }}" method="POST" class="m-0">
+                                @csrf
+                                <button class="btn btn-success fw-bold shadow-sm"
+                                    onclick="return confirm('Pastikan barang sudah benar-benar diterima di gudang & lolos QC.')">
+                                    <i class="bi bi-box-seam"></i> Tandai Selesai (Diterima)
+                                </button>
+                            </form>
+                        </div>
                     @endif
                 </div>
             </div>

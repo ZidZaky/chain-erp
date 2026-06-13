@@ -69,6 +69,8 @@ class PurchaseOrderController extends Controller
             'qty_ordered.*' => 'required|numeric|min:0.01',
             'price_per_unit' => 'required|array',
             'price_per_unit.*' => 'required|numeric|min:0',
+            'order_date' => 'required|date|after_or_equal:today',
+            'expected_delivery_date' => 'nullable|date|after_or_equal:order_date',
         ], [
             'supplier_id.required' => 'Supplier wajib dipilih.',
             'supplier_id.exists' => 'Supplier tidak ditemukan di sistem.',
@@ -89,6 +91,8 @@ class PurchaseOrderController extends Controller
             'price_per_unit.*.required' => 'Harga per unit wajib diisi.',
             'price_per_unit.*.numeric' => 'Harga per unit harus berupa angka.',
             'price_per_unit.*.min' => 'Harga tidak boleh negatif.',
+            'order_date.after_or_equal' => 'Tanggal pesanan tidak boleh mundur (backdate).',
+            'expected_delivery_date.after_or_equal' => 'Estimasi kedatangan minimal harus sama dengan tanggal order.',
         ]);
 
         DB::beginTransaction();
@@ -217,13 +221,14 @@ class PurchaseOrderController extends Controller
     public function smartStore(Request $request)
     {
         $request->validate([
-            'order_date' => 'required|date',
             'po.*.expected_delivery_date' => 'nullable|date|after:order_date',
             'po.*.items.*.qty' => 'sometimes|required|numeric|min:0.01',
             'po.*.items.*.price' => 'sometimes|required|numeric|min:0',
             'unassigned.*.qty' => 'sometimes|required|numeric|min:0.01',
             'unassigned.*.price' => 'sometimes|required|numeric|min:0',
             'unassigned.*.supplier_id' => 'nullable|exists:suppliers,id',
+            'order_date' => 'required|date|after_or_equal:today',
+            'expected_delivery_date' => 'nullable|date|after_or_equal:order_date',
         ], [
             'order_date.required' => 'Tanggal pesanan wajib diisi.',
             'order_date.date' => 'Format tanggal pesanan tidak valid.',
@@ -242,6 +247,8 @@ class PurchaseOrderController extends Controller
             'unassigned.*.price.numeric' => 'Harga item manual harus berupa angka.',
             'unassigned.*.price.min' => 'Harga item manual tidak boleh negatif.',
             'unassigned.*.supplier_id.exists' => 'Supplier yang dipilih tidak ditemukan.',
+            'order_date.after_or_equal' => 'Tanggal pesanan tidak boleh mundur (backdate).',
+            'expected_delivery_date.after_or_equal' => 'Estimasi kedatangan minimal harus sama dengan tanggal order.',
         ]);
 
         DB::beginTransaction();

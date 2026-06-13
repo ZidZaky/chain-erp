@@ -195,6 +195,45 @@
     @endif
 
     @if (in_array(auth()->user()->role, ['Manager', 'Staff Gudang']))
+        {{-- ALERT PO OVERDUE --}}
+        @if (isset($overduePOs) && $overduePOs->count() > 0)
+            <div class="alert alert-danger shadow-sm border-danger mb-4">
+                <h5 class="fw-bold"><i class="bi bi-exclamation-octagon-fill me-2"></i> Peringatan: Ada
+                    {{ $overduePOs->count() }} PO Overdue (Terlambat Tiba)!</h5>
+                <ul class="mb-0">
+                    @foreach ($overduePOs as $overdue)
+                        <li>
+                            <strong>{{ $overdue->po_number }}</strong> dari Supplier
+                            <strong>{{ $overdue->supplier->name ?? '-' }}</strong>
+                            seharusnya tiba pada <span
+                                class="text-danger fw-bold">{{ \Carbon\Carbon::parse($overdue->expected_delivery_date)->format('d M Y') }}</span>.
+                            <a href="{{ route('po.show', $overdue->id) }}"
+                                class="text-danger text-decoration-underline ms-2 fw-bold">Lihat Detail</a>
+                        </li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+
+        {{-- ALERT SPK OVERDUE (PRODUKSI TERLAMBAT) --}}
+        @if (isset($overdueSPKs) && $overdueSPKs->count() > 0)
+            <div class="alert alert-danger shadow-sm border-danger mb-4">
+                <h5 class="fw-bold"><i class="bi bi-exclamation-octagon-fill me-2"></i> Peringatan: Ada
+                    {{ $overdueSPKs->count() }} SPK Produksi Overdue (Terlambat Selesai)!</h5>
+                <ul class="mb-0">
+                    @foreach ($overdueSPKs as $spk)
+                        <li>
+                            <strong>{{ $spk->wo_number }}</strong> untuk memproduksi
+                            <strong>{{ $spk->product->name ?? '-' }}</strong>
+                            seharusnya selesai pada <span
+                                class="text-danger fw-bold">{{ \Carbon\Carbon::parse($spk->end_date)->format('d M Y') }}</span>.
+                            <a href="{{ route('work-orders.show', $spk->id) }}"
+                                class="text-danger text-decoration-underline ms-2 fw-bold">Lihat Detail SPK</a>
+                        </li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
         <div class="row mb-4">
             <div class="col-md-7 mb-3 mb-md-0">
                 <div class="card shadow-sm border-0 h-100">
@@ -353,6 +392,104 @@
                                             <td colspan="{{ auth()->user()->role == 'Manager' ? '6' : '5' }}"
                                                 class="text-center py-4 text-muted">
                                                 Belum ada transaksi pengadaan / PO.
+                                            </td>
+                                        </tr>
+                                    @endforelse
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <br>
+
+        {{-- TABEL AKTIVITAS SPK (WORK ORDER) TERBARU --}}
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card shadow-sm border-0">
+                    <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
+                        <h6 class="mb-0 fw-bold"><i class="bi bi-tools me-2"></i> Aktivitas Produksi (SPK) Terbaru</h6>
+                        <a href="{{ route('work-orders.index') }}" class="btn btn-sm btn-primary">Lihat Semua SPK</a>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th class="ps-4">No. SPK</th>
+                                        <th>Produk Target</th>
+                                        <th>Target Selesai</th>
+                                        <th class="text-center">Progres Produksi</th>
+                                        <th class="text-center">Status</th>
+                                        <th class="text-center pe-4">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @forelse($recentSPKs ?? [] as $spk)
+                                        <tr>
+                                            <td class="ps-4 fw-bold text-primary">{{ $spk->wo_number }}</td>
+                                            <td>
+                                                <span class="fw-bold">{{ $spk->product->name ?? '-' }}</span><br>
+                                                <small class="text-muted">Target: {{ $spk->qty_target }}
+                                                    {{ $spk->product->unit->symbol ?? 'Unit' }}</small>
+                                            </td>
+                                            <td>{{ $spk->end_date ? \Carbon\Carbon::parse($spk->end_date)->format('d M Y') : '-' }}
+                                            </td>
+                                            <td class="text-center">
+                                                @php
+                                                    $progressPercent =
+                                                        $spk->qty_target > 0
+                                                            ? ($spk->qty_completed / $spk->qty_target) * 100
+                                                            : 0;
+                                                    $progressPercent = min(100, round($progressPercent));
+
+                                                    $barColor = 'info';
+                                                    if ($progressPercent == 100) {
+                                                        $barColor = 'success';
+                                                    } elseif ($progressPercent > 0) {
+                                                        $barColor = 'primary';
+                                                    }
+                                                @endphp
+                                                <div class="progress" style="height: 20px;">
+                                                    <div class="progress-bar bg-{{ $barColor }}" role="progressbar"
+                                                        style="width: {{ $progressPercent }}%;"
+                                                        aria-valuenow="{{ $progressPercent }}" aria-valuemin="0"
+                                                        aria-valuemax="100">
+                                                        {{ $progressPercent }}%
+                                                    </div>
+                                                </div>
+                                                <small class="text-muted">{{ $spk->qty_completed }} /
+                                                    {{ $spk->qty_target }}</small>
+                                            </td>
+                                            <td class="text-center">
+                                                @php
+                                                    $badgeColor = 'secondary';
+                                                    if ($spk->status == 'Scheduled') {
+                                                        $badgeColor = 'warning text-dark';
+                                                    }
+                                                    if ($spk->status == 'In Progress') {
+                                                        $badgeColor = 'primary';
+                                                    }
+                                                    if ($spk->status == 'Completed') {
+                                                        $badgeColor = 'success';
+                                                    }
+                                                    if ($spk->status == 'Cancelled') {
+                                                        $badgeColor = 'danger';
+                                                    }
+                                                @endphp
+                                                <span class="badge bg-{{ $badgeColor }}">{{ $spk->status }}</span>
+                                            </td>
+                                            <td class="text-center pe-4">
+                                                <a href="{{ route('work-orders.show', $spk->id) }}"
+                                                    class="btn btn-sm btn-outline-secondary">Detail</a>
+                                            </td>
+                                        </tr>
+                                    @empty
+                                        <tr>
+                                            <td colspan="6" class="text-center py-4 text-muted">
+                                                Belum ada dokumen Surat Perintah Kerja (SPK) yang diterbitkan.
                                             </td>
                                         </tr>
                                     @endforelse

@@ -10,11 +10,29 @@ class UserSeeder extends Seeder
 {
     public function run(): void
     {
-        User::create(['name' => 'Zidan Admin', 'email' => 'admin@gmail.com', 'password' => Hash::make('password123'), 'role' => 'Admin']);
-        User::create(['name' => 'dk', 'email' => 'dkadmin@gmail.com', 'password' => Hash::make('password123'), 'role' => 'Admin']);
-        User::create(['name' => 'Budi Manager', 'email' => 'manager@gmail.com', 'password' => Hash::make('password123'), 'role' => 'Manager']);
-        User::create(['name' => 'Siti Staff', 'email' => 'staff@gmail.com', 'password' => Hash::make('password123'), 'role' => 'Staff Gudang']);
-        User::create(['name' => 'Udin Gudang', 'email' => 'udin@gmail.com', 'password' => Hash::make('password123'), 'role' => 'Staff Gudang']);
-        User::create(['name' => 'Asep QC', 'email' => 'asep@gmail.com', 'password' => Hash::make('password123'), 'role' => 'Staff QC']);
+        User::updateOrCreate(
+            ['email' => 'admin@gmail.com'],
+            ['name' => 'Zidan Admin', 'password' => Hash::make('password123'), 'role' => 'Admin']
+        );
+        User::updateOrCreate(
+            ['email' => 'dkadmin@gmail.com'],
+            ['name' => 'dk', 'password' => Hash::make('password123'), 'role' => 'Admin']
+        );
+        User::updateOrCreate(
+            ['email' => 'manager@gmail.com'],
+            ['name' => 'Budi Manager', 'password' => Hash::make('password123'), 'role' => 'Manager']
+        );
+        User::updateOrCreate(
+            ['email' => 'staff@gmail.com'],
+            ['name' => 'Siti Staff', 'password' => Hash::make('password123'), 'role' => 'Staff Gudang']
+        );
+        User::updateOrCreate(
+            ['email' => 'udin@gmail.com'],
+            ['name' => 'Udin Gudang', 'password' => Hash::make('password123'), 'role' => 'Staff Gudang']
+        );
+        User::updateOrCreate(
+            ['email' => 'asep@gmail.com'],
+            ['name' => 'Asep QC', 'password' => Hash::make('password123'), 'role' => 'Staff QC']
+        );
     }
 }

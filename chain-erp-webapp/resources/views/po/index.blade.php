@@ -109,7 +109,7 @@
 
                     <div class="mb-3">
                         <label class="form-label fw-bold">Tanggal Kirim</label>
-                        <input type="date" name="delivery_date" class="form-control" value="{{ date('Y-m-d') }}"
+                        <input type="date" name="delivery_date" class="form-control" value="{{ date('Y-m-d') }}" min="{{ date('Y-m-d') }}"
                             required>
                     </div>
                     <div class="mb-3">

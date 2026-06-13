@@ -36,6 +36,74 @@
             m.mazeUniversalSnippetApiKey = e;
         })(window, document, 'https://snippet.maze.co/maze-universal-loader.js', '3c399838-7f22-4b63-ad21-3754f8a791cf');
     </script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+        }
+
+        .card {
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+            border: none;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .card:hover {
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+
+        .btn {
+            border-radius: 8px;
+            font-weight: 500;
+            letter-spacing: 0.3px;
+        }
+
+        .table {
+            vertical-align: middle;
+        }
+
+        .table-hover tbody tr {
+            transition: background-color 0.2s ease;
+        }
+
+        .table-hover tbody tr:hover {
+            background-color: #f1f5f9;
+        }
+
+        .badge {
+            border-radius: 6px;
+            padding: 0.5em 0.7em;
+        }
+
+        /* Sidebar Styling Enhancement */
+        #sidebar-wrapper {
+            background-color: #ffffff;
+            border-right: 1px solid #e2e8f0;
+        }
+
+        .sidebar-menu .nav-link {
+            border-radius: 8px;
+            margin: 0 12px 6px;
+            color: #c0cde4;
+            font-weight: 500;
+            transition: all 0.2s ease;
+        }
+
+        .sidebar-menu .nav-link:hover,
+        .sidebar-menu .nav-link.active {
+            background-color: #e0f2fe;
+            color: #1ea8ec;
+            transform: translateX(4px);
+        }
+
+        .brand-logo {
+            color: #ffffff;
+            font-weight: 800;
+            letter-spacing: 1px;
+        }
+    </style>
     <style>
         body {
             overflow-x: hidden;

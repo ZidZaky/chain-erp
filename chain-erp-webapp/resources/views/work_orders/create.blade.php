@@ -65,13 +65,13 @@
                 <div class="row">
                     <div class="col-md-6 mb-3">
                         <label class="form-label fw-bold">Tanggal Mulai (Start Date)</label>
-                        <input type="date" name="start_date" class="form-control" value="{{ date('Y-m-d') }}" readonly
+                        <input type="date" name="start_date" class="form-control" value="{{ date('Y-m-d') }}" min="{{ date('Y-m-d') }}" readonly
                             required>
                     </div>
                     <div class="col-md-6 mb-3">
                         <label class="form-label fw-bold">Target Selesai (End Date)</label>
                         <input type="date" name="end_date" id="endDateInput" class="form-control"
-                            value="{{ $selectedMps->target_date ?? date('Y-m-d') }}" required>
+                            value="{{ $selectedMps->target_date ?? date('Y-m-d') }}" min="{{ date('Y-m-d') }}" required>
                     </div>
                 </div>
 

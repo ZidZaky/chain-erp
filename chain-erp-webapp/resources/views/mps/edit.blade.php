@@ -38,7 +38,7 @@
                     <div class="col-md-6 mb-3">
                         <label class="form-label fw-bold">Target Tanggal Produksi</label>
                         <input type="date" name="target_date" class="form-control"
-                            value="{{ old('target_date', $mps->target_date) }}" required>
+                            value="{{ old('target_date', $mps->target_date) }}" min="{{ date('Y-m-d') }}" required>
                     </div>
                     <div class="col-md-6 mb-3">
                         <label class="form-label fw-bold">Kuantitas Produksi (Qty)</label>
