@@ -119,14 +119,12 @@
 
             @if (auth()->user()->role == 'Staff QC')
                 <div class="col-md-6 mb-3 mb-md-0">
-                    <div
-                        class="card shadow-sm border-0 border-start border-4 border-warning h-100 bg-warning bg-opacity-10">
+                    <div class="card shadow-sm border-0 border-start border-4 border-warning h-100 bg-warning bg-opacity-10">
                         <div class="card-body">
                             <div class="d-flex justify-content-between align-items-center">
                                 <div>
                                     <h6 class="text-dark mb-2 fw-bold">Dokumen Menunggu QC</h6>
-                                    <h3 class="mb-0 fw-bold text-dark">{{ $pendingInboundCount ?? 0 }} <span
-                                            class="fs-6 fw-normal">Antrean</span></h3>
+                                    <h3 class="mb-0 fw-bold text-dark">{{ $pendingInboundCount ?? 0 }} <span class="fs-6 fw-normal">Antrean</span></h3>
                                 </div>
                                 <div class="bg-white shadow-sm p-3 rounded-circle text-warning">
                                     <i class="bi bi-clipboard-check fs-4"></i>
@@ -139,13 +137,78 @@
         </div>
     @endif
 
+    @if (auth()->user()->role == 'Manager')
+        <div class="row mb-4">
+            <div class="col-md-8 mb-3 mb-md-0">
+                <div class="card shadow-sm border-0 h-100">
+                    <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
+                        <h6 class="mb-0 fw-bold text-dark"><i class="bi bi-pie-chart-fill text-primary me-2"></i> Analisa Kegagalan Mutu (QC) Bulan Ini</h6>
+                    </div>
+                    <div class="card-body p-4 text-center">
+                        @if(isset($qcDefectStats) && count($qcDefectStats) > 0)
+                            <div style="position: relative; height:300px; width:100%; display:flex; justify-content:center;">
+                                <canvas id="qcChart"></canvas>
+                            </div>
+                        @else
+                            <div class="py-5 text-muted">
+                                <i class="bi bi-shield-check fs-1 text-success mb-3 d-block"></i>
+                                <h6 class="fw-bold">Kualitas Sangat Baik!</h6>
+                                <p class="mb-0">Belum ada temuan barang cacat di bulan ini dari proses Inbound.</p>
+                            </div>
+                        @endif
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="card shadow-sm border-0 h-100 border-top border-4 border-warning">
+                    <div class="card-header bg-white border-bottom py-3">
+                        <h6 class="mb-0 fw-bold text-dark"><i class="bi bi-bell-fill text-warning me-2"></i> Menunggu Otorisasi Anda</h6>
+                    </div>
+                    <div class="card-body p-4">
+                        <p class="text-muted small mb-4">Sistem mendeteksi dokumen operasional yang memerlukan persetujuan Manager sebelum dapat diproses lebih lanjut.</p>
+
+                        <div class="d-flex justify-content-between align-items-center p-3 mb-3 bg-light rounded border-start border-primary border-3">
+                            <div>
+                                <h6 class="fw-bold mb-1">Purchase Order (PO)</h6>
+                                <small class="text-muted">Pengadaan Supplier</small>
+                            </div>
+                            <div class="text-end">
+                                <h3 class="fw-bold text-primary mb-0">{{ $pendingApprovalPO ?? 0 }}</h3>
+                                @if(isset($pendingApprovalPO) && $pendingApprovalPO > 0)
+                                    <span class="badge bg-danger rounded-pill pulse-animation">Butuh ACC</span>
+                                @endif
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-between align-items-center p-3 mb-4 bg-light rounded border-start border-success border-3">
+                            <div>
+                                <h6 class="fw-bold mb-1">Stock Opname (SO)</h6>
+                                <small class="text-muted">Penyesuaian Fisik</small>
+                            </div>
+                            <div class="text-end">
+                                <h3 class="fw-bold text-success mb-0">{{ $pendingApprovalSO ?? 0 }}</h3>
+                                @if(isset($pendingApprovalSO) && $pendingApprovalSO > 0)
+                                    <span class="badge bg-danger rounded-pill pulse-animation">Butuh ACC</span>
+                                @endif
+                            </div>
+                        </div>
+
+                        <a href="{{ route('approval.index') }}" class="btn btn-dark w-100 fw-bold shadow-sm">
+                            Buka Pusat Approval <i class="bi bi-arrow-right ms-2"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    @endif
+
     @if (auth()->user()->role == 'Staff QC')
         <div class="row">
             <div class="col-12">
                 <div class="card shadow-sm border-0">
                     <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
-                        <h6 class="mb-0 fw-bold text-warning text-dark"><i class="bi bi-truck-flatbed me-2"></i> Antrean
-                            Barang Tiba (Perlu Inspeksi)</h6>
+                        <h6 class="mb-0 fw-bold text-dark"><i class="bi bi-truck-flatbed me-2"></i> Antrean Barang Tiba (Perlu Inspeksi)</h6>
                         <a href="{{ route('inbound.index') }}" class="btn btn-sm btn-outline-dark">Buka Modul Inbound</a>
                     </div>
                     <div class="card-body p-0">
@@ -168,12 +231,10 @@
                                                 <td><span class="badge bg-secondary">{{ $inb->reference_type }}</span></td>
                                                 <td>{{ \Carbon\Carbon::parse($inb->received_date)->format('d M Y') }}</td>
                                                 <td class="text-center">
-                                                    <span class="badge bg-warning text-dark"><i
-                                                            class="bi bi-hourglass-split"></i> {{ $inb->status }}</span>
+                                                    <span class="badge bg-warning text-dark"><i class="bi bi-hourglass-split"></i> {{ $inb->status }}</span>
                                                 </td>
                                                 <td class="text-center pe-4">
-                                                    <a href="{{ route('inbound.show', $inb->id) }}"
-                                                        class="btn btn-sm btn-primary shadow-sm">
+                                                    <a href="{{ route('inbound.show', $inb->id) }}" class="btn btn-sm btn-primary shadow-sm">
                                                         <i class="bi bi-clipboard-check"></i> Proses QC
                                                     </a>
                                                 </td>
@@ -198,50 +259,41 @@
         {{-- ALERT PO OVERDUE --}}
         @if (isset($overduePOs) && $overduePOs->count() > 0)
             <div class="alert alert-danger shadow-sm border-danger mb-4">
-                <h5 class="fw-bold"><i class="bi bi-exclamation-octagon-fill me-2"></i> Peringatan: Ada
-                    {{ $overduePOs->count() }} PO Overdue (Terlambat Tiba)!</h5>
+                <h5 class="fw-bold"><i class="bi bi-exclamation-octagon-fill me-2"></i> Peringatan: Ada {{ $overduePOs->count() }} PO Overdue (Terlambat Tiba)!</h5>
                 <ul class="mb-0">
                     @foreach ($overduePOs as $overdue)
                         <li>
-                            <strong>{{ $overdue->po_number }}</strong> dari Supplier
-                            <strong>{{ $overdue->supplier->name ?? '-' }}</strong>
-                            seharusnya tiba pada <span
-                                class="text-danger fw-bold">{{ \Carbon\Carbon::parse($overdue->expected_delivery_date)->format('d M Y') }}</span>.
-                            <a href="{{ route('po.show', $overdue->id) }}"
-                                class="text-danger text-decoration-underline ms-2 fw-bold">Lihat Detail</a>
+                            <strong>{{ $overdue->po_number }}</strong> dari Supplier <strong>{{ $overdue->supplier->name ?? '-' }}</strong> seharusnya tiba pada <span class="text-danger fw-bold">{{ \Carbon\Carbon::parse($overdue->expected_delivery_date)->format('d M Y') }}</span>.
+                            <a href="{{ route('po.show', $overdue->id) }}" class="text-danger text-decoration-underline ms-2 fw-bold">Lihat Detail</a>
                         </li>
                     @endforeach
                 </ul>
             </div>
         @endif
 
-        {{-- ALERT SPK OVERDUE (PRODUKSI TERLAMBAT) --}}
+        {{-- ALERT SPK OVERDUE --}}
         @if (isset($overdueSPKs) && $overdueSPKs->count() > 0)
             <div class="alert alert-danger shadow-sm border-danger mb-4">
-                <h5 class="fw-bold"><i class="bi bi-exclamation-octagon-fill me-2"></i> Peringatan: Ada
-                    {{ $overdueSPKs->count() }} SPK Produksi Overdue (Terlambat Selesai)!</h5>
+                <h5 class="fw-bold"><i class="bi bi-exclamation-octagon-fill me-2"></i> Peringatan: Ada {{ $overdueSPKs->count() }} SPK Produksi Overdue (Terlambat Selesai)!</h5>
                 <ul class="mb-0">
                     @foreach ($overdueSPKs as $spk)
                         <li>
-                            <strong>{{ $spk->wo_number }}</strong> untuk memproduksi
-                            <strong>{{ $spk->product->name ?? '-' }}</strong>
-                            seharusnya selesai pada <span
-                                class="text-danger fw-bold">{{ \Carbon\Carbon::parse($spk->end_date)->format('d M Y') }}</span>.
-                            <a href="{{ route('work-orders.show', $spk->id) }}"
-                                class="text-danger text-decoration-underline ms-2 fw-bold">Lihat Detail SPK</a>
+                            <strong>{{ $spk->wo_number }}</strong> untuk memproduksi <strong>{{ $spk->product->name ?? '-' }}</strong> seharusnya selesai pada <span class="text-danger fw-bold">{{ \Carbon\Carbon::parse($spk->end_date)->format('d M Y') }}</span>.
+                            <a href="{{ route('work-orders.show', $spk->id) }}" class="text-danger text-decoration-underline ms-2 fw-bold">Lihat Detail SPK</a>
                         </li>
                     @endforeach
                 </ul>
             </div>
         @endif
+
         <div class="row mb-4">
             <div class="col-md-7 mb-3 mb-md-0">
                 <div class="card shadow-sm border-0 h-100">
                     <div class="card-header bg-white border-bottom d-flex justify-content-between align-items-center py-3">
-                        <h6 class="mb-0 fw-bold text-danger"><i class="bi bi-bell-fill me-2"></i> Peringatan Stok Menipis
-                        </h6>
-                        <a href="{{ route('po.create') }}" class="btn btn-sm btn-outline-primary"><i
-                                class="bi bi-cart-plus"></i> Buat PO</a>
+                        <h6 class="mb-0 fw-bold text-danger"><i class="bi bi-bell-fill me-2"></i> Peringatan Stok Menipis</h6>
+                        @if(auth()->user()->role !== 'Manager')
+                            <a href="{{ route('po.create') }}" class="btn btn-sm btn-outline-primary"><i class="bi bi-cart-plus"></i> Buat PO</a>
+                        @endif
                     </div>
                     <div class="card-body p-0">
                         @if (isset($lowStockItems) && count($lowStockItems) > 0)
@@ -262,12 +314,10 @@
                                                 <span class="fw-bold">{{ $item->name }}</span>
                                             </td>
                                             <td class="text-end fw-bold text-danger">
-                                                {{ number_format($item->stock_quantity, 2) }}
-                                                {{ $item->unit->symbol ?? '' }}
+                                                {{ number_format($item->stock_quantity, 2) }} {{ $item->unit->symbol ?? '' }}
                                             </td>
                                             <td class="text-end">{{ number_format($item->min_stock, 2) }}</td>
-                                            <td class="pe-3 text-center"><span
-                                                    class="badge bg-danger rounded-pill">Kritis</span></td>
+                                            <td class="pe-3 text-center"><span class="badge bg-danger rounded-pill">Kritis</span></td>
                                         </tr>
                                     @endforeach
                                 </tbody>
@@ -285,10 +335,8 @@
             <div class="col-md-5">
                 <div class="card shadow-sm border-0 h-100">
                     <div class="card-header bg-white border-bottom d-flex justify-content-between align-items-center py-3">
-                        <h6 class="mb-0 fw-bold text-primary"><i class="bi bi-calendar-check me-2"></i> Jadwal Produksi
-                            Mendatang</h6>
-                        <a href="{{ route('mps.index') }}" class="btn btn-sm btn-outline-secondary">MPS <i
-                                class="bi bi-arrow-right"></i></a>
+                        <h6 class="mb-0 fw-bold text-primary"><i class="bi bi-calendar-check me-2"></i> Jadwal Produksi Mendatang</h6>
+                        <a href="{{ route('mps.index') }}" class="btn btn-sm btn-outline-secondary">MPS <i class="bi bi-arrow-right"></i></a>
                     </div>
                     <div class="card-body p-0">
                         @if (isset($upcomingMPS) && count($upcomingMPS) > 0)
@@ -297,15 +345,12 @@
                                     <li class="list-group-item d-flex justify-content-between align-items-center py-3">
                                         <div>
                                             <h6 class="mb-1 fw-bold">{{ $mps->product->name ?? 'Produk Dihapus' }}</h6>
-                                            <small class="text-muted"><i class="bi bi-clock"></i> Target:
-                                                {{ \Carbon\Carbon::parse($mps->target_date)->format('d M Y') }}</small>
+                                            <small class="text-muted"><i class="bi bi-clock"></i> Target: {{ \Carbon\Carbon::parse($mps->target_date)->format('d M Y') }}</small>
                                         </div>
                                         <div class="text-end">
-                                            <span class="badge bg-primary rounded-pill mb-1">{{ $mps->qty_plan }}
-                                                {{ $mps->product->unit->symbol ?? 'Unit' }}</span>
+                                            <span class="badge bg-primary rounded-pill mb-1">{{ $mps->qty_plan }} {{ $mps->product->unit->symbol ?? 'Unit' }}</span>
                                             <br>
-                                            <span class="badge bg-light text-dark border border-secondary"
-                                                style="font-size: 0.7rem;">{{ $mps->status }}</span>
+                                            <span class="badge bg-light text-dark border border-secondary" style="font-size: 0.7rem;">{{ $mps->status }}</span>
                                         </div>
                                     </li>
                                 @endforeach
@@ -320,12 +365,11 @@
             </div>
         </div>
 
-        <div class="row">
+        <div class="row mb-4">
             <div class="col-12">
                 <div class="card shadow-sm border-0">
                     <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
-                        <h6 class="mb-0 fw-bold"><i class="bi bi-cart3 me-2"></i> Aktivitas Purchase Order (PO) Terbaru
-                        </h6>
+                        <h6 class="mb-0 fw-bold"><i class="bi bi-cart3 me-2"></i> Aktivitas Purchase Order (PO) Terbaru</h6>
                         <a href="{{ route('po.index') }}" class="btn btn-sm btn-primary">Lihat Semua PO</a>
                     </div>
                     <div class="card-body p-0">
@@ -349,48 +393,27 @@
                                             <td class="ps-4 fw-bold text-primary">{{ $po->po_number }}</td>
                                             <td>{{ \Carbon\Carbon::parse($po->order_date)->format('d M Y') }}</td>
                                             <td>{{ $po->supplier->name ?? '-' }}</td>
-
                                             @if (auth()->user()->role == 'Manager')
-                                                <td class="text-end fw-bold">
-                                                    {{ number_format($po->total_amount, 0, ',', '.') }}</td>
+                                                <td class="text-end fw-bold">{{ number_format($po->total_amount, 0, ',', '.') }}</td>
                                             @endif
-
                                             <td class="text-center">
                                                 @php
                                                     $badgeColor = 'secondary';
-                                                    if ($po->status == 'Submitted') {
-                                                        $badgeColor = 'warning text-dark';
-                                                    }
-                                                    if ($po->status == 'Approved') {
-                                                        $badgeColor = 'primary';
-                                                    }
-                                                    if (
-                                                        in_array($po->status, [
-                                                            'Need Revision',
-                                                            'Rejected',
-                                                            'Dibatalkan',
-                                                        ])
-                                                    ) {
-                                                        $badgeColor = 'danger';
-                                                    }
-                                                    if ($po->status == 'Selesai') {
-                                                        $badgeColor = 'success';
-                                                    }
-                                                    if ($po->status == 'On Delivery') {
-                                                        $badgeColor = 'info text-dark';
-                                                    }
+                                                    if ($po->status == 'Submitted') $badgeColor = 'warning text-dark';
+                                                    if ($po->status == 'Approved') $badgeColor = 'primary';
+                                                    if (in_array($po->status, ['Need Revision', 'Rejected', 'Dibatalkan'])) $badgeColor = 'danger';
+                                                    if ($po->status == 'Selesai') $badgeColor = 'success';
+                                                    if ($po->status == 'On Delivery') $badgeColor = 'info text-dark';
                                                 @endphp
                                                 <span class="badge bg-{{ $badgeColor }}">{{ $po->status }}</span>
                                             </td>
                                             <td class="text-center pe-4">
-                                                <a href="{{ route('po.show', $po->id) }}"
-                                                    class="btn btn-sm btn-outline-secondary">Detail</a>
+                                                <a href="{{ route('po.show', $po->id) }}" class="btn btn-sm btn-outline-secondary">Detail</a>
                                             </td>
                                         </tr>
                                     @empty
                                         <tr>
-                                            <td colspan="{{ auth()->user()->role == 'Manager' ? '6' : '5' }}"
-                                                class="text-center py-4 text-muted">
+                                            <td colspan="{{ auth()->user()->role == 'Manager' ? '6' : '5' }}" class="text-center py-4 text-muted">
                                                 Belum ada transaksi pengadaan / PO.
                                             </td>
                                         </tr>
@@ -403,9 +426,6 @@
             </div>
         </div>
 
-        <br>
-
-        {{-- TABEL AKTIVITAS SPK (WORK ORDER) TERBARU --}}
         <div class="row mb-4">
             <div class="col-12">
                 <div class="card shadow-sm border-0">
@@ -432,25 +452,16 @@
                                             <td class="ps-4 fw-bold text-primary">{{ $spk->wo_number }}</td>
                                             <td>
                                                 <span class="fw-bold">{{ $spk->product->name ?? '-' }}</span><br>
-                                                <small class="text-muted">Target: {{ $spk->qty_target }}
-                                                    {{ $spk->product->unit->symbol ?? 'Unit' }}</small>
+                                                <small class="text-muted">Target: {{ $spk->qty_target }} {{ $spk->product->unit->symbol ?? 'Unit' }}</small>
                                             </td>
-                                            <td>{{ $spk->end_date ? \Carbon\Carbon::parse($spk->end_date)->format('d M Y') : '-' }}
-                                            </td>
+                                            <td>{{ $spk->end_date ? \Carbon\Carbon::parse($spk->end_date)->format('d M Y') : '-' }}</td>
                                             <td class="text-center">
                                                 @php
-                                                    $progressPercent =
-                                                        $spk->qty_target > 0
-                                                            ? ($spk->qty_completed / $spk->qty_target) * 100
-                                                            : 0;
+                                                    $progressPercent = $spk->qty_target > 0 ? ($spk->qty_completed / $spk->qty_target) * 100 : 0;
                                                     $progressPercent = min(100, round($progressPercent));
-
                                                     $barColor = 'info';
-                                                    if ($progressPercent == 100) {
-                                                        $barColor = 'success';
-                                                    } elseif ($progressPercent > 0) {
-                                                        $barColor = 'primary';
-                                                    }
+                                                    if ($progressPercent == 100) $barColor = 'success';
+                                                    elseif ($progressPercent > 0) $barColor = 'primary';
                                                 @endphp
                                                 <div class="progress" style="height: 20px;">
                                                     <div class="progress-bar bg-{{ $barColor }}" role="progressbar"
@@ -460,30 +471,20 @@
                                                         {{ $progressPercent }}%
                                                     </div>
                                                 </div>
-                                                <small class="text-muted">{{ $spk->qty_completed }} /
-                                                    {{ $spk->qty_target }}</small>
+                                                <small class="text-muted">{{ $spk->qty_completed }} / {{ $spk->qty_target }}</small>
                                             </td>
                                             <td class="text-center">
                                                 @php
                                                     $badgeColor = 'secondary';
-                                                    if ($spk->status == 'Scheduled') {
-                                                        $badgeColor = 'warning text-dark';
-                                                    }
-                                                    if ($spk->status == 'In Progress') {
-                                                        $badgeColor = 'primary';
-                                                    }
-                                                    if ($spk->status == 'Completed') {
-                                                        $badgeColor = 'success';
-                                                    }
-                                                    if ($spk->status == 'Cancelled') {
-                                                        $badgeColor = 'danger';
-                                                    }
+                                                    if ($spk->status == 'Scheduled') $badgeColor = 'warning text-dark';
+                                                    if ($spk->status == 'In Progress') $badgeColor = 'primary';
+                                                    if ($spk->status == 'Completed') $badgeColor = 'success';
+                                                    if ($spk->status == 'Cancelled') $badgeColor = 'danger';
                                                 @endphp
                                                 <span class="badge bg-{{ $badgeColor }}">{{ $spk->status }}</span>
                                             </td>
                                             <td class="text-center pe-4">
-                                                <a href="{{ route('work-orders.show', $spk->id) }}"
-                                                    class="btn btn-sm btn-outline-secondary">Detail</a>
+                                                <a href="{{ route('work-orders.show', $spk->id) }}" class="btn btn-sm btn-outline-secondary">Detail</a>
                                             </td>
                                         </tr>
                                     @empty
@@ -502,3 +503,60 @@
         </div>
     @endif
 @endsection
+
+@push('scripts')
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            @if(auth()->user()->role == 'Manager' && isset($qcDefectStats) && count($qcDefectStats) > 0)
+                const ctx = document.getElementById('qcChart').getContext('2d');
+
+                const labels = @json(array_keys($qcDefectStats));
+                const dataValues = @json(array_values($qcDefectStats));
+
+                new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            label: 'Jumlah Kasus (Unit)',
+                            data: dataValues,
+                            backgroundColor: [
+                                '#dc3545', // Merah
+                                '#fd7e14', // Oranye
+                                '#ffc107', // Kuning
+                                '#0dcaf0', // Cyan
+                                '#0d6efd', // Biru
+                                '#6610f2', // Ungu
+                                '#adb5bd'  // Abu-abu
+                            ],
+                            borderWidth: 2,
+                            borderColor: '#ffffff'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: 'right',
+                                labels: { font: { family: 'Arial', size: 12 } }
+                            }
+                        },
+                        cutout: '60%'
+                    }
+                });
+            @endif
+        });
+    </script>
+    <style>
+        .pulse-animation {
+            animation: pulse 1.5s infinite;
+        }
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.1); opacity: 0.8; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+    </style>
+@endpush

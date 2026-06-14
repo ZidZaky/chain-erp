@@ -6,11 +6,16 @@ use Illuminate\Http\Request;
 use App\Models\Product;
 use App\Models\PurchaseOrder;
 use App\Models\MasterProductionSchedule;
+use App\Models\QcInspection;
+use App\Models\StockOpname;
+use Illuminate\Support\Facades\Auth;
 
 class DashboardController extends Controller
 {
     public function index()
     {
+        $role = Auth::user()->role;
+
         // 1. Summary Angka Cepat (Top Cards)
         $totalMaterials = Product::where('type', 'Raw Material')->count();
         $totalFG = Product::where('type', 'Finished Good')->count();
@@ -21,7 +26,7 @@ class DashboardController extends Controller
         // 2. Alert Stok Kritis (Bahan Baku yang stoknya <= min_stock)
         $lowStockItems = Product::where('type', 'Raw Material')
             ->whereColumn('stock_quantity', '<=', 'min_stock')
-            ->take(10) // Ambil 10 teratas
+            ->take(10)
             ->get();
         $lowStockCount = Product::where('type', 'Raw Material')
             ->whereColumn('stock_quantity', '<=', 'min_stock')
@@ -30,7 +35,7 @@ class DashboardController extends Controller
         // 3. Jadwal Produksi Terdekat (MPS)
         $upcomingMPS = MasterProductionSchedule::with('product')
             ->where('target_date', '>=', date('Y-m-d'))
-            ->whereNotIn('status', ['Completed']) // Tampilkan yang belum selesai
+            ->whereNotIn('status', ['Completed'])
             ->orderBy('target_date', 'asc')
             ->take(5)
             ->get();
@@ -52,14 +57,46 @@ class DashboardController extends Controller
             ->whereRaw('DATE(expected_delivery_date) < CURDATE()')
             ->get();
 
-        // 7. CEK SPK OVERDUE (Terlambat Selesai) - TAMBAHKAN KODE INI
+        // 7. CEK SPK OVERDUE (Terlambat Selesai)
         $overdueSPKs = \App\Models\WorkOrder::with('product')
-            ->whereNotIn('status', ['Completed', 'Cancelled']) // Cari yang belum selesai / belum dibatalkan
+            ->whereNotIn('status', ['Completed', 'Cancelled'])
             ->whereNotNull('end_date')
             ->whereRaw('DATE(end_date) < CURDATE()')
             ->get();
 
         $recentSPKs = \App\Models\WorkOrder::with('product')->latest()->take(5)->get();
+
+
+        // ==========================================
+        // 8. DATA EKSKLUSIF MANAJER (Grafik QC & Approval)
+        // ==========================================
+        $pendingApprovalPO = 0;
+        $pendingApprovalSO = 0;
+        $qcDefectStats = [];
+
+        if ($role == 'Manager' || $role == 'Admin') {
+            // Hitung dokumen yang menunggu otorisasi Manager
+            $pendingApprovalPO = PurchaseOrder::where('status', 'Submitted')->count();
+            $pendingApprovalSO = StockOpname::where('status', 'Need Approval')->count();
+
+            // Ekstrak data JSON Tally Sheet dari QC bulan ini
+            $qcInspections = QcInspection::whereNotNull('defect_tallies')
+                ->whereMonth('created_at', date('m'))
+                ->whereYear('created_at', date('Y'))
+                ->get();
+
+            foreach ($qcInspections as $qc) {
+                $tallies = json_decode($qc->defect_tallies, true) ?? [];
+                foreach ($tallies as $kriteria => $jumlah) {
+                    if (!isset($qcDefectStats[$kriteria])) {
+                        $qcDefectStats[$kriteria] = 0;
+                    }
+                    $qcDefectStats[$kriteria] += $jumlah;
+                }
+            }
+            // Urutkan grafik dari alasan cacat terbanyak
+            arsort($qcDefectStats);
+        }
 
         return view('dashboard.index', compact(
             'totalMaterials',
@@ -74,6 +111,9 @@ class DashboardController extends Controller
             'overduePOs',
             'overdueSPKs',
             'recentSPKs',
+            'pendingApprovalPO',
+            'pendingApprovalSO',
+            'qcDefectStats'
         ));
     }
 }
