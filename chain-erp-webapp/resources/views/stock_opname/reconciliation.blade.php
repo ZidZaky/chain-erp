@@ -26,7 +26,17 @@
                     <i class="fas fa-file-pdf"></i> Download PDF
                 </a>
             @endif
-            <a href="{{ route('stock_opname.index') }}" class="btn btn-outline-secondary">Kembali</a>
+            @if(auth()->user()->role === 'Manager')
+                <a href="{{ route('approval.index') }}" class="btn btn-secondary shadow-sm">
+                    <i class="bi bi-arrow-left"></i> Kembali
+                </a>
+            @else
+                {{-- Ganti rute di bawah ini menyesuaikan dengan modulnya (po.index atau stock_opname.index) --}}
+                <a href="{{ route('po.index') }}" class="btn btn-secondary shadow-sm">
+                    <i class="bi bi-arrow-left"></i> Kembali
+                </a>
+            @endif
+
         </div>
     </div>
 

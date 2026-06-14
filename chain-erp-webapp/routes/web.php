@@ -136,4 +136,11 @@ Route::middleware(['auth'])->group(function () {
         Route::post('surat-jalan/{id}/cancel', [\App\Http\Controllers\SuratJalanController::class, 'cancel'])->name('surat_jalan.cancel');
         Route::resource('surat-jalan', \App\Http\Controllers\SuratJalanController::class)->names('surat_jalan');
     });
+
+    // ==========================================
+    // 4. AKSES EKSKLUSIF MANAJER (Pusat Approval)
+    // ==========================================
+    Route::middleware(['role:Manager'])->group(function () {
+        Route::get('/approval', [App\Http\Controllers\ApprovalController::class, 'index'])->name('approval.index');
+    });
 });

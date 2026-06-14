@@ -20,13 +20,19 @@ class InboundController extends Controller
      */
     public function index()
     {
-        // UBAH: Relasi ditarik dari surat_jalan -> purchaseOrders -> details -> material
-        $inbounds = InboundDelivery::with([
-            'surat_jalan.purchaseOrders.details.material',
-            'work_order.product'
-        ])->orderBy('created_at', 'desc')->get();
+        // 1. Data Khusus Penerimaan Eksternal (Supplier / Surat Jalan)
+        $inboundsSupplier = InboundDelivery::with(['surat_jalan.purchaseOrders.details.material'])
+            ->where('reference_type', 'Surat Jalan')
+            ->orderBy('created_at', 'desc')
+            ->get();
 
-        return view('inbound.index', compact('inbounds'));
+        // 2. Data Khusus Penerimaan Internal (Pabrik / Work Order)
+        $inboundsProduction = InboundDelivery::with(['work_order.product'])
+            ->where('reference_type', 'Work Order')
+            ->orderBy('created_at', 'desc')
+            ->get();
+
+        return view('inbound.index', compact('inboundsSupplier', 'inboundsProduction'));
     }
 
     public function getReferenceData(Request $request)

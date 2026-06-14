@@ -166,7 +166,8 @@ class StockOpnameController extends Controller
             ]);
 
             DB::commit();
-            return redirect()->route('stock_opname.index')->with('success', 'Stock Opname telah di-Approve. Stok di sistem berhasil diperbarui secara otomatis!');
+            $redirectRoute = auth()->user()->role === 'Manager' ? 'approval.index' : 'stock_opname.index';
+            return redirect()->route($redirectRoute)->with('success', 'Stock Opname telah di-Approve. Stok di sistem berhasil diperbarui secara otomatis!');
 
         } catch (\Exception $e) {
             DB::rollBack();
@@ -195,7 +196,8 @@ class StockOpnameController extends Controller
             ]);
 
             DB::commit();
-            return redirect()->route('stock_opname.index')->with('success', 'Dokumen Stock Opname berhasil DITOLAK dan dikembalikan ke staf gudang.');
+            $redirectRoute = auth()->user()->role === 'Manager' ? 'approval.index' : 'stock_opname.index';
+            return redirect()->route($redirectRoute)->with('success', 'Dokumen Stock Opname berhasil DITOLAK dan dikembalikan ke staf gudang.');
 
         } catch (\Exception $e) {
             DB::rollBack();

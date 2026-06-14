@@ -3,146 +3,230 @@
 
 @section('content')
     <div class="d-flex justify-content-between align-items-center mb-4">
-        <h3>Penerimaan Barang (Inbound)</h3>
+        <h2 class="fw-bold mb-0">Penerimaan Barang (Inbound)</h2>
     </div>
     @include('components.auth-messages')
 
-    <div class="card shadow-sm border-0 mb-4 bg-light">
-        <div class="card-body">
-            <form action="{{ route('inbound.store') }}" method="POST" class="row g-3 align-items-center">
-                @csrf
-                <div class="col-auto">
-                    <label class="fw-bold">Sumber:</label>
-                </div>
-                <div class="col-md-3">
-                    <select name="reference_type" id="ref_type" class="form-select" required>
-                        <option value="Surat Jalan">Manifest / Surat Jalan Eksternal</option>
-                        <option value="Work Order">Work Order (SPK) Internal</option>
-                    </select>
-                </div>
-                <div class="col-md-4">
-                    <select name="source_id" id="source_id" class="form-select select2" required>
-                        <option value="">-- Cari Nomor Dokumen --</option>
-                    </select>
-                </div>
-                <div class="col-md-2">
-                    <input type="date" name="received_date" class="form-control" value="{{ date('Y-m-d') }}" min="{{ date('Y-m-d') }}" required>
-                </div>
-                <div class="col-auto">
-                    <button type="submit" class="btn btn-success fw-bold"><i class="fas fa-box-open"></i> Terima
-                        Barang</button>
-                </div>
-            </form>
-        </div>
-    </div>
+    <ul class="nav nav-tabs mb-4" id="inboundTab" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active fw-bold px-4" id="supplier-tab" data-bs-toggle="tab" data-bs-target="#supplier-pane" type="button" role="tab" aria-selected="true">
+                <i class="fas fa-truck text-primary me-1"></i> Eksternal (Dari Supplier)
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link fw-bold px-4" id="produksi-tab" data-bs-toggle="tab" data-bs-target="#produksi-pane" type="button" role="tab" aria-selected="false">
+                <i class="fas fa-industry text-warning me-1"></i> Internal (Dari Produksi Pabrik)
+            </button>
+        </li>
+    </ul>
 
-    <div class="card shadow-sm border-0">
-        <div class="card-body p-4 bg-white">
-            <table id="inboundTable" class="table table-hover align-middle w-100 bg-white" style="background-color: #ffffff !important;">
-                <thead class="bg-white border-bottom text-dark">
-                    <tr>
-                        <th class="bg-white text-dark">No. Dokumen</th>
-                        <th class="bg-white text-dark">Tipe</th>
-                        <th class="bg-white text-dark">Rincian Isi (PO / Produk)</th>
-                        <th class="text-center bg-white text-dark">Status QC</th>
-                        <th class="bg-white text-dark">Aksi</th>
-                    </tr>
-                </thead>
-                <tbody class="bg-white">
-                    @foreach ($inbounds as $item)
-                        <tr class="bg-white">
-                            <td class="bg-white text-dark">
-                                <span class="fw-bold fs-6 text-primary">{{ $item->reference_number }}</span><br>
-                                <small class="text-muted">{{ \Carbon\Carbon::parse($item->received_date)->format('d M Y') }}</small>
-                            </td>
-                            <td class="bg-white">
-                                <span class="badge {{ $item->reference_type === 'Surat Jalan' ? 'bg-info text-dark' : 'bg-secondary' }}">
-                                    {{ $item->reference_type }}
-                                </span>
-                            </td>
-                            <td class="bg-white text-dark">
-                                @if ($item->reference_type === 'Surat Jalan' && $item->surat_jalan)
-                                    <div class="d-flex flex-column gap-1 mt-1">
-                                        @foreach ($item->surat_jalan->purchaseOrders as $po)
-                                            <span class="badge border border-primary text-primary bg-light text-start" style="width: fit-content;">
-                                                <i class="fas fa-file-invoice"></i> {{ $po->po_number }} ({{ $po->details->sum('qty_ordered') }} Items)
-                                            </span>
-                                        @endforeach
-                                    </div>
-                                @elseif($item->reference_type === 'Work Order' && $item->work_order)
-                                    <strong>{{ $item->work_order->product->name ?? '-' }}</strong><br>
-                                    <small class="text-muted">Target: {{ number_format($item->work_order->qty_target, 0) }} Unit</small>
-                                @endif
-                            </td>
-                            <td class="text-center bg-white">
-                                @if ($item->status == 'Pending QC')
-                                    <span class="badge bg-warning text-dark"><i class="fas fa-hourglass-half"></i> Pending QC</span>
-                                @else
-                                    <span class="badge bg-success"><i class="fas fa-check-circle"></i> Selesai</span>
-                                @endif
-                            </td>
-                            <td class="bg-white">
-                                <a href="{{ route('inbound.show', $item->id) }}" class="btn btn-sm {{ $item->status == 'Pending QC' ? 'btn-primary' : 'btn-outline-primary' }}">
-                                    <i class="fas {{ $item->status == 'Pending QC' ? 'fa-clipboard-check' : 'fa-eye' }}"></i>
-                                    {{ $item->status == 'Pending QC' ? 'Lakukan QC' : 'Lihat Hasil' }}
-                                </a>
-                            </td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
+    <div class="tab-content" id="inboundTabContent">
+        <div class="tab-pane fade show active" id="supplier-pane" role="tabpanel" tabindex="0">
+
+            <div class="card shadow-sm border-0 mb-4 border-start border-primary border-4" style="background-color: #f8fbff;">
+                <div class="card-body p-4">
+                    <form action="{{ route('inbound.store') }}" method="POST" class="row g-3 align-items-center">
+                        @csrf
+                        <input type="hidden" name="reference_type" value="Surat Jalan">
+                        <div class="col-md-5">
+                            <label class="fw-bold text-primary mb-2"><i class="fas fa-search"></i> Cari Surat Jalan (Manifest):</label>
+                            <select name="source_id" id="source_id_supplier" class="form-select select2" required>
+                                <option value="">-- Loading Dokumen --</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="fw-bold text-primary mb-2"><i class="fas fa-calendar-alt"></i> Tanggal Terima:</label>
+                            <input type="date" name="received_date" class="form-control" value="{{ date('Y-m-d') }}" min="{{ date('Y-m-d') }}" required>
+                        </div>
+                        <div class="col-md-4 d-flex align-items-end mt-4">
+                            <button type="submit" class="btn btn-primary fw-bold w-100 py-2 shadow-sm">
+                                <i class="fas fa-box-open me-1"></i> Terima Barang Eksternal
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-primary text-white py-3 border-0">
+                    <h6 class="mb-0 fw-bold"><i class="fas fa-list-ul me-1"></i> Daftar Kedatangan Barang Eksternal (Supplier)</h6>
+                </div>
+                <div class="card-body p-0 bg-white">
+                    <div class="table-responsive">
+                        <table id="tableSupplier" class="table table-hover align-middle w-100 mb-0 bg-white">
+                            <thead>
+                                <tr>
+                                    <th class="bg-primary text-white border-0 ps-4">No. Surat Jalan</th>
+                                    <th class="bg-primary text-white border-0">Rincian Purchase Order (PO)</th>
+                                    <th class="bg-primary text-white border-0 text-center">Status QC</th>
+                                    <th class="bg-primary text-white border-0 text-center pe-4">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody class="bg-white">
+                                @foreach ($inboundsSupplier as $item)
+                                    <tr class="bg-white">
+                                        <td class="ps-4 bg-white text-dark border-bottom">
+                                            <span class="fw-bold fs-6 text-primary">{{ $item->reference_number }}</span><br>
+                                            <small class="text-muted">{{ \Carbon\Carbon::parse($item->received_date)->format('d M Y') }}</small>
+                                        </td>
+                                        <td class="bg-white text-dark border-bottom">
+                                            @if ($item->surat_jalan)
+                                                <div class="d-flex flex-column gap-1 mt-1">
+                                                    @foreach ($item->surat_jalan->purchaseOrders as $po)
+                                                        <span class="badge border border-primary text-primary bg-light text-start" style="width: fit-content;">
+                                                            <i class="fas fa-file-invoice"></i> {{ $po->po_number }} ({{ $po->details->sum('qty_ordered') }} Items)
+                                                        </span>
+                                                    @endforeach
+                                                </div>
+                                            @endif
+                                        </td>
+                                        <td class="text-center bg-white border-bottom">
+                                            @if ($item->status == 'Pending QC')
+                                                <span class="badge bg-warning text-dark"><i class="fas fa-hourglass-half"></i> Pending QC</span>
+                                            @else
+                                                <span class="badge bg-success"><i class="fas fa-check-circle"></i> Selesai</span>
+                                            @endif
+                                        </td>
+                                        <td class="text-center bg-white pe-4 border-bottom">
+                                            <a href="{{ route('inbound.show', $item->id) }}" class="btn btn-sm {{ $item->status == 'Pending QC' ? 'btn-primary shadow-sm' : 'btn-outline-primary' }}">
+                                                <i class="fas {{ $item->status == 'Pending QC' ? 'fa-clipboard-check' : 'fa-eye' }}"></i>
+                                                {{ $item->status == 'Pending QC' ? 'Lakukan QC' : 'Lihat Hasil' }}
+                                            </a>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="tab-pane fade" id="produksi-pane" role="tabpanel" tabindex="0">
+
+            <div class="card shadow-sm border-0 mb-4 border-start border-warning border-4" style="background-color: #fffdf8;">
+                <div class="card-body p-4">
+                    <form action="{{ route('inbound.store') }}" method="POST" class="row g-3 align-items-center">
+                        @csrf
+                        <input type="hidden" name="reference_type" value="Work Order">
+                        <div class="col-md-5">
+                            <label class="fw-bold text-dark mb-2"><i class="fas fa-search"></i> Cari Work Order (SPK Pabrik):</label>
+                            <select name="source_id" id="source_id_production" class="form-select select2" required>
+                                <option value="">-- Loading Dokumen --</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="fw-bold text-dark mb-2"><i class="fas fa-calendar-alt"></i> Tanggal Serah Terima:</label>
+                            <input type="date" name="received_date" class="form-control" value="{{ date('Y-m-d') }}" min="{{ date('Y-m-d') }}" required>
+                        </div>
+                        <div class="col-md-4 d-flex align-items-end mt-4">
+                            <button type="submit" class="btn btn-warning text-dark fw-bold w-100 py-2 shadow-sm">
+                                <i class="fas fa-industry me-1"></i> Terima Barang Produksi
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-warning py-3 border-0">
+                    <h6 class="mb-0 fw-bold text-dark"><i class="fas fa-list-ul me-1"></i> Daftar Kedatangan Barang Internal (Pabrik)</h6>
+                </div>
+                <div class="card-body p-0 bg-white">
+                    <div class="table-responsive">
+                        <table id="tableProduksi" class="table table-hover align-middle w-100 mb-0 bg-white">
+                            <thead>
+                                <tr>
+                                    <th class="bg-warning text-dark border-0 ps-4">No. Work Order (SPK)</th>
+                                    <th class="bg-warning text-dark border-0">Nama Barang Jadi (Finished Good)</th>
+                                    <th class="bg-warning text-dark border-0 text-center">Status QC</th>
+                                    <th class="bg-warning text-dark border-0 text-center pe-4">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody class="bg-white">
+                                @foreach ($inboundsProduction as $item)
+                                    <tr class="bg-white">
+                                        <td class="ps-4 bg-white text-dark border-bottom">
+                                            <span class="fw-bold fs-6 text-dark">{{ $item->reference_number }}</span><br>
+                                            <small class="text-muted">{{ \Carbon\Carbon::parse($item->received_date)->format('d M Y') }}</small>
+                                        </td>
+                                        <td class="bg-white text-dark border-bottom">
+                                            @if($item->work_order)
+                                                <strong>{{ $item->work_order->product->name ?? '-' }}</strong><br>
+                                                <small class="text-muted">Target Serah Terima: {{ number_format($item->work_order->qty_target, 0) }} Unit</small>
+                                            @endif
+                                        </td>
+                                        <td class="text-center bg-white border-bottom">
+                                            @if ($item->status == 'Pending QC')
+                                                <span class="badge bg-secondary"><i class="fas fa-hourglass-half"></i> Pending QC</span>
+                                            @else
+                                                <span class="badge bg-success"><i class="fas fa-check-circle"></i> Selesai</span>
+                                            @endif
+                                        </td>
+                                        <td class="text-center bg-white pe-4 border-bottom">
+                                            <a href="{{ route('inbound.show', $item->id) }}" class="btn btn-sm {{ $item->status == 'Pending QC' ? 'btn-warning text-dark shadow-sm' : 'btn-outline-dark' }}">
+                                                <i class="fas {{ $item->status == 'Pending QC' ? 'fa-clipboard-check' : 'fa-eye' }}"></i>
+                                                {{ $item->status == 'Pending QC' ? 'Lakukan QC' : 'Lihat Hasil' }}
+                                            </a>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 @endsection
 
 @push('scripts')
     <script>
+        // Fungsi cerdas untuk mengambil data dropdown sesuai tabnya
+        function loadReferences(type, selectId) {
+            let $sourceSelect = $('#' + selectId);
+            $sourceSelect.html('<option value="">Sedang memuat data...</option>');
+
+            $.ajax({
+                url: "{{ route('inbound.getReference') }}",
+                type: "GET",
+                data: { type: type },
+                success: function(data) {
+                    let options = '<option value="">-- Pilih Dokumen --</option>';
+
+                    data.forEach(function(item) {
+                        if (type === 'Surat Jalan') {
+                            let poCount = item.purchase_orders ? item.purchase_orders.length : 0;
+                            options += `<option value="${item.id}">${item.sj_number} - Supir: ${item.driver_name} (${poCount} PO)</option>`;
+                        } else {
+                            let productName = item.product ? item.product.name : 'Unknown Product';
+                            options += `<option value="${item.id}">${item.wo_number} (${productName})</option>`;
+                        }
+                    });
+
+                    $sourceSelect.html(options);
+                },
+                error: function(xhr) {
+                    $sourceSelect.html('<option value="">Gagal mengambil data dari server</option>');
+                }
+            });
+        }
+
         $(document).ready(function() {
-            if ($.fn.dataTable.isDataTable('#inboundTable')) {
-                $('#inboundTable').DataTable().destroy();
+            // Hancurkan datatable bawaan lama jika ada, buat dua datatable baru yang terpisah
+            if ($.fn.dataTable.isDataTable('#tableSupplier')) {
+                $('#tableSupplier').DataTable().destroy();
+            }
+            if ($.fn.dataTable.isDataTable('#tableProduksi')) {
+                $('#tableProduksi').DataTable().destroy();
             }
 
-            $('#inboundTable').DataTable({
-                "order": [
-                    [0, "desc"]
-                ]
-            });
+            $('#tableSupplier').DataTable({ "order": [[0, "desc"]] });
+            $('#tableProduksi').DataTable({ "order": [[0, "desc"]] });
 
-            $('#ref_type').on('change', function() {
-                let type = $(this).val();
-                let $sourceSelect = $('#source_id');
-
-                $sourceSelect.html('<option value="">Loading...</option>');
-
-                $.ajax({
-                    url: "{{ route('inbound.getReference') }}",
-                    type: "GET",
-                    data: {
-                        type: type
-                    },
-                    success: function(data) {
-                        let options = '<option value="">-- Pilih Dokumen --</option>';
-
-                        data.forEach(function(item) {
-                            if (type === 'Surat Jalan') {
-                                options +=
-                                    `<option value="${item.id}">${item.sj_number} - Supir: ${item.driver_name} (${item.purchase_orders.length} PO)</option>`;
-                            } else {
-                                let productName = item.product ? item.product.name : 'Unknown Product';
-                                options +=
-                                    `<option value="${item.id}">${item.wo_number} (${productName})</option>`;
-                            }
-                        });
-
-                        $sourceSelect.html(options);
-                    },
-                    error: function(xhr) {
-                        $sourceSelect.html('<option value="">Gagal mengambil data</option>');
-                    }
-                });
-            });
-
-            $('#ref_type').trigger('change');
+            // Otomatis tarik data untuk kedua form saat halaman dimuat
+            loadReferences('Surat Jalan', 'source_id_supplier');
+            loadReferences('Work Order', 'source_id_production');
         });
     </script>
 @endpush

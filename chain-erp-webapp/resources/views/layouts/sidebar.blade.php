@@ -15,7 +15,13 @@
             </a>
         @endif
 
-        @if (in_array(auth()->user()->role, ['Manager']))
+        {{-- MENU KHUSUS MANAJER: Hanya melihat dokumen, laporan, dan Pusat Approval --}}
+        @if (auth()->user()->role == 'Manager')
+            <div class="sidebar-heading">Pusat Otorisasi</div>
+            <a href="{{ route('approval.index') }}" class="nav-link {{ Request::is('approval*') ? 'active' : '' }}">
+                <i class="bi bi-check2-circle text-warning"></i> <span class="fw-bold">Pusat Approval</span>
+            </a>
+
             <div class="sidebar-heading">Administrator</div>
             <a href="{{ route('templates.index') }}" class="nav-link {{ Request::is('templates*') ? 'active' : '' }}">
                 <i class="bi bi-file-earmark-text"></i> <span>Template Dokumen</span>
@@ -26,7 +32,8 @@
             </a>
         @endif
 
-        @if (in_array(auth()->user()->role, ['Manager', 'Staff Gudang', 'Staff QC']))
+        {{-- MENU OPERASIONAL: Hanya muncul di layar Staff Gudang dan Staff QC --}}
+        @if (in_array(auth()->user()->role, ['Staff Gudang', 'Staff QC']))
             <div class="sidebar-heading">Master Data</div>
             <a href="{{ route('products.index') }}" class="nav-link {{ Request::is('products*') ? 'active' : '' }}">
                 <i class="bi bi-box-seam"></i> <span>Material & Produk</span>
@@ -46,8 +53,7 @@
             <a href="{{ route('rak.index') }}" class="nav-link {{ Request::is('rak*') ? 'active' : '' }}">
                 <i class="bi bi-grid-3x3"></i> <span>Manajemen Inventaris</span>
             </a>
-            <a href="{{ route('stock_opname.index') }}"
-                class="nav-link {{ Request::is('stock-opname*') ? 'active' : '' }}">
+            <a href="{{ route('stock_opname.index') }}" class="nav-link {{ Request::is('stock-opname*') ? 'active' : '' }}">
                 <i class="bi bi-clipboard-check"></i> <span>Stock Opname (SO)</span>
             </a>
             <a href="{{ route('outbound.index') }}" class="nav-link {{ Request::is('outbound*') ? 'active' : '' }}">
@@ -59,10 +65,9 @@
                 <i class="bi bi-diagram-3"></i> <span>Bill Of Materials</span>
             </a>
             <a href="{{ route('mps.index') }}" class="nav-link {{ Request::is('mps*') ? 'active' : '' }}">
-                <i class="bi bi-calendar-check"></i> <span>Jadwal Produksi</span>
+                <i class="bi bi-calendar-check"></i> <span>Jadwal Production</span>
             </a>
-            <a href="{{ route('work-orders.index') }}"
-                class="nav-link {{ Request::is('work-orders*') ? 'active' : '' }}">
+            <a href="{{ route('work-orders.index') }}" class="nav-link {{ Request::is('work-orders*') ? 'active' : '' }}">
                 <i class="bi bi-card-checklist"></i> <span>Work Order (SPK)</span>
             </a>
 
@@ -70,8 +75,7 @@
             <a href="{{ route('po.index') }}" class="nav-link {{ Request::is('po*') ? 'active' : '' }}">
                 <i class="bi bi-cart3"></i> <span>Purchase Order (PO)</span>
             </a>
-            <a href="{{ route('surat_jalan.index') }}"
-                class="nav-link {{ Request::is('surat-jalan*') ? 'active' : '' }}">
+            <a href="{{ route('surat_jalan.index') }}" class="nav-link {{ Request::is('surat-jalan*') ? 'active' : '' }}">
                 <i class="bi bi-truck-flatbed"></i> <span>Surat Jalan</span>
             </a>
         @endif
