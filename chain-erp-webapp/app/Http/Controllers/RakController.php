@@ -95,7 +95,7 @@ class RakController extends Controller
 
             if ($totalBarang > 0) {
                 return back()->withErrors([
-                    'status' => "Gagal! Rak [{$rak->kode_rak}] tidak bisa diubah ke status Maintenance karena masih berisi {$totalBarang} barang. Kosongkan rak terlebih dahulu!"
+                    'global_error' => "Gagal! Rak [{$rak->kode_rak}] tidak bisa diubah ke status Maintenance karena masih berisi {$totalBarang} barang. Kosongkan rak terlebih dahulu!"
                 ])->withInput();
             }
         }
@@ -105,7 +105,7 @@ class RakController extends Controller
 
             if ($totalBarangTipe > 0) {
                 return back()->withErrors([
-                    'tipe_rak' => "Gagal mengubah tipe rak! Rak [{$rak->kode_rak}] tidak bisa diubah dari Tipe {$rak->tipe_rak} menjadi Tipe {$request->tipe_rak} karena masih menyimpan {$totalBarangTipe} barang di dalamnya. Kosongkan rak terlebih dahulu!"
+                    'global_error' => "Gagal mengubah tipe rak! Rak [{$rak->kode_rak}] tidak bisa diubah dari Tipe {$rak->tipe_rak} menjadi Tipe {$request->tipe_rak} karena masih menyimpan {$totalBarangTipe} barang di dalamnya. Kosongkan rak terlebih dahulu!"
                 ])->withInput();
             }
         }
