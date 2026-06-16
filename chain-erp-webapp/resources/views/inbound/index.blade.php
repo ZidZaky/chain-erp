@@ -29,7 +29,7 @@
                         @csrf
                         <input type="hidden" name="reference_type" value="Surat Jalan">
                         <div class="col-md-5">
-                            <label class="fw-bold text-primary mb-2"><i class="fas fa-search"></i> Cari Surat Jalan (Manifest):</label>
+                            <label class="fw-bold text-primary mb-2"><i class="fas fa-search"></i> Cari Dokumen Penerimaan (Manifest):</label>
                             <select name="source_id" id="source_id_supplier" class="form-select select2" required>
                                 <option value="">-- Loading Dokumen --</option>
                             </select>
@@ -56,7 +56,7 @@
                         <table id="tableSupplier" class="table table-hover align-middle w-100 mb-0 bg-white">
                             <thead>
                                 <tr>
-                                    <th class="bg-primary text-white border-0 ps-4">No. Surat Jalan</th>
+                                    <th class="bg-primary text-white border-0 ps-4">No. Dokumen Penerimaan</th>
                                     <th class="bg-primary text-white border-0">Rincian Purchase Order (PO)</th>
                                     <th class="bg-primary text-white border-0 text-center">Status QC</th>
                                     <th class="bg-primary text-white border-0 text-center pe-4">Aksi</th>
@@ -70,11 +70,15 @@
                                             <small class="text-muted">{{ \Carbon\Carbon::parse($item->received_date)->format('d M Y') }}</small>
                                         </td>
                                         <td class="bg-white text-dark border-bottom">
-                                            @if ($item->surat_jalan)
+                                            @if ($item->surat_jalan && $item->surat_jalan->details)
                                                 <div class="d-flex flex-column gap-1 mt-1">
-                                                    @foreach ($item->surat_jalan->purchaseOrders as $po)
+                                                    @php
+                                                        // PERBAIKAN: Ambil PO unik dari relasi 'details'
+                                                        $uniquePos = $item->surat_jalan->details->map(function($d) { return $d->purchaseOrder; })->filter()->unique('id');
+                                                    @endphp
+                                                    @foreach ($uniquePos as $po)
                                                         <span class="badge border border-primary text-primary bg-light text-start" style="width: fit-content;">
-                                                            <i class="fas fa-file-invoice"></i> {{ $po->po_number }} ({{ $po->details->sum('qty_ordered') }} Items)
+                                                            <i class="fas fa-file-invoice"></i> {{ $po->po_number }}
                                                         </span>
                                                     @endforeach
                                                 </div>
@@ -182,7 +186,6 @@
 
 @push('scripts')
     <script>
-        // Fungsi cerdas untuk mengambil data dropdown sesuai tabnya
         function loadReferences(type, selectId) {
             let $sourceSelect = $('#' + selectId);
             $sourceSelect.html('<option value="">Sedang memuat data...</option>');
@@ -196,7 +199,8 @@
 
                     data.forEach(function(item) {
                         if (type === 'Surat Jalan') {
-                            let poCount = item.purchase_orders ? item.purchase_orders.length : 0;
+                            // PERBAIKAN: Hitung PO dari relasi 'details' yang baru
+                            let poCount = item.details ? new Set(item.details.map(d => d.purchase_order_id)).size : 0;
                             options += `<option value="${item.id}">${item.sj_number} - Supir: ${item.driver_name} (${poCount} PO)</option>`;
                         } else {
                             let productName = item.product ? item.product.name : 'Unknown Product';
@@ -213,7 +217,6 @@
         }
 
         $(document).ready(function() {
-            // Hancurkan datatable bawaan lama jika ada, buat dua datatable baru yang terpisah
             if ($.fn.dataTable.isDataTable('#tableSupplier')) {
                 $('#tableSupplier').DataTable().destroy();
             }
@@ -224,7 +227,6 @@
             $('#tableSupplier').DataTable({ "order": [[0, "desc"]] });
             $('#tableProduksi').DataTable({ "order": [[0, "desc"]] });
 
-            // Otomatis tarik data untuk kedua form saat halaman dimuat
             loadReferences('Surat Jalan', 'source_id_supplier');
             loadReferences('Work Order', 'source_id_production');
         });

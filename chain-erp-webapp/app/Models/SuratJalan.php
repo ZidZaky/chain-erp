@@ -15,8 +15,8 @@ class SuratJalan extends Model
         'notes'
     ];
 
-    public function purchaseOrders()
+    public function details()
     {
-        return $this->belongsToMany(PurchaseOrder::class, 'po_surat_jalan');
+        return $this->hasMany(SuratJalanDetail::class);
     }
 }

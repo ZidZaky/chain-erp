@@ -15,18 +15,14 @@ use Illuminate\Support\Facades\DB;
 
 class InboundController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
     public function index()
     {
-        // 1. Data Khusus Penerimaan Eksternal (Supplier / Surat Jalan)
-        $inboundsSupplier = InboundDelivery::with(['surat_jalan.purchaseOrders.details.material'])
+        // PERBAIKAN: Ganti 'purchaseOrders' menjadi 'details.purchaseOrder.supplier'
+        $inboundsSupplier = InboundDelivery::with(['surat_jalan.details.purchaseOrder.supplier'])
             ->where('reference_type', 'Surat Jalan')
             ->orderBy('created_at', 'desc')
             ->get();
 
-        // 2. Data Khusus Penerimaan Internal (Pabrik / Work Order)
         $inboundsProduction = InboundDelivery::with(['work_order.product'])
             ->where('reference_type', 'Work Order')
             ->orderBy('created_at', 'desc')
@@ -43,13 +39,12 @@ class InboundController extends Controller
             $existingInbounds = InboundDelivery::pluck('reference_number')->toArray();
 
             if ($type === 'Surat Jalan') {
-                $data = SuratJalan::with('purchaseOrders.details.material')
-                    // PERBAIKAN: Izinkan status On Delivery DAN Received untuk muncul
-                    ->whereIn('status', ['On Delivery', 'Received'])
+                // PERBAIKAN: Tarik relasi dari 'details'
+                $data = SuratJalan::with('details.purchaseOrder')
                     ->whereNotIn('sj_number', $existingInbounds)
                     ->get();
             } else {
-                $data = WorkOrder::with('product')
+                $data = \App\Models\WorkOrder::with('product')
                     ->where('status', 'Completed')
                     ->whereNotIn('wo_number', $existingInbounds)
                     ->get();
@@ -60,16 +55,12 @@ class InboundController extends Controller
         }
     }
 
-    //gak dipake soalnya udah otomatis, kecuali nanti revisi mau ditambah fitur buat manual
     public function create()
     {
         $products = Product::all();
         return view('inbound.create', compact('products'));
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
     public function store(Request $request)
     {
         $type = $request->reference_type;
@@ -78,12 +69,12 @@ class InboundController extends Controller
         if ($type === 'Surat Jalan') {
             $source = SuratJalan::findOrFail($sourceId);
             $refNumber = $source->sj_number;
-            $sjId = $source->id; // UBAH: pakai surat_jalan_id
+            $sjId = $source->id;
             $woId = null;
             $productId = null;
             $expectedQty = null;
         } else {
-            $source = WorkOrder::findOrFail($sourceId);
+            $source = \App\Models\WorkOrder::findOrFail($sourceId);
             $refNumber = $source->wo_number;
             $woId = $source->id;
             $sjId = null;
@@ -96,7 +87,7 @@ class InboundController extends Controller
         }
 
         InboundDelivery::create([
-            'surat_jalan_id' => $sjId, // UBAH: dari purchase_order_id ke surat_jalan_id
+            'surat_jalan_id' => $sjId,
             'work_order_id' => $woId,
             'reference_number' => $refNumber,
             'reference_type' => $type,
@@ -106,25 +97,14 @@ class InboundController extends Controller
             'status' => 'Pending QC',
         ]);
 
-        // UBAH: Otomatis ganti status SJ dan semua PO di dalamnya menjadi Diterima/Selesai
-        if ($type === 'Surat Jalan') {
-            $source->update(['status' => 'Received']);
-            foreach ($source->purchaseOrders as $po) {
-                $po->update(['status' => 'Selesai']);
-            }
-        }
-
-        return redirect()->route('inbound.index')->with('success', 'Manifest Surat Jalan berhasil diterima. Silakan lanjut ke proses QC.');
+        return redirect()->route('inbound.index')->with('success', 'Manifest Dokumen Penerimaan berhasil diterima. Silakan lanjut ke proses QC.');
     }
 
-    /**
-     * Display the specified resource.
-     */
     public function show(string $id)
     {
-        // UBAH: Relasi ditarik dari Surat Jalan
         $inbound = InboundDelivery::with([
-            'surat_jalan.purchaseOrders.details.material',
+            'surat_jalan.details.purchaseOrder.supplier',
+            'surat_jalan.details.material',
             'work_order.product',
             'qc_inspections.user'
         ])->findOrFail($id);
@@ -136,10 +116,6 @@ class InboundController extends Controller
         return view('inbound.show', compact('inbound', 'raks'));
     }
 
-    //akeh banget woy cek clean code, validation, error handling, transaksi database dll
-    /**
-     * FUNGSI UTAMA: Menangani alur request QC per Item
-     */
     public function processQc(Request $request, $id)
     {
         $request->validate([
@@ -154,7 +130,7 @@ class InboundController extends Controller
 
         DB::beginTransaction();
         try {
-            $inbound = InboundDelivery::with(['surat_jalan.purchaseOrders.details', 'work_order'])->findOrFail($id);
+            $inbound = InboundDelivery::with(['surat_jalan.details', 'work_order'])->findOrFail($id);
             $totalInput = $request->qty_pass + $request->qty_reject;
 
             if ($request->qty_reject > 0 && empty(trim($request->notes))) {
@@ -162,15 +138,15 @@ class InboundController extends Controller
             }
 
             if ($inbound->reference_type === 'Surat Jalan') {
-                $po = $inbound->surat_jalan->purchaseOrders->where('id', $request->purchase_order_id)->first();
-                if (!$po)
-                    throw new \Exception("Sistem Error: PO tidak ditemukan dalam Surat Jalan ini.");
+                $sjDetail = \App\Models\SuratJalanDetail::where('surat_jalan_id', $inbound->surat_jalan_id)
+                    ->where('purchase_order_id', $request->purchase_order_id)
+                    ->where('material_id', $request->product_id)
+                    ->first();
 
-                $detail = $po->details->where('material_id', $request->product_id)->first();
-                if (!$detail)
-                    throw new \Exception("Sistem Error: Produk tidak ditemukan dalam detail PO ini.");
+                if (!$sjDetail)
+                    throw new \Exception("Sistem Error: Produk tidak ditemukan dalam Dokumen Penerimaan ini.");
 
-                $expected = $detail->qty_ordered;
+                $expected = $sjDetail->qty_received;
             } else {
                 $expected = $inbound->expected_qty ?? ($inbound->work_order->qty_target ?? 0);
             }
@@ -187,11 +163,8 @@ class InboundController extends Controller
             if ($alreadyQc)
                 throw new \Exception("Ditolak! Barang dari PO ini sudah melalui proses QC sebelumnya.");
 
-            // ==========================================
-            // LOGIKA BARU: FILTER & VALIDASI TALLY SHEET
-            // ==========================================
             $tallies = [];
-            $totalTallyCount = 0; // Variabel penyimpan total turus
+            $totalTallyCount = 0;
 
             if ($request->has('defect_tallies')) {
                 foreach ($request->defect_tallies as $kriteria => $jumlah) {
@@ -202,18 +175,14 @@ class InboundController extends Controller
                 }
             }
 
-            // Validasi ketat jika ada barang reject
             if ($request->qty_reject > 0) {
-                // Aturan 1: Tidak boleh kosong
                 if (empty($tallies)) {
                     throw new \Exception("Gagal Simpan! Karena terdapat {$request->qty_reject} barang cacat, Anda wajib mengisi rincian di Tally Sheet.");
                 }
-                // Aturan 2: Total turus >= Jumlah fisik reject
                 if ($totalTallyCount < $request->qty_reject) {
                     throw new \Exception("Gagal Simpan! Total rincian cacat di Tally Sheet ({$totalTallyCount}) tidak boleh kurang dari jumlah fisik barang yang ditolak ({$request->qty_reject}).");
                 }
             }
-            // ==========================================
 
             $produkData = \App\Models\Product::find($request->product_id);
             if ($produkData && empty($produkData->qr_token)) {
@@ -260,17 +229,10 @@ class InboundController extends Controller
         }
     }
 
-    /**
-     * Fungsi pembantu untuk update status Inbound secara otomatis
-     */
     private function updateInboundStatus($inbound)
     {
         if ($inbound->reference_type === 'Surat Jalan') {
-            // Hitung total seluruh item dari seluruh PO yang ada di SJ ini
-            $totalItems = 0;
-            foreach ($inbound->surat_jalan->purchaseOrders as $po) {
-                $totalItems += $po->details->count();
-            }
+            $totalItems = \App\Models\SuratJalanDetail::where('surat_jalan_id', $inbound->surat_jalan_id)->count();
         } else {
             $totalItems = 1;
         }
@@ -281,25 +243,7 @@ class InboundController extends Controller
             $inbound->update(['status' => 'Completed']);
         }
     }
-    /**
-     * PRIVATE METHODS (cek ketok clean code)
-     */
 
-    /**
-     * Mengecek apakah total barang di-QC sama persis dengan barang datang
-     */
-    private function cekKesesuaianJumlahQc($qtyPass, $qtyReject, $expectedQty)
-    {
-        $totalQc = $qtyPass + $qtyReject;
-        if ($totalQc != $expectedQty) {
-            return "Validasi Gagal: Total barang lolos dan cacat ({$totalQc}) harus sama persis dengan jumlah kedatangan barang ({$expectedQty}).";
-        }
-        return null;
-    }
-
-    /**
-     * Mengecek apakah rak yang dipilih masih cukup menampung barang lolos
-     */
     private function cekKapasitasRak($rakId, $qtyPass)
     {
         $rak = Rak::findOrFail($rakId);
@@ -312,57 +256,20 @@ class InboundController extends Controller
         return null;
     }
 
-    /**
-     * Menjalankan seluruh proses penyimpanan database dengan aman (DB Transaction)
-     */
-    private function eksekusiTransaksiQc($inbound, $request)
-    {
-        DB::beginTransaction();
-        try {
-            QcInspection::create([
-                'inbound_delivery_id' => $inbound->id,
-                'qty_pass' => $request->qty_pass,
-                'qty_reject' => $request->qty_reject,
-                'notes' => $request->notes,
-            ]);
-
-            $inbound->update(['status' => 'Completed']);
-
-            if ($request->qty_pass > 0) {
-                app(QrController::class)->ensureProductHasToken($inbound->product_id);
-                $this->updateStokRak($request->rak_id, $inbound->product_id, $request->qty_pass);
-            }
-
-            DB::commit();
-            return redirect()->route('inbound.index')->with('success', 'QC Selesai! Barang yang lolos berhasil disimpan ke Rak.');
-        } catch (\Exception $e) {
-            DB::rollBack();
-            return back()->withErrors(['Terjadi kesalahan sistem database: ' . $e->getMessage()]);
-            // dd($e->getMessage(), $e->getTraceAsString());
-        }
-    }
-
-    /**
-     * Menambah qty barang ke dalam tabel pivot rak dan mengubah status rak jika penuh
-     */
     private function updateStokRak($rakId, $productId, $qty)
     {
         $rak = Rak::findOrFail($rakId);
-
-        // Update atau Create stok di pivot table
         $stok = $rak->stok_rak()->where('product_id', $productId)->first();
         if ($stok) {
-            // PERBAIKAN: Jangan pakai increment() agar Observer terpanggil
             $stok->qty += $qty;
             $stok->save();
         } else {
             $rak->stok_rak()->create([
                 'product_id' => $productId,
                 'qty' => $qty
-            ]); // create() sudah otomatis memanggil Observer
+            ]);
         }
 
-        // UPDATE STATUS RAK & ALERT
         $totalSkrg = $rak->total_qty;
         $persentase = ($totalSkrg / $rak->kapasitas) * 100;
 
@@ -377,37 +284,14 @@ class InboundController extends Controller
 
     public function printReport($id)
     {
+        // PERBAIKAN: Ganti 'purchase_order' menjadi 'surat_jalan.details.purchaseOrder.supplier'
         $inbound = InboundDelivery::with([
-            'surat_jalan.purchaseOrders.supplier',
+            'surat_jalan.details.purchaseOrder.supplier',
             'work_order.product',
             'qc_inspections.product',
             'qc_inspections.user'
         ])->findOrFail($id);
 
         return view('inbound.report_print', compact('inbound'));
-    }
-
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(string $id)
-    {
-        //
-    }
-
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, string $id)
-    {
-        //
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(string $id)
-    {
-        //
     }
 }

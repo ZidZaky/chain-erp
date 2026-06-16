@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\SuratJalan;
+use App\Models\SuratJalanDetail;
 use App\Models\Supplier;
 use App\Models\PurchaseOrder;
 use Illuminate\Http\Request;
@@ -12,18 +13,48 @@ class SuratJalanController extends Controller
 {
     public function index()
     {
-        // Load Surat Jalan beserta PO dan Supplier dari masing-masing PO
-        $suratJalans = SuratJalan::with('purchaseOrders.supplier')->latest()->get();
+        $suratJalans = SuratJalan::with('details.purchaseOrder.supplier')->latest()->get();
         return view('surat_jalan.index', compact('suratJalans'));
     }
 
     public function create()
     {
-        // Cukup cek status 'Approved'.
-        // Hapus "whereNull('surat_jalan_id')" karena kolomnya sudah tidak ada.
-        $availablePos = PurchaseOrder::with(['supplier', 'details.material.unit'])
-            ->where('status', 'Approved')
+        // 1. Tarik PO yang berstatus SELESAI atau SELESAI PARSIAL (Belum Selesai Semua)
+        $availablePosRaw = PurchaseOrder::with(['supplier', 'details.material.unit'])
+            ->whereIn('status', ['Selesai', 'Selesai Parsial'])
             ->get();
+
+        $availablePos = collect();
+
+        // 2. Kalkulasi Sisa QTY & Filter PO yang sudah habis
+        foreach ($availablePosRaw as $po) {
+            $hasRemaining = false;
+
+            foreach ($po->details as $det) {
+                // Hitung berapa banyak material ini dari PO ini yang sudah dicatat di SuratJalanDetail
+                $receivedSoFar = SuratJalanDetail::where('purchase_order_id', $po->id)
+                    ->where('material_id', $det->material_id)
+                    ->sum('qty_received');
+
+                // Set sisa qty
+                $det->sisa_qty = $det->qty_approved - $receivedSoFar;
+
+                // Jika masih ada sisa, berarti PO ini layak ditampilkan di dropdown
+                if ($det->sisa_qty > 0) {
+                    $hasRemaining = true;
+                }
+            }
+
+            // Jika masih ada item tersisa, masukkan ke daftar yang dikirim ke View
+            if ($hasRemaining) {
+                $availablePos->push($po);
+            } else {
+                // Safety: Jika ternyata sisa 0 tapi status belum 'Selesai Semua', update otomatis
+                if ($po->status !== 'Selesai Semua') {
+                    $po->update(['status' => 'Selesai Semua']);
+                }
+            }
+        }
 
         return view('surat_jalan.create', compact('availablePos'));
     }
@@ -34,83 +65,68 @@ class SuratJalanController extends Controller
             'driver_name' => 'required|string',
             'license_plate' => 'required|string',
             'delivery_date' => 'required|date',
-            'po_ids' => 'required|array|min:1'
-        ], [
-            'driver_name.required' => 'Nama pengemudi wajib diisi.',
-            'license_plate.required' => 'Plat nomor kendaraan wajib diisi.',
-            'delivery_date.required' => 'Tanggal pengiriman wajib diisi.',
-            'delivery_date.date' => 'Format tanggal tidak valid.',
-            'po_ids.required' => 'Minimal pilih 1 Purchase Order.',
-            'po_ids.array' => 'Data Purchase Order tidak valid.',
-            'po_ids.min' => 'Minimal pilih 1 Purchase Order.'
+            'items' => 'required|array'
         ]);
 
         DB::beginTransaction();
         try {
+            // 1. Buat Dokumen Penerimaan
             $sj = SuratJalan::create([
-                'sj_number' => 'SJ-' . date('Ymd') . '-' . rand(100, 999),
+                'sj_number' => 'DOC-RCV-' . date('Ymd') . '-' . rand(100, 999),
                 'driver_name' => $request->driver_name,
                 'license_plate' => $request->license_plate,
                 'delivery_date' => $request->delivery_date,
-                'status' => 'On Delivery',
+                'status' => 'Received',
             ]);
 
-            // 1. Masukkan data ke Tabel Pivot (Attach)
-            $sj->purchaseOrders()->attach($request->po_ids);
+            $poIdsToUpdate = [];
 
-            // 2. Ubah status PO menjadi On Delivery
-            PurchaseOrder::whereIn('id', $request->po_ids)->update([
-                'status' => 'On Delivery'
-            ]);
+            // 2. Simpan Detail Penerimaan dari inputan QTY User
+            foreach ($request->items as $poId => $materials) {
+                foreach ($materials as $matId => $qty) {
+                    if ($qty > 0) {
+                        SuratJalanDetail::create([
+                            'surat_jalan_id' => $sj->id,
+                            'purchase_order_id' => $poId,
+                            'material_id' => $matId,
+                            'qty_received' => $qty
+                        ]);
+                        $poIdsToUpdate[] = $poId;
+                    }
+                }
+            }
+
+            if (empty($poIdsToUpdate)) throw new \Exception("Harus ada minimal 1 barang yang diterima!");
+
+            // 3. LOGIKA UPDATE STATUS PO OTOMATIS (Selesai Parsial / Selesai Semua)
+            $poIdsToUpdate = array_unique($poIdsToUpdate);
+
+            foreach ($poIdsToUpdate as $poId) {
+                $po = PurchaseOrder::with('details')->find($poId);
+                $isFullyReceived = true;
+
+                foreach ($po->details as $poDetail) {
+                    $totalReceived = SuratJalanDetail::where('purchase_order_id', $po->id)
+                        ->where('material_id', $poDetail->material_id)
+                        ->sum('qty_received');
+
+                    // Jika total yang pernah diterima masih kurang dari target, berarti parsial
+                    if ($totalReceived < $poDetail->qty_approved) {
+                        $isFullyReceived = false;
+                        break;
+                    }
+                }
+
+                // Tentukan status akhir
+                if ($isFullyReceived) {
+                    $po->update(['status' => 'Selesai Semua']);
+                } else {
+                    $po->update(['status' => 'Selesai Parsial']);
+                }
+            }
 
             DB::commit();
-            return redirect()->route('surat_jalan.index')->with('success', 'Surat Jalan berhasil dibuat! Truk berangkat.');
-        } catch (\Exception $e) {
-            DB::rollBack();
-            return back()->with('error', $e->getMessage());
-        }
-    }
-
-    // FUNGSI SELESAIKAN SURAT JALAN
-    public function complete($id)
-    {
-        DB::beginTransaction();
-        try {
-            $sj = SuratJalan::findOrFail($id);
-            $sj->update(['status' => 'Received']);
-
-            $poIds = $sj->purchaseOrders->pluck('id');
-            PurchaseOrder::whereIn('id', $poIds)->update([
-                'status' => 'Selesai'
-            ]);
-
-            DB::commit();
-            return back()->with('success', 'Surat Jalan selesai. Barang telah diterima.');
-        } catch (\Exception $e) {
-            DB::rollBack();
-            return back()->with('error', $e->getMessage());
-        }
-    }
-
-    // FUNGSI BATALKAN SURAT JALAN
-    public function cancel($id)
-    {
-        DB::beginTransaction();
-        try {
-            $sj = SuratJalan::findOrFail($id);
-
-            // 1. Ubah status Surat Jalan jadi Dibatalkan
-            $sj->update(['status' => 'Dibatalkan']);
-
-            // 2. Kembalikan status PO menjadi 'Approved' agar masuk lagi ke halaman Create.
-            // KITA TIDAK MENGHAPUS (DETACH) RELASI, sehingga PO tetap tercatat di modal detail SJ ini!
-            $poIds = $sj->purchaseOrders->pluck('id'); // Ambil semua ID PO di dalam SJ ini
-            PurchaseOrder::whereIn('id', $poIds)->update([
-                'status' => 'Approved'
-            ]);
-
-            DB::commit();
-            return back()->with('success', 'Surat Jalan dibatalkan. PO dikembalikan ke daftar siap angkut.');
+            return redirect()->route('surat_jalan.index')->with('success', 'Dokumen Penerimaan berhasil dicatat dan barang siap masuk antrean QC!');
         } catch (\Exception $e) {
             DB::rollBack();
             return back()->with('error', $e->getMessage());

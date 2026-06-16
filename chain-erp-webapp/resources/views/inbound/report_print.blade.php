@@ -119,7 +119,21 @@
                 <td><strong>Tipe Inbound</strong></td>
                 <td>: {{ $inbound->reference_type }}</td>
                 <td><strong>Supplier/Origin</strong></td>
-                <td>: {{ $inbound->purchase_order->supplier->name ?? 'Produksi Internal' }}</td>
+                <td>:
+                    <!-- PERBAIKAN: Menarik nama supplier dari relasi yang baru -->
+                    @if ($inbound->reference_type === 'Surat Jalan')
+                        @php
+                            $suppliers = $inbound->surat_jalan->details
+                                ->pluck('purchaseOrder.supplier.name')
+                                ->filter()
+                                ->unique()
+                                ->implode(', ');
+                        @endphp
+                        {{ $suppliers ?: 'Beragam Supplier' }}
+                    @else
+                        Produksi Internal (Pabrik)
+                    @endif
+                </td>
             </tr>
         </table>
 
@@ -136,31 +150,30 @@
                 </tr>
             </thead>
             <tbody>
-                @foreach($inbound->qc_inspections as $index => $qc)
+                @foreach ($inbound->qc_inspections as $index => $qc)
                     <tr>
                         <td>{{ $index + 1 }}</td>
                         <td><strong>{{ $qc->product->sku }}</strong><br>{{ $qc->product->name }}</td>
                         <td>{{ $qc->created_at->format('H:i') }} WIB</td>
-                        <td style="color: green; font-weight: bold; text-align: center;">{{ number_format($qc->qty_pass, 0) }}</td>
-                        <td style="color: red; font-weight: bold; text-align: center;">{{ number_format($qc->qty_reject, 0) }}</td>
+                        <td style="color: green; font-weight: bold; text-align: center;">
+                            {{ number_format($qc->qty_pass, 0) }}</td>
+                        <td style="color: red; font-weight: bold; text-align: center;">
+                            {{ number_format($qc->qty_reject, 0) }}</td>
                         <td>
                             @php
-                                // Decode JSON Tally Sheet menjadi Array
                                 $tallies = json_decode($qc->defect_tallies, true) ?? [];
                             @endphp
 
-                            {{-- Menampilkan Rincian Tally Sheet --}}
-                            @if(count($tallies) > 0)
+                            @if (count($tallies) > 0)
                                 <div><strong>Rincian Kegagalan Standar:</strong></div>
                                 <ul class="tally-list">
-                                    @foreach($tallies as $kriteria => $jumlah)
+                                    @foreach ($tallies as $kriteria => $jumlah)
                                         <li>{{ $kriteria }} (<strong>{{ $jumlah }} unit</strong>)</li>
                                     @endforeach
                                 </ul>
                             @endif
 
-                            {{-- Menampilkan Catatan Tambahan --}}
-                            @if($qc->notes)
+                            @if ($qc->notes)
                                 <div>
                                     <strong>Catatan Staf:</strong><br>
                                     <span style="font-style: italic;">"{{ $qc->notes }}"</span>

@@ -76,7 +76,7 @@
                 <i class="bi bi-cart3"></i> <span>Purchase Order (PO)</span>
             </a>
             <a href="{{ route('surat_jalan.index') }}" class="nav-link {{ Request::is('surat-jalan*') ? 'active' : '' }}">
-                <i class="bi bi-truck-flatbed"></i> <span>Surat Jalan</span>
+                <i class="bi bi-truck-flatbed"></i> <span>Dokumen Penerimaan</span>
             </a>
         @endif
 

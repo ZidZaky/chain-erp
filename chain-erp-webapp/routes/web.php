@@ -132,8 +132,6 @@ Route::middleware(['auth'])->group(function () {
         Route::resource('po', App\Http\Controllers\PurchaseOrderController::class);
 
         Route::get('surat-jalan/get-po', [\App\Http\Controllers\SuratJalanController::class, 'getPoBySupplier'])->name('surat_jalan.getPo');
-        Route::post('surat-jalan/{id}/complete', [\App\Http\Controllers\SuratJalanController::class, 'complete'])->name('surat_jalan.complete');
-        Route::post('surat-jalan/{id}/cancel', [\App\Http\Controllers\SuratJalanController::class, 'cancel'])->name('surat_jalan.cancel');
         Route::resource('surat-jalan', \App\Http\Controllers\SuratJalanController::class)->names('surat_jalan');
     });
 
