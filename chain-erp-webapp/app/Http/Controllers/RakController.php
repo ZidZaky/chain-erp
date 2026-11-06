@@ -45,7 +45,7 @@ class RakController extends Controller
             'lokasi' => 'required|string|max:255',
             'kapasitas' => 'required|integer|min:1',
             'tipe_rak' => 'required|in:Reguler,Karantina',
-            'status' => 'required|string',
+            'status' => 'required|in:Tersedia,Penuh,Hampir Penuh,Maintenance',
         ]);
 
         Rak::create($request->all());
@@ -84,7 +84,7 @@ class RakController extends Controller
             'lokasi' => 'required|string|max:255',
             'kapasitas' => 'required|integer|min:1|max:1000000',
             'tipe_rak' => 'required|in:Reguler,Karantina',
-            'status' => 'required|in:Tersedia,Maintenance',
+            'status' => 'required|in:Tersedia,Penuh,Hampir Penuh,Maintenance',
         ], [
             'kapasitas.max' => 'Jumlah kapasitas yang Anda masukkan tidak masuk akal untuk ukuran fisik rak gudang.',
             'kapasitas.integer' => 'Kapasitas rak harus berupa angka bulat.',
@@ -119,6 +119,18 @@ class RakController extends Controller
      */
     public function destroy(string $id)
     {
+        $rak = Rak::with('stok_rak')->findOrFail($id);
 
+        $totalBarang = $rak->stok_rak->sum('qty');
+
+        if ($totalBarang > 0) {
+            return redirect()->route('rak.index')->with('error', "Gagal! Rak [{$rak->kode_rak}] tidak bisa dihapus karena masih berisi {$totalBarang} unit barang. Kosongkan rak terlebih dahulu!");
+        }
+
+        // Hapus relasi stok_rak (jika ada pivot dengan qty 0) lalu hapus rak
+        $rak->stok_rak()->delete();
+        $rak->delete();
+
+        return redirect()->route('rak.index')->with('success', "Rak [{$rak->kode_rak}] berhasil dihapus.");
     }
 }

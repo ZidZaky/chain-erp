@@ -40,10 +40,9 @@
                                 <span class="badge bg-primary">{{ $poCount }} PO</span>
                             </td>
                             <td>
-                                <button class="btn btn-sm btn-info text-white" data-bs-toggle="modal"
-                                    data-bs-target="#sjModal{{ $sj->id }}">
-                                    Lihat Detail Item
-                                </button>
+                                <a href="{{ route('surat_jalan.show', $sj->id) }}" class="btn btn-sm btn-info text-white">
+                                    <i class="bi bi-eye"></i> Detail
+                                </a>
                             </td>
                         </tr>
                     @endforeach

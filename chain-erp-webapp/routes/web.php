@@ -97,14 +97,12 @@ Route::middleware(['auth'])->group(function () {
             Route::get('/{id}/pdf', [StockOpnameController::class, 'downloadPdf'])->name('pdf');
             Route::get('/{id}', [StockOpnameController::class, 'show'])->name('show');
             Route::post('/{id}/count', [StockOpnameController::class, 'storeCount'])->name('storeCount');
-            Route::post('/{id}/approve', [StockOpnameController::class, 'approve'])->name('approve');
-            Route::post('/{id}/reject', [StockOpnameController::class, 'reject'])->name('reject');
         });
 
         Route::post('outbound/{id}/confirm-picking', [OutboundController::class, 'confirmPicking'])->name('outbound.confirm-picking');
         Route::post('outbound/{id}/confirm-shipping', [OutboundController::class, 'confirmShipping'])->name('outbound.confirm-shipping');
         Route::get('outbound/{id}/print', [OutboundController::class, 'printDeliveryNote'])->name('outbound.print');
-        Route::resource('outbound', OutboundController::class);
+        Route::resource('outbound', OutboundController::class)->only(['index', 'create', 'store', 'show']);
 
         // --- ENGINEERING & PLAN (PRODUKSI) ---
         Route::post('bom/{id}/toggle', [App\Http\Controllers\BomController::class, 'toggleActive'])->name('bom.toggle');
@@ -132,7 +130,7 @@ Route::middleware(['auth'])->group(function () {
         Route::resource('po', App\Http\Controllers\PurchaseOrderController::class);
 
         Route::get('surat-jalan/get-po', [\App\Http\Controllers\SuratJalanController::class, 'getPoBySupplier'])->name('surat_jalan.getPo');
-        Route::resource('surat-jalan', \App\Http\Controllers\SuratJalanController::class)->names('surat_jalan');
+        Route::resource('surat-jalan', \App\Http\Controllers\SuratJalanController::class)->only(['index', 'create', 'store', 'show'])->names('surat_jalan');
     });
 
     // ==========================================
@@ -140,5 +138,7 @@ Route::middleware(['auth'])->group(function () {
     // ==========================================
     Route::middleware(['role:Manager'])->group(function () {
         Route::get('/approval', [App\Http\Controllers\ApprovalController::class, 'index'])->name('approval.index');
+        Route::post('stock-opname/{id}/approve', [StockOpnameController::class, 'approve'])->name('stock_opname.approve');
+        Route::post('stock-opname/{id}/reject', [StockOpnameController::class, 'reject'])->name('stock_opname.reject');
     });
 });

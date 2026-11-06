@@ -17,6 +17,7 @@
                         <th>Nama Barang</th>
                         <th>Tipe</th>
                         <th>Satuan</th>
+                        <th>Harga</th>
                         <th>Stok Saat Ini</th>
                         <th>Min. Stok</th>
                         <th>Aksi</th>
@@ -33,6 +34,15 @@
                                 </span>
                             </td>
                             <td>{{ $item->unit->name ?? '-' }} ({{ $item->unit->symbol ?? '-' }})</td>
+                            <td>
+                                @if($item->type == 'Raw Material')
+                                    <small class="text-muted d-block">Beli:</small>
+                                    <span class="fw-semibold">Rp {{ number_format($item->purchase_price ?? 0, 0, ',', '.') }}</span>
+                                @else
+                                    <small class="text-muted d-block">Jual:</small>
+                                    <span class="fw-semibold">Rp {{ number_format($item->selling_price ?? 0, 0, ',', '.') }}</span>
+                                @endif
+                            </td>
 
                             {{-- Highlight warna merah kalau stok kritis --}}
                             <td

@@ -8,6 +8,7 @@ use App\Models\Supplier;
 use App\Models\PurchaseOrder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 class SuratJalanController extends Controller
 {
@@ -17,11 +18,17 @@ class SuratJalanController extends Controller
         return view('surat_jalan.index', compact('suratJalans'));
     }
 
+    public function show($id)
+    {
+        $suratJalan = SuratJalan::with(['details.purchaseOrder.supplier', 'details.material.unit'])->findOrFail($id);
+        return view('surat_jalan.show', compact('suratJalan'));
+    }
+
     public function create()
     {
-        // 1. Tarik PO yang berstatus SELESAI atau SELESAI PARSIAL (Belum Selesai Semua)
+        // 1. Tarik PO yang berstatus Approved, On Delivery, atau Selesai Parsial
         $availablePosRaw = PurchaseOrder::with(['supplier', 'details.material.unit'])
-            ->whereIn('status', ['Selesai', 'Selesai Parsial'])
+            ->whereIn('status', ['Approved', 'On Delivery', 'Selesai Parsial'])
             ->get();
 
         $availablePos = collect();
@@ -37,7 +44,7 @@ class SuratJalanController extends Controller
                     ->sum('qty_received');
 
                 // Set sisa qty
-                $det->sisa_qty = $det->qty_approved - $receivedSoFar;
+                $det->sisa_qty = max(0, $det->qty_approved - $receivedSoFar);
 
                 // Jika masih ada sisa, berarti PO ini layak ditampilkan di dropdown
                 if ($det->sisa_qty > 0) {
@@ -65,11 +72,47 @@ class SuratJalanController extends Controller
             'driver_name' => 'required|string',
             'license_plate' => 'required|string',
             'delivery_date' => 'required|date',
+            'bukti_foto' => 'nullable|file|mimes:jpeg,png,jpg,webp|max:5120',
             'items' => 'required|array'
+        ], [
+            'bukti_foto.mimes' => 'Format file bukti foto harus berupa JPEG, PNG, JPG, atau WEBP.',
+            'bukti_foto.max' => 'Ukuran file bukti foto maksimal 5MB (5120 KB).',
         ]);
 
         DB::beginTransaction();
         try {
+            // Proses Upload Bukti Foto jika ada
+            $buktiFotoPath = null;
+            if ($request->hasFile('bukti_foto')) {
+                $file = $request->file('bukti_foto');
+                $filename = 'bukti_sj_' . time() . '_' . uniqid() . '.' . $file->getClientOriginalExtension();
+                $buktiFotoPath = Storage::disk('public')->putFileAs('surat_jalan', $file, $filename);
+            }
+
+            // Validasi sisa kuantitas untuk setiap material yang dikirim
+            foreach ($request->items as $poId => $materials) {
+                $po = PurchaseOrder::with('details.material')->findOrFail($poId);
+                foreach ($materials as $matId => $qty) {
+                    if ($qty > 0) {
+                        $poDetail = $po->details->firstWhere('material_id', $matId);
+                        if (!$poDetail) {
+                            throw new \Exception("Material dengan ID {$matId} tidak ditemukan dalam PO {$po->po_number}.");
+                        }
+
+                        $receivedSoFar = SuratJalanDetail::where('purchase_order_id', $poId)
+                            ->where('material_id', $matId)
+                            ->sum('qty_received');
+
+                        $sisaQty = $poDetail->qty_approved - $receivedSoFar;
+
+                        if ($qty > $sisaQty) {
+                            $matName = $poDetail->material->name ?? "Material ID {$matId}";
+                            throw new \Exception("Jumlah diterima untuk {$matName} pada PO {$po->po_number} ({$qty}) melebihi sisa pesanan ({$sisaQty}).");
+                        }
+                    }
+                }
+            }
+
             // 1. Buat Dokumen Penerimaan
             $sj = SuratJalan::create([
                 'sj_number' => 'DOC-RCV-' . date('Ymd') . '-' . rand(100, 999),
@@ -77,6 +120,7 @@ class SuratJalanController extends Controller
                 'license_plate' => $request->license_plate,
                 'delivery_date' => $request->delivery_date,
                 'status' => 'Received',
+                'bukti_foto' => $buktiFotoPath,
             ]);
 
             $poIdsToUpdate = [];
@@ -131,5 +175,15 @@ class SuratJalanController extends Controller
             DB::rollBack();
             return back()->with('error', $e->getMessage());
         }
+    }
+
+    public function getPoBySupplier(Request $request)
+    {
+        $supplierId = $request->supplier_id;
+        $pos = PurchaseOrder::where('supplier_id', $supplierId)
+            ->whereIn('status', ['Approved', 'On Delivery', 'Selesai Parsial'])
+            ->with('details.material.unit')
+            ->get();
+        return response()->json($pos);
     }
 }

@@ -135,13 +135,18 @@ class MpsController extends Controller
     {
         $mps = MasterProductionSchedule::findOrFail($id);
 
-        if (in_array($mps->status, ['Scheduled', 'Completed'])) {
-            return back()->with('error', 'Rencana yang sudah dijadwalkan menjadi SPK atau Selesai tidak dapat dibatalkan.');
+        if ($mps->status === 'Canceled') {
+            return back()->with('error', 'Rencana produksi ini sudah pernah dibatalkan.');
         }
 
+        if (in_array($mps->status, ['Scheduled', 'Completed'])) {
+            return back()->with('error', 'Rencana yang sudah dijadwalkan menjadi SPK (Scheduled) atau Selesai (Completed) tidak dapat dibatalkan.');
+        }
+
+        // Status 'Draft' maupun 'Calculated' dapat dibatalkan menjadi 'Canceled'
         $mps->update(['status' => 'Canceled']);
 
-        return redirect()->route('mps.index')->with('success', 'Rencana produksi berhasil dibatalkan.');
+        return redirect()->route('mps.index')->with('success', 'Rencana produksi (' . $mps->mps_code . ') berhasil dibatalkan.');
     }
 
     // ========================================================================

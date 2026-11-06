@@ -12,7 +12,8 @@ class SuratJalan extends Model
         'license_plate',
         'delivery_date',
         'status',
-        'notes'
+        'notes',
+        'bukti_foto'
     ];
 
     public function details()

@@ -57,6 +57,27 @@
                     </div>
                 </div>
 
+                <div class="row">
+                    <div class="col-md-6 mb-3" id="purchase_price_wrapper">
+                        <label class="form-label">Harga Beli (purchase_price)</label>
+                        <div class="input-group">
+                            <span class="input-group-text">Rp</span>
+                            <input type="number" step="0.01" min="0" name="purchase_price" class="form-control"
+                                value="{{ old('purchase_price', $product->purchase_price) }}">
+                        </div>
+                        <small class="text-muted">Harga beli untuk Raw Material.</small>
+                    </div>
+                    <div class="col-md-6 mb-3" id="selling_price_wrapper">
+                        <label class="form-label">Harga Jual (selling_price)</label>
+                        <div class="input-group">
+                            <span class="input-group-text">Rp</span>
+                            <input type="number" step="0.01" min="0" name="selling_price" class="form-control"
+                                value="{{ old('selling_price', $product->selling_price) }}">
+                        </div>
+                        <small class="text-muted">Harga jual untuk Finished Good.</small>
+                    </div>
+                </div>
+
                 <div class="mb-3">
                     <label class="form-label fw-bold">Pilih Supplier Penyedia</label>
                     <select name="supplier_ids[]" class="form-select" multiple style="height: 100px;">

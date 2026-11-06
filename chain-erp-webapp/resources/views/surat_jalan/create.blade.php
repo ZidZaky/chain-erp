@@ -18,7 +18,7 @@
                     <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
                 </div>
             @endif
-            <form action="{{ route('surat_jalan.store') }}" method="POST">
+            <form action="{{ route('surat_jalan.store') }}" method="POST" enctype="multipart/form-data">
                 @csrf
                 <div class="row mb-4 bg-light p-3 rounded">
                     <div class="col-md-4 mb-3">
@@ -36,6 +36,11 @@
                         <input type="text" name="license_plate" class="form-control" placeholder="Cth: L 1234 AB"
                             required>
                     </div>
+                    <div class="col-md-12 mb-2">
+                        <label class="form-label fw-bold">Bukti Foto Surat Jalan / Pengiriman</label>
+                        <input type="file" name="bukti_foto" class="form-control" accept="image/jpeg,image/png,image/jpg,image/webp">
+                        <small class="text-muted">Opsional. Format: JPEG, PNG, JPG, WEBP (Maksimal 5MB).</small>
+                    </div>
                 </div>
 
                 <hr>
@@ -43,7 +48,7 @@
 
                 <div class="row mb-3 align-items-end">
                     <div class="col-md-8">
-                        <label class="form-label text-muted">Pilih Purchase Order (Status: Selesai / Parsial)</label>
+                        <label class="form-label text-muted">Pilih Purchase Order (Status: Approved / Parsial)</label>
                         <select id="po_selector" class="form-select">
                             <option value="">-- Pilih PO --</option>
                             @foreach ($availablePos as $po)

@@ -135,7 +135,7 @@
                             <tbody>
                                 @forelse($pendingSos as $so)
                                     <tr>
-                                        <td class="ps-4 fw-bold text-success">{{ $so->so_number ?? 'SO-00' . $so->id }}</td>
+                                        <td class="ps-4 fw-bold text-success">{{ $so->document_number }}</td>
                                         <td>{{ \Carbon\Carbon::parse($so->created_at)->format('d M Y') }}</td>
                                         <td><span class="badge bg-warning text-dark">{{ $so->status }}</span></td>
                                         <td class="text-center">

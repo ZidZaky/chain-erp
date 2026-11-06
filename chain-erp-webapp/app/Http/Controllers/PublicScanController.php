@@ -11,7 +11,11 @@ class PublicScanController extends Controller
     {
         $product = Product::with(['stok_rak.rak', 'unit'])
             ->where('qr_token', $token)
-            ->firstOrFail();
+            ->first();
+
+        if (!$product) {
+            return response()->view('public.not_found', compact('token'), 404);
+        }
 
         $totalStokGudang = $product->stok_rak->sum('qty');
 

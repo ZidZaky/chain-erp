@@ -32,8 +32,8 @@
             </a>
         @endif
 
-        {{-- MENU OPERASIONAL: Hanya muncul di layar Staff Gudang dan Staff QC --}}
-        @if (in_array(auth()->user()->role, ['Staff Gudang', 'Staff QC']))
+        {{-- MENU OPERASIONAL: Muncul di layar Manager, Staff Gudang, dan Staff QC --}}
+        @if (in_array(auth()->user()->role, ['Manager', 'Staff Gudang', 'Staff QC']))
             <div class="sidebar-heading">Master Data</div>
             <a href="{{ route('products.index') }}" class="nav-link {{ Request::is('products*') ? 'active' : '' }}">
                 <i class="bi bi-box-seam"></i> <span>Material & Produk</span>

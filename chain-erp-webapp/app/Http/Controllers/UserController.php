@@ -27,7 +27,7 @@ class UserController extends Controller
             'name' => 'required|string|max:255',
             'email' => 'required|string|email|max:255|unique:users',
             'password' => 'required|string|min:8',
-            'role' => 'required'
+            'role' => 'required|in:Admin,Manager,Staff Gudang,Staff QC'
         ], [
             'name.required' => 'Nama lengkap wajib diisi.',
             'name.max' => 'Nama lengkap maksimal 255 karakter.',
@@ -38,6 +38,7 @@ class UserController extends Controller
             'password.required' => 'Password wajib diisi.',
             'password.min' => 'Password minimal 8 karakter.',
             'role.required' => 'Hak akses (Role) wajib dipilih.',
+            'role.in' => 'Role yang dipilih tidak valid. Pilihan: Admin, Manager, Staff Gudang, Staff QC.',
         ]);
 
         User::create([
@@ -60,7 +61,8 @@ class UserController extends Controller
         $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'required|string|email|max:255|unique:users,email,' . $user->id,
-            'role' => 'required'
+            'password' => 'nullable|string|min:8',
+            'role' => 'required|in:Admin,Manager,Staff Gudang,Staff QC'
         ], [
             'name.required' => 'Nama lengkap wajib diisi.',
             'name.max' => 'Nama lengkap maksimal 255 karakter.',
@@ -68,9 +70,9 @@ class UserController extends Controller
             'email.email' => 'Format email tidak valid.',
             'email.max' => 'Email maksimal 255 karakter.',
             'email.unique' => 'Email sudah terdaftar.',
-            'password.required' => 'Password wajib diisi.',
             'password.min' => 'Password minimal 8 karakter.',
             'role.required' => 'Hak akses (Role) wajib dipilih.',
+            'role.in' => 'Role yang dipilih tidak valid. Pilihan: Admin, Manager, Staff Gudang, Staff QC.',
         ]);
 
         $user->name = $request->name;

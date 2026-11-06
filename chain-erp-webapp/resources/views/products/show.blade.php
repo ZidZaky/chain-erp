@@ -36,6 +36,14 @@
                             </td>
                         </tr>
                         <tr>
+                            <td class="text-muted">Harga Beli</td>
+                            <td class="fw-bold">: Rp {{ number_format($product->purchase_price ?? 0, 0, ',', '.') }}</td>
+                        </tr>
+                        <tr>
+                            <td class="text-muted">Harga Jual</td>
+                            <td class="fw-bold">: Rp {{ number_format($product->selling_price ?? 0, 0, ',', '.') }}</td>
+                        </tr>
+                        <tr>
                             <td class="text-muted">Stok Saat Ini</td>
                             <td
                                 class="fw-bold fs-5 {{ $product->stock_quantity <= $product->min_stock ? 'text-danger' : 'text-success' }}">

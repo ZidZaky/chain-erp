@@ -47,7 +47,7 @@ class ReportController extends Controller
                         'products.stock_quantity as current_stock',
                         'products.min_stock', // <-- WAJIB DITAMBAHKAN UNTUK VIEW BARU
                         'units.symbol as unit_symbol',
-                        DB::raw('SUM(bom_details.quantity * work_orders.qty_target) as total_used')
+                        DB::raw('SUM(bom_details.quantity * work_orders.qty_completed) as total_used')
                     )
                     ->whereBetween('work_orders.updated_at', [$from, $to])
                     ->whereIn('work_orders.status', ['On Process', 'Completed'])

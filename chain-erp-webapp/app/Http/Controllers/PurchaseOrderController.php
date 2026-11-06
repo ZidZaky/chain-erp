@@ -60,17 +60,15 @@ class PurchaseOrderController extends Controller
     {
         $request->validate([
             'supplier_id' => 'required|exists:suppliers,id',
-            'order_date' => 'required|date',
-            'expected_delivery_date' => 'nullable|date|after:order_date',
-            'payment_status' => 'required|in:Hutang,Lunas,Beli', // <-- Tambahkan validasi ini
+            'order_date' => 'required|date|after_or_equal:today',
+            'expected_delivery_date' => 'nullable|date|after_or_equal:order_date',
+            'payment_status' => 'required|in:Hutang,Lunas,Beli',
             'material_id' => 'required|array',
             'material_id.*' => 'required|exists:products,id|distinct',
             'qty_ordered' => 'required|array',
             'qty_ordered.*' => 'required|numeric|min:0.01',
             'price_per_unit' => 'required|array',
             'price_per_unit.*' => 'required|numeric|min:0',
-            'order_date' => 'required|date|after_or_equal:today',
-            'expected_delivery_date' => 'nullable|date|after_or_equal:order_date',
         ], [
             'supplier_id.required' => 'Supplier wajib dipilih.',
             'supplier_id.exists' => 'Supplier tidak ditemukan di sistem.',

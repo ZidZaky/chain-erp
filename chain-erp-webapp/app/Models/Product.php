@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class Product extends Model
 {
-    // PERBAIKAN: Menambahkan kolom qc ke dalam fillable
+    // PERBAIKAN: Menambahkan kolom qc dan harga ke dalam fillable
     protected $fillable = [
         'sku',
         'qr_token',
@@ -17,6 +17,8 @@ class Product extends Model
         'description',
         'stock_quantity',
         'min_stock',
+        'purchase_price',
+        'selling_price',
         'qc_image_primary',
         'qc_image_secondary',
         'qc_checklist'

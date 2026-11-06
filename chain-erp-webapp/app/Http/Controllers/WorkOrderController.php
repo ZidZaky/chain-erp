@@ -244,7 +244,7 @@ class WorkOrderController extends Controller
 
             // Kembalikan status MPS menjadi 'Calculated' agar bisa dijadwalkan ulang nantinya
             if ($wo->mps_id) {
-                MasterProductionSchedule::where('id', $wo->mps_id)->update(['status' => 'Canceled']);
+                MasterProductionSchedule::where('id', $wo->mps_id)->update(['status' => 'Calculated']);
             }
 
             DB::commit();
@@ -259,13 +259,23 @@ class WorkOrderController extends Controller
     {
         $wo = WorkOrder::with('product')->findOrFail($id);
 
+        if ($wo->status !== 'On Process') {
+            return back()->with('error', 'Laporan progress hanya dapat dilakukan pada SPK yang berstatus On Process.');
+        }
+
+        $sisaTarget = $wo->qty_target - $wo->qty_completed;
+        if ($sisaTarget <= 0) {
+            return back()->with('error', 'Target produksi SPK sudah tercapai, tidak dapat melaporkan progress tambahan.');
+        }
+
         $request->validate([
-            'qty_today' => 'required|numeric|min:0.01',
+            'qty_today' => 'required|numeric|min:0.01|max:' . $sisaTarget,
             'rak_id' => 'required|exists:rak,id'
         ], [
             'qty_today.required' => 'Kuantitas selesai hari ini wajib diisi.',
             'qty_today.numeric' => 'Kuantitas harus berupa angka.',
-            'qty_today.min' => 'Kuantitas minimal adalah 1.',
+            'qty_today.min' => 'Kuantitas minimal adalah 0.01.',
+            'qty_today.max' => "Kuantitas selesai hari ini ({$request->qty_today}) melebihi sisa target ({$sisaTarget} unit).",
             'rak_id.required' => 'Rak penyimpanan wajib dipilih.',
             'rak_id.exists' => 'Rak penyimpanan yang dipilih tidak valid.'
         ]);
